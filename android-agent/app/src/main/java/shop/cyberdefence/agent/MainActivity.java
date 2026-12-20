@@ -1,0 +1,142 @@
+package shop.cyberdefence.agent;
+
+import android.app.Activity;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
+import android.content.ComponentName;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+public class MainActivity extends Activity {
+    private TextView status;
+    private EditText keyInput;
+    private Button save;
+    private Button changeKey;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(28, 36, 28, 28);
+
+        TextView title = new TextView(this);
+        title.setText("Cyber Defence AI\nAndroid device agent");
+        title.setTextSize(24);
+        root.addView(title);
+
+        TextView detail = new TextView(this);
+        detail.setText("Connect this phone using the one-time sensor key from your Cyber Defence dashboard. The key is encrypted on this device.");
+        detail.setTextSize(15);
+        root.addView(detail);
+
+        keyInput = new EditText(this);
+        keyInput.setHint("Paste one-time sensor key");
+        keyInput.setSingleLine(true);
+        root.addView(keyInput);
+
+        save = new Button(this);
+        save.setText("Save and connect device");
+        root.addView(save);
+
+        changeKey = new Button(this);
+        changeKey.setText("Change connection key");
+        root.addView(changeKey);
+
+        Button run = new Button(this);
+        run.setText("Run device check now");
+        root.addView(run);
+
+        status = new TextView(this);
+        status.setTextSize(14);
+        root.addView(status);
+
+        save.setOnClickListener(v -> {
+            String key = keyInput.getText().toString().trim();
+            if (!key.startsWith("cdef_") || key.length() < 60) {
+                status.setText("That key does not look complete. Copy the full one-time key from your dashboard and try again.");
+                keyInput.setVisibility(View.VISIBLE);
+                return;
+            }
+            try {
+                SensorKeyStore.save(this, key);
+                keyInput.setText("");
+                keyInput.setVisibility(View.GONE);
+                save.setVisibility(View.GONE);
+                changeKey.setVisibility(View.VISIBLE);
+                schedule();
+                status.setText("Connection key saved securely. You can now run a device check.");
+            } catch (Exception e) {
+                status.setText("Could not securely save the key: " + e.getClass().getSimpleName());
+            }
+        });
+
+        changeKey.setOnClickListener(v -> {
+            keyInput.setVisibility(View.VISIBLE);
+            save.setVisibility(View.VISIBLE);
+            keyInput.requestFocus();
+            status.setText("Paste a new one-time key from your dashboard, then select Save and connect device.");
+        });
+
+        run.setOnClickListener(v -> {
+            try {
+                String savedKey = SensorKeyStore.load(this);
+                if (savedKey == null || savedKey.isEmpty()) {
+                    keyInput.setVisibility(View.VISIBLE);
+                    save.setVisibility(View.VISIBLE);
+                    status.setText("This phone is not connected yet. Paste the one-time key from your dashboard first.");
+                    return;
+                }
+            } catch (Exception e) {
+                keyInput.setVisibility(View.VISIBLE);
+                save.setVisibility(View.VISIBLE);
+                status.setText("The saved connection key cannot be read. Paste a new key from your dashboard.");
+                return;
+            }
+
+            schedule();
+            status.setText("Checking this phone's security settings and connecting to Cyber Defence AI...");
+            new Thread(() -> {
+                boolean ok = SecurityWorker.run(getApplicationContext());
+                runOnUiThread(() -> {
+                    if (ok) {
+                        status.setText("Device check sent. Refresh the dashboard to view this phone's latest status.");
+                    } else {
+                        status.setText("Connection failed. Check your internet connection or replace the saved key using Change connection key.");
+                        changeKey.setVisibility(View.VISIBLE);
+                    }
+                });
+            }).start();
+        });
+
+        try {
+            if (SensorKeyStore.load(this) != null) {
+                keyInput.setVisibility(View.GONE);
+                save.setVisibility(View.GONE);
+                changeKey.setVisibility(View.VISIBLE);
+                schedule();
+                status.setText("This phone has a saved connection key. Select Run device check now to connect.");
+            } else {
+                changeKey.setVisibility(View.GONE);
+                status.setText("Connect this phone with the one-time key from your dashboard.");
+            }
+        } catch (Exception e) {
+            keyInput.setVisibility(View.VISIBLE);
+            save.setVisibility(View.VISIBLE);
+            changeKey.setVisibility(View.GONE);
+            status.setText("The saved key cannot be read. Paste a new key from your dashboard.");
+        }
+    }
+
+    private void schedule() {
+        JobScheduler scheduler = (JobScheduler) getSystemService(JOB_SCHEDULER_SERVICE);
+        JobInfo job = new JobInfo.Builder(7101, new ComponentName(this, AgentJobService.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPeriodic(15 * 60 * 1000L)
+                .build();
+        scheduler.schedule(job);
+    }
+}
