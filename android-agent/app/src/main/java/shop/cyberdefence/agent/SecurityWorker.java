@@ -178,6 +178,8 @@ final class SecurityWorker {
                         .put("package_name", packageName)
                         .put("app_name", String.valueOf(pm.getApplicationLabel(ai)))
                         .put("version_name", pi.versionName == null ? "unknown" : pi.versionName)
+                        .put("signer_sha256", signingCertificateSha256(pi))
+                        .put("installer_package", installerPackage(pm, packageName))
                         .put("system_app", (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0);
                 unique.put(packageName, item);
             } catch (PackageManager.NameNotFoundException ignored) { }
@@ -185,6 +187,37 @@ final class SecurityWorker {
         }
         for (JSONObject item : unique.values()) apps.put(item);
         return apps;
+    }
+
+
+    // Certificate fingerprint helps identify repackaged apps; it is not itself a malware verdict.
+    private static String signingCertificateSha256(PackageInfo pi) {
+        try {
+            android.content.pm.Signature[] signatures;
+            if (Build.VERSION.SDK_INT >= 28 && pi.signingInfo != null) {
+                signatures = pi.signingInfo.hasMultipleSigners()
+                        ? pi.signingInfo.getApkContentsSigners()
+                        : pi.signingInfo.getSigningCertificateHistory();
+            } else {
+                signatures = pi.signatures;
+            }
+            if (signatures == null || signatures.length == 0) return "unknown";
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray());
+            StringBuilder out = new StringBuilder();
+            for (byte b : digest) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
+            return out.toString();
+        } catch (Exception ignored) { return "unknown"; }
+    }
+
+    private static String installerPackage(PackageManager pm, String packageName) {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                String installer = pm.getInstallSourceInfo(packageName).getInstallingPackageName();
+                return installer == null ? "unknown" : installer;
+            }
+            String installer = pm.getInstallerPackageName(packageName);
+            return installer == null ? "unknown" : installer;
+        } catch (Exception ignored) { return "unknown"; }
     }
 
     private static JSONArray buildFindings(JSONObject p) throws Exception {
