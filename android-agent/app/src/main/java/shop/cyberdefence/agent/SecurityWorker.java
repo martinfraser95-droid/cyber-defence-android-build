@@ -120,8 +120,13 @@ final class SecurityWorker {
         boolean adb = Settings.Global.getInt(ctx.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
         boolean dev = Settings.Global.getInt(ctx.getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1;
         String patch = Build.VERSION.SECURITY_PATCH;
-        long patchAge = 9999;
-        try { patchAge = ChronoUnit.DAYS.between(LocalDate.parse(patch), LocalDate.now()); } catch (Exception ignored) { }
+        // Unknown or unparsable patch dates must not be treated as ancient patches.
+        long patchAge = -1;
+        try {
+            if (patch != null && !patch.trim().isEmpty() && !"unknown".equalsIgnoreCase(patch)) {
+                patchAge = Math.max(0, ChronoUnit.DAYS.between(LocalDate.parse(patch), LocalDate.now()));
+            }
+        } catch (Exception ignored) { }
         DevicePolicyManager dpm = (DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
         int encryption = dpm == null ? DevicePolicyManager.ENCRYPTION_STATUS_UNSUPPORTED : dpm.getStorageEncryptionStatus();
         boolean encrypted = encryption == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE ||
@@ -137,7 +142,7 @@ final class SecurityWorker {
                 .length > 0 && (new File("/system/bin/su").exists() || new File("/system/xbin/su").exists() ||
                 new File("/sbin/su").exists() || new File("/system/bin/.ext/.su").exists());
         return new JSONObject().put("android_sdk", Build.VERSION.SDK_INT).put("android_release", Build.VERSION.RELEASE)
-                .put("security_patch", patch).put("security_patch_age_days", Math.max(0, patchAge))
+                .put("security_patch", patch == null ? "unknown" : patch).put("security_patch_age_days", patchAge)
                 .put("device_secure_lock", km != null && km.isDeviceSecure()).put("adb_enabled", adb)
                 .put("developer_options_enabled", dev).put("build_tags_test_keys", Build.TAGS != null && Build.TAGS.contains("test-keys"))
                 .put("su_binary_present", suBinary).put("storage_encrypted", encrypted)
@@ -148,7 +153,9 @@ final class SecurityWorker {
     private static JSONArray buildFindings(JSONObject p) throws Exception {
         JSONArray a = new JSONArray();
         if (!p.optBoolean("device_secure_lock", false)) a.put(finding("high","DEVICE_LOCK_MISSING","Device screen lock is not enabled","Enable a PIN, password or biometric-backed screen lock."));
-        if (!p.optBoolean("storage_encrypted", false)) a.put(finding("medium","DEVICE_STORAGE_ENCRYPTION","Android did not report active storage encryption","Review the device's security settings and encryption status."));
+        // Only report a confirmed inactive state. UNSUPPORTED/unknown is not proof of an unencrypted device.
+        if (p.optInt("storage_encryption_status", -1) == DevicePolicyManager.ENCRYPTION_STATUS_INACTIVE)
+            a.put(finding("medium","DEVICE_STORAGE_ENCRYPTION","Android reports storage encryption is inactive","Review the device's security settings and enable storage encryption if available."));
         if (p.optBoolean("adb_enabled", false)) a.put(finding("medium","ANDROID_ADB_ENABLED","USB debugging is enabled","Disable USB debugging when it is not needed."));
         if (p.optBoolean("developer_options_enabled", false)) a.put(finding("low","ANDROID_DEVELOPER_OPTIONS","Developer options are enabled","Review developer settings and disable them if not required."));
         if (p.optBoolean("build_tags_test_keys", false)) a.put(finding("medium","ANDROID_TEST_KEYS","Build uses test signing keys","Use a manufacturer-signed production Android build."));
