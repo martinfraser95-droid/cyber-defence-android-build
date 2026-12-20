@@ -28,7 +28,7 @@ final class SecurityWorker {
             String token = SensorKeyStore.load(ctx);
             if (token == null || token.isEmpty()) return false;
             JSONObject posture = collectPosture(ctx);
-            JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", "0.3.0")
+            JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", BuildConfig.VERSION_NAME)
                     .put("health", "healthy").put("posture", posture);
             JSONObject hb = post("agent-heartbeat", heartbeat, token);
             if (!hb.optBoolean("saved", false)) return false;
