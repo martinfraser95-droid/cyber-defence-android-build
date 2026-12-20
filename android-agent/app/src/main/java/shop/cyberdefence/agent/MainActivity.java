@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
                 boolean ok = SecurityWorker.run(getApplicationContext());
                 runOnUiThread(() -> {
                     if (ok) {
-                        status.setText("Device check sent. Refresh the dashboard to view this phone's latest status.");
+                        status.setText("Connected to Cyber Defence AI. Device security check completed and securely reported. Refresh the dashboard to view the latest status.");
                     } else {
                         status.setText("Connection failed. Check your internet connection or replace the saved key using Change connection key.");
                         changeKey.setVisibility(View.VISIBLE);
