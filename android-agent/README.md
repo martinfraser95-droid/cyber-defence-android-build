@@ -22,3 +22,6 @@ The key is encrypted at rest with an Android Keystore AES-GCM key. The app sends
 - Polls the authenticated sensor-key scan queue and completes only `quick` scans as `device_posture_only`.
 - No broad file-system, process, malware-signature, network-monitoring, isolation or remediation capability is implemented.
 - The APK from CI is a debug build and must not be marketed as a production antivirus product.
+
+
+Builds are run automatically by GitHub Actions when Android agent source files change.
