@@ -54,6 +54,9 @@ public class MainActivity extends Activity {
         status.setTextSize(14);
         root.addView(status);
 
+        // Attach the constructed layout to the activity; without this the app opens to a blank screen.
+        setContentView(root);
+
         save.setOnClickListener(v -> {
             String key = keyInput.getText().toString().trim();
             if (!key.startsWith("cdef_") || key.length() < 60) {
