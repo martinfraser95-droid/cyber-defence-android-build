@@ -16,6 +16,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.UUID;
+import java.security.MessageDigest;
+import android.content.SharedPreferences;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
@@ -25,14 +28,16 @@ final class SecurityWorker {
             String token = SensorKeyStore.load(ctx);
             if (token == null || token.isEmpty()) return false;
             JSONObject posture = collectPosture(ctx);
-            JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", "0.2.0")
+            JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", "0.3.0")
                     .put("health", "healthy").put("posture", posture);
             JSONObject hb = post("agent-heartbeat", heartbeat, token);
             if (!hb.optBoolean("saved", false)) return false;
+            JSONArray postureFindings = buildFindings(posture);
+            if (!reportPostureEvent(ctx, posture, postureFindings, token)) return false;
             JSONObject claim = post("scan-agent-tasks", new JSONObject().put("operation", "claim"), token);
             JSONObject job = claim.optJSONObject("job");
             if (job != null && job.has("id")) {
-                JSONArray findings = buildFindings(posture);
+                JSONArray findings = postureFindings;
                 JSONObject summary = new JSONObject().put("scan_scope", "device_posture_only")
                         .put("items_flagged", findings.length()).put("findings", findings).put("engine_version", "android-posture-0.2.0");
                 JSONObject complete = new JSONObject().put("operation", "complete").put("job_id", job.getString("id"))
@@ -58,6 +63,56 @@ final class SecurityWorker {
         c.disconnect();
         if (code < 200 || code >= 300) throw new java.io.IOException("Agent service returned " + code);
         return new JSONObject(bytes.toString("UTF-8"));
+    }
+
+    private static boolean reportPostureEvent(Context ctx, JSONObject posture, JSONArray findings, String token) throws Exception {
+        SharedPreferences prefs = ctx.getSharedPreferences("agent_event_state", Context.MODE_PRIVATE);
+        if (findings.length() == 0) {
+            prefs.edit().remove("last_signature").remove("last_sent_at")
+                    .remove("pending_signature").remove("pending_event_id").apply();
+            return true;
+        }
+
+        String signature = sha256(findings.toString());
+        long now = System.currentTimeMillis();
+        String lastSignature = prefs.getString("last_signature", "");
+        long lastSentAt = prefs.getLong("last_sent_at", 0L);
+        if (signature.equals(lastSignature) && now - lastSentAt < 24L * 60L * 60L * 1000L) return true;
+
+        String pendingSignature = prefs.getString("pending_signature", "");
+        String eventId = prefs.getString("pending_event_id", "");
+        if (!signature.equals(pendingSignature) || eventId.isEmpty()) {
+            eventId = UUID.randomUUID().toString();
+            prefs.edit().putString("pending_signature", signature)
+                    .putString("pending_event_id", eventId).apply();
+        }
+
+        JSONObject details = new JSONObject()
+                .put("finding_count", findings.length())
+                .put("findings", findings)
+                .put("android_release", posture.optString("android_release", "unknown"))
+                .put("security_patch", posture.optString("security_patch", "unknown"))
+                .put("security_patch_age_days", posture.optInt("security_patch_age_days", -1))
+                .put("checked_at", posture.optLong("checked_at", now));
+        JSONObject body = new JSONObject()
+                .put("event_type", "android.os_integrity")
+                .put("event_id", eventId)
+                .put("source", "CyberDefence Android device posture agent")
+                .put("details", details);
+        JSONObject response = post("ingest-security-event", body, token);
+        if (!response.optBoolean("accepted", false)) return false;
+
+        prefs.edit().putString("last_signature", signature).putLong("last_sent_at", now)
+                .remove("pending_signature").remove("pending_event_id").apply();
+        return true;
+    }
+
+    private static String sha256(String value) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        StringBuilder out = new StringBuilder();
+        for (byte b : digest) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
+        return out.toString();
     }
 
     private static JSONObject collectPosture(Context ctx) throws Exception {
