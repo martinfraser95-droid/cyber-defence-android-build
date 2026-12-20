@@ -16,6 +16,8 @@ public class MainActivity extends Activity {
     private EditText keyInput;
     private Button save;
     private Button changeKey;
+    private Button runCheck;
+    private boolean checking = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -46,9 +48,9 @@ public class MainActivity extends Activity {
         changeKey.setText("Change connection key");
         root.addView(changeKey);
 
-        Button run = new Button(this);
-        run.setText("Run device check now");
-        root.addView(run);
+        runCheck = new Button(this);
+        runCheck.setText("Connect and check device");
+        root.addView(runCheck);
 
         status = new TextView(this);
         status.setTextSize(14);
@@ -71,7 +73,8 @@ public class MainActivity extends Activity {
                 save.setVisibility(View.GONE);
                 changeKey.setVisibility(View.VISIBLE);
                 schedule();
-                status.setText("Connection key saved securely. You can now run a device check.");
+                status.setText("Connection key saved securely. Connecting and checking this phone now...");
+                runDeviceCheck();
             } catch (Exception e) {
                 status.setText("Could not securely save the key: " + e.getClass().getSimpleName());
             }
@@ -84,36 +87,7 @@ public class MainActivity extends Activity {
             status.setText("Paste a new one-time key from your dashboard, then select Save and connect device.");
         });
 
-        run.setOnClickListener(v -> {
-            try {
-                String savedKey = SensorKeyStore.load(this);
-                if (savedKey == null || savedKey.isEmpty()) {
-                    keyInput.setVisibility(View.VISIBLE);
-                    save.setVisibility(View.VISIBLE);
-                    status.setText("This phone is not connected yet. Paste the one-time key from your dashboard first.");
-                    return;
-                }
-            } catch (Exception e) {
-                keyInput.setVisibility(View.VISIBLE);
-                save.setVisibility(View.VISIBLE);
-                status.setText("The saved connection key cannot be read. Paste a new key from your dashboard.");
-                return;
-            }
-
-            schedule();
-            status.setText("Checking this phone's security settings and connecting to Cyber Defence AI...");
-            new Thread(() -> {
-                boolean ok = SecurityWorker.run(getApplicationContext());
-                runOnUiThread(() -> {
-                    if (ok) {
-                        status.setText("Connected to Cyber Defence AI. Device security check completed and securely reported. Refresh the dashboard to view the latest status.");
-                    } else {
-                        status.setText("Connection failed. Check your internet connection or replace the saved key using Change connection key.");
-                        changeKey.setVisibility(View.VISIBLE);
-                    }
-                });
-            }).start();
-        });
+        runCheck.setOnClickListener(v -> runDeviceCheck());
 
         try {
             if (SensorKeyStore.load(this) != null) {
@@ -132,6 +106,45 @@ public class MainActivity extends Activity {
             changeKey.setVisibility(View.GONE);
             status.setText("The saved key cannot be read. Paste a new key from your dashboard.");
         }
+    }
+
+    private void runDeviceCheck() {
+        if (checking) return;
+        final String savedKey;
+        try {
+            savedKey = SensorKeyStore.load(this);
+            if (savedKey == null || savedKey.isEmpty()) {
+                keyInput.setVisibility(View.VISIBLE);
+                save.setVisibility(View.VISIBLE);
+                status.setText("This phone is not connected yet. Paste the one-time key from your dashboard first.");
+                return;
+            }
+        } catch (Exception e) {
+            keyInput.setVisibility(View.VISIBLE);
+            save.setVisibility(View.VISIBLE);
+            status.setText("The saved connection key cannot be read. Paste a new key from your dashboard.");
+            return;
+        }
+
+        checking = true;
+        runCheck.setEnabled(false);
+        runCheck.setText("Checking...");
+        schedule();
+        status.setText("Checking this phone's security settings and securely connecting...");
+        new Thread(() -> {
+            boolean ok = SecurityWorker.run(getApplicationContext());
+            runOnUiThread(() -> {
+                checking = false;
+                runCheck.setEnabled(true);
+                runCheck.setText("Connect and check device");
+                if (ok) {
+                    status.setText("Connected. Your device check was securely reported. Refresh the dashboard to see the latest results.");
+                } else {
+                    status.setText("We couldn't complete the connection. Check your internet and try again, or replace the connection key.");
+                    changeKey.setVisibility(View.VISIBLE);
+                }
+            });
+        }).start();
     }
 
     private void schedule() {
