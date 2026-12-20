@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
         root.setPadding(28, 36, 28, 28);
 
         TextView title = new TextView(this);
-        title.setText("Cyber Defence AI\nAndroid device agent");
+        title.setText("Cyber Defence AI\\nAndroid device agent");
         title.setTextSize(24);
         root.addView(title);
 
@@ -95,7 +95,9 @@ public class MainActivity extends Activity {
                 save.setVisibility(View.GONE);
                 changeKey.setVisibility(View.VISIBLE);
                 schedule();
-                status.setText("This phone has a saved connection key. Select Run device check now to connect.");
+                status.setText("Saved connection found. Checking this phone automatically...");
+                // Reconnect on app launch; the button remains available for a manual retry.
+                root.post(this::runDeviceCheck);
             } else {
                 changeKey.setVisibility(View.GONE);
                 status.setText("Connect this phone with the one-time key from your dashboard.");
