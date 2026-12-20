@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
         root.setPadding(28, 36, 28, 28);
 
         TextView title = new TextView(this);
-        title.setText("Cyber Defence AI\\nAndroid device agent");
+        title.setText("Cyber Defence AI\nAndroid device agent");
         title.setTextSize(24);
         root.addView(title);
 
