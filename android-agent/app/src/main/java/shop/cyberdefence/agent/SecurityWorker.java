@@ -181,7 +181,7 @@ final class SecurityWorker {
                         .put("system_app", (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0);
                 unique.put(packageName, item);
             } catch (PackageManager.NameNotFoundException ignored) { }
-            if (unique.size() >= 100) break;
+            if (unique.size() >= 40) break;
         }
         for (JSONObject item : unique.values()) apps.put(item);
         return apps;
