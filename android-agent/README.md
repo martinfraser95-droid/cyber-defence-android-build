@@ -11,8 +11,8 @@ The GitHub Actions workflow builds a debug APK for testing. It is not a signed p
 1. Register the Android phone as an **Endpoint / Device** in the dashboard.
 2. Create a one-time sensor key for that exact asset. Copy it immediately; the dashboard cannot show it again.
 3. Open Cyber Defence Agent, paste the key, and choose **Save and connect device**.
-4. Choose **Run device check now**. Android JobScheduler also attempts a check periodically when network is available (Android may defer background work).
-5. Confirm the device heartbeat and scan result appear in the dashboard.
+4. The agent automatically checks in after saving the key and whenever the app is reopened. The **Connect and check device** button is available for a manual retry.
+5. Confirm the device heartbeat and posture result appear in the dashboard.
 
 The key is encrypted at rest with an Android Keystore AES-GCM key. The app sends it only as a bearer credential over HTTPS and never writes it to logs.
 
@@ -23,10 +23,4 @@ The key is encrypted at rest with an Android Keystore AES-GCM key. The app sends
 - No broad file-system, process, malware-signature, network-monitoring, isolation or remediation capability is implemented.
 - The APK from CI is a debug build and must not be marketed as a production antivirus product.
 
-
 Builds are run automatically by GitHub Actions when Android agent source files change.
-
-
-CI build setup updated to install Android SDK platform 35 and build-tools 35.0.1 directly.
-
-CI license prompt handling updated.
