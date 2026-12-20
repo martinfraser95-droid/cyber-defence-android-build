@@ -28,3 +28,5 @@ Builds are run automatically by GitHub Actions when Android agent source files c
 
 
 CI build setup updated to install Android SDK platform 35 and build-tools 35.0.1 directly.
+
+CI license prompt handling updated.
