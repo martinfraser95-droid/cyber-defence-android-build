@@ -1,11 +1,16 @@
 package shop.cyberdefence.agent;
 
 import android.app.KeyguardManager;
+import android.app.admin.DevicePolicyManager;
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.provider.Settings;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.File;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -20,7 +25,7 @@ final class SecurityWorker {
             String token = SensorKeyStore.load(ctx);
             if (token == null || token.isEmpty()) return false;
             JSONObject posture = collectPosture(ctx);
-            JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", "0.1.0")
+            JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", "0.2.0")
                     .put("health", "healthy").put("posture", posture);
             JSONObject hb = post("agent-heartbeat", heartbeat, token);
             if (!hb.optBoolean("saved", false)) return false;
@@ -29,10 +34,11 @@ final class SecurityWorker {
             if (job != null && job.has("id")) {
                 JSONArray findings = buildFindings(posture);
                 JSONObject summary = new JSONObject().put("scan_scope", "device_posture_only")
-                        .put("items_flagged", findings.length()).put("findings", findings).put("engine_version", "android-posture-0.1.0");
+                        .put("items_flagged", findings.length()).put("findings", findings).put("engine_version", "android-posture-0.2.0");
                 JSONObject complete = new JSONObject().put("operation", "complete").put("job_id", job.getString("id"))
                         .put("outcome", "completed").put("result_summary", summary);
-                post("scan-agent-tasks", complete, token);
+                JSONObject result = post("scan-agent-tasks", complete, token);
+                if (!result.optBoolean("saved", false) && !result.optBoolean("completed", false)) return false;
             }
             return true;
         } catch (Exception e) { return false; }
@@ -61,19 +67,37 @@ final class SecurityWorker {
         String patch = Build.VERSION.SECURITY_PATCH;
         long patchAge = 9999;
         try { patchAge = ChronoUnit.DAYS.between(LocalDate.parse(patch), LocalDate.now()); } catch (Exception ignored) { }
+        DevicePolicyManager dpm = (DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
+        int encryption = dpm == null ? DevicePolicyManager.ENCRYPTION_STATUS_UNSUPPORTED : dpm.getStorageEncryptionStatus();
+        boolean encrypted = encryption == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE ||
+                encryption == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_PER_USER;
+        boolean vpnActive = false;
+        ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm != null) {
+            Network active = cm.getActiveNetwork();
+            NetworkCapabilities caps = active == null ? null : cm.getNetworkCapabilities(active);
+            vpnActive = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+        }
+        boolean suBinary = new String[]{"/system/bin/su","/system/xbin/su","/sbin/su","/system/bin/.ext/.su"}
+                .length > 0 && (new File("/system/bin/su").exists() || new File("/system/xbin/su").exists() ||
+                new File("/sbin/su").exists() || new File("/system/bin/.ext/.su").exists());
         return new JSONObject().put("android_sdk", Build.VERSION.SDK_INT).put("android_release", Build.VERSION.RELEASE)
                 .put("security_patch", patch).put("security_patch_age_days", Math.max(0, patchAge))
                 .put("device_secure_lock", km != null && km.isDeviceSecure()).put("adb_enabled", adb)
                 .put("developer_options_enabled", dev).put("build_tags_test_keys", Build.TAGS != null && Build.TAGS.contains("test-keys"))
+                .put("su_binary_present", suBinary).put("storage_encrypted", encrypted)
+                .put("storage_encryption_status", encryption).put("vpn_transport_active", vpnActive)
                 .put("manufacturer", Build.MANUFACTURER).put("model", Build.MODEL).put("checked_at", System.currentTimeMillis());
     }
 
     private static JSONArray buildFindings(JSONObject p) throws Exception {
         JSONArray a = new JSONArray();
         if (!p.optBoolean("device_secure_lock", false)) a.put(finding("high","DEVICE_LOCK_MISSING","Device screen lock is not enabled","Enable a PIN, password or biometric-backed screen lock."));
+        if (!p.optBoolean("storage_encrypted", false)) a.put(finding("medium","DEVICE_STORAGE_ENCRYPTION","Android did not report active storage encryption","Review the device's security settings and encryption status."));
         if (p.optBoolean("adb_enabled", false)) a.put(finding("medium","ANDROID_ADB_ENABLED","USB debugging is enabled","Disable USB debugging when it is not needed."));
         if (p.optBoolean("developer_options_enabled", false)) a.put(finding("low","ANDROID_DEVELOPER_OPTIONS","Developer options are enabled","Review developer settings and disable them if not required."));
         if (p.optBoolean("build_tags_test_keys", false)) a.put(finding("medium","ANDROID_TEST_KEYS","Build uses test signing keys","Use a manufacturer-signed production Android build."));
+        if (p.optBoolean("su_binary_present", false)) a.put(finding("medium","ANDROID_ROOT_INDICATOR","A known root-management binary path exists","Review whether this device has been intentionally rooted. This indicator alone does not prove compromise."));
         if (p.optInt("security_patch_age_days",0) > 90) a.put(finding("medium","ANDROID_SECURITY_PATCH_OLD","Android security patch is older than 90 days","Install the latest security update available for this device."));
         return a;
     }
