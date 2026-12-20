@@ -3,6 +3,11 @@ package shop.cyberdefence.agent;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -141,13 +146,45 @@ final class SecurityWorker {
         boolean suBinary = new String[]{"/system/bin/su","/system/xbin/su","/sbin/su","/system/bin/.ext/.su"}
                 .length > 0 && (new File("/system/bin/su").exists() || new File("/system/xbin/su").exists() ||
                 new File("/sbin/su").exists() || new File("/system/bin/.ext/.su").exists());
-        return new JSONObject().put("android_sdk", Build.VERSION.SDK_INT).put("android_release", Build.VERSION.RELEASE)
+        JSONArray appInventory = collectLauncherApps(ctx);
+        return new JSONObject().put("installed_launcher_app_count", appInventory.length())
+                .put("installed_launcher_apps", appInventory)
+                .put("android_sdk", Build.VERSION.SDK_INT).put("android_release", Build.VERSION.RELEASE)
                 .put("security_patch", patch == null ? "unknown" : patch).put("security_patch_age_days", patchAge)
                 .put("device_secure_lock", km != null && km.isDeviceSecure()).put("adb_enabled", adb)
                 .put("developer_options_enabled", dev).put("build_tags_test_keys", Build.TAGS != null && Build.TAGS.contains("test-keys"))
                 .put("su_binary_present", suBinary).put("storage_encrypted", encrypted)
                 .put("storage_encryption_status", encryption).put("vpn_transport_active", vpnActive)
                 .put("manufacturer", Build.MANUFACTURER).put("model", Build.MODEL).put("checked_at", System.currentTimeMillis());
+    }
+
+    // Inventory only apps exposed through Android's launcher visibility rules.
+    // This deliberately avoids QUERY_ALL_PACKAGES and does not label apps malicious.
+    private static JSONArray collectLauncherApps(Context ctx) throws Exception {
+        JSONArray apps = new JSONArray();
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+        PackageManager pm = ctx.getPackageManager();
+        java.util.List<ResolveInfo> launchers = pm.queryIntentActivities(intent, 0);
+        java.util.TreeMap<String, JSONObject> unique = new java.util.TreeMap<>();
+        for (ResolveInfo ri : launchers) {
+            if (ri.activityInfo == null || ri.activityInfo.packageName == null) continue;
+            String packageName = ri.activityInfo.packageName;
+            if (unique.containsKey(packageName)) continue;
+            try {
+                ApplicationInfo ai = pm.getApplicationInfo(packageName, 0);
+                PackageInfo pi = pm.getPackageInfo(packageName, 0);
+                JSONObject item = new JSONObject()
+                        .put("package_name", packageName)
+                        .put("app_name", String.valueOf(pm.getApplicationLabel(ai)))
+                        .put("version_name", pi.versionName == null ? "unknown" : pi.versionName)
+                        .put("system_app", (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0);
+                unique.put(packageName, item);
+            } catch (PackageManager.NameNotFoundException ignored) { }
+            if (unique.size() >= 100) break;
+        }
+        for (JSONObject item : unique.values()) apps.put(item);
+        return apps;
     }
 
     private static JSONArray buildFindings(JSONObject p) throws Exception {
