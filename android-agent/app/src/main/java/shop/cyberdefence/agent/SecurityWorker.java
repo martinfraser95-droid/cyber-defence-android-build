@@ -143,9 +143,8 @@ final class SecurityWorker {
             NetworkCapabilities caps = active == null ? null : cm.getNetworkCapabilities(active);
             vpnActive = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
         }
-        boolean suBinary = new String[]{"/system/bin/su","/system/xbin/su","/sbin/su","/system/bin/.ext/.su"}
-                .length > 0 && (new File("/system/bin/su").exists() || new File("/system/xbin/su").exists() ||
-                new File("/sbin/su").exists() || new File("/system/bin/.ext/.su").exists());
+        boolean suBinary = new File("/system/bin/su").exists() || new File("/system/xbin/su").exists() ||
+                new File("/sbin/su").exists() || new File("/system/bin/.ext/.su").exists();
         JSONArray appInventory = collectLauncherApps(ctx);
         return new JSONObject().put("installed_launcher_app_count", appInventory.length())
                 .put("installed_launcher_apps", appInventory)
@@ -191,6 +190,7 @@ final class SecurityWorker {
 
 
     // Certificate fingerprint helps identify repackaged apps; it is not itself a malware verdict.
+    // For multiple current signers, hash the sorted set so every signer contributes deterministically.
     private static String signingCertificateSha256(PackageInfo pi) {
         try {
             android.content.pm.Signature[] signatures;
@@ -202,11 +202,28 @@ final class SecurityWorker {
                 signatures = pi.signatures;
             }
             if (signatures == null || signatures.length == 0) return "unknown";
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray());
-            StringBuilder out = new StringBuilder();
-            for (byte b : digest) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
-            return out.toString();
+            java.util.ArrayList<String> fingerprints = new java.util.ArrayList<>();
+            for (android.content.pm.Signature signature : signatures) {
+                if (signature == null) continue;
+                byte[] digest = MessageDigest.getInstance("SHA-256").digest(signature.toByteArray());
+                fingerprints.add(toHex(digest));
+            }
+            if (fingerprints.isEmpty()) return "unknown";
+            java.util.Collections.sort(fingerprints);
+            if (fingerprints.size() == 1) return fingerprints.get(0);
+            MessageDigest aggregate = MessageDigest.getInstance("SHA-256");
+            for (String fingerprint : fingerprints) {
+                aggregate.update(fingerprint.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                aggregate.update((byte) 0);
+            }
+            return toHex(aggregate.digest());
         } catch (Exception ignored) { return "unknown"; }
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder out = new StringBuilder();
+        for (byte b : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
+        return out.toString();
     }
 
     private static String installerPackage(PackageManager pm, String packageName) {
