@@ -25,3 +25,6 @@ The key is encrypted at rest with an Android Keystore AES-GCM key. The app sends
 
 
 Builds are run automatically by GitHub Actions when Android agent source files change.
+
+
+CI build setup updated to install Android SDK platform 35 and build-tools 35.0.1 directly.
