@@ -1,0 +1,83 @@
+package shop.cyberdefence.agent;
+
+import android.app.KeyguardManager;
+import android.content.Context;
+import android.os.Build;
+import android.provider.Settings;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+final class SecurityWorker {
+    static boolean run(Context ctx) {
+        try {
+            String token = SensorKeyStore.load(ctx);
+            if (token == null || token.isEmpty()) return false;
+            JSONObject posture = collectPosture(ctx);
+            JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", "0.1.0")
+                    .put("health", "healthy").put("posture", posture);
+            JSONObject hb = post("agent-heartbeat", heartbeat, token);
+            if (!hb.optBoolean("saved", false)) return false;
+            JSONObject claim = post("scan-agent-tasks", new JSONObject().put("operation", "claim"), token);
+            JSONObject job = claim.optJSONObject("job");
+            if (job != null && job.has("id")) {
+                JSONArray findings = buildFindings(posture);
+                JSONObject summary = new JSONObject().put("scan_scope", "device_posture_only")
+                        .put("items_flagged", findings.length()).put("findings", findings).put("engine_version", "android-posture-0.1.0");
+                JSONObject complete = new JSONObject().put("operation", "complete").put("job_id", job.getString("id"))
+                        .put("outcome", "completed").put("result_summary", summary);
+                post("scan-agent-tasks", complete, token);
+            }
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    private static JSONObject post(String function, JSONObject body, String token) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(BuildConfig.SUPABASE_URL + "/functions/v1/" + function).openConnection();
+        c.setRequestMethod("POST"); c.setConnectTimeout(12000); c.setReadTimeout(12000); c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY);
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        try (OutputStream out = c.getOutputStream()) { out.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+        int code = c.getResponseCode();
+        InputStream stream = code >= 200 && code < 400 ? c.getInputStream() : c.getErrorStream();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        if (stream != null) { byte[] buffer = new byte[2048]; int n; while ((n = stream.read(buffer)) > 0) bytes.write(buffer,0,n); stream.close(); }
+        c.disconnect();
+        if (code < 200 || code >= 300) throw new java.io.IOException("Agent service returned " + code);
+        return new JSONObject(bytes.toString("UTF-8"));
+    }
+
+    private static JSONObject collectPosture(Context ctx) throws Exception {
+        KeyguardManager km = (KeyguardManager) ctx.getSystemService(Context.KEYGUARD_SERVICE);
+        boolean adb = Settings.Global.getInt(ctx.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+        boolean dev = Settings.Global.getInt(ctx.getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1;
+        String patch = Build.VERSION.SECURITY_PATCH;
+        long patchAge = 9999;
+        try { patchAge = ChronoUnit.DAYS.between(LocalDate.parse(patch), LocalDate.now()); } catch (Exception ignored) { }
+        return new JSONObject().put("android_sdk", Build.VERSION.SDK_INT).put("android_release", Build.VERSION.RELEASE)
+                .put("security_patch", patch).put("security_patch_age_days", Math.max(0, patchAge))
+                .put("device_secure_lock", km != null && km.isDeviceSecure()).put("adb_enabled", adb)
+                .put("developer_options_enabled", dev).put("build_tags_test_keys", Build.TAGS != null && Build.TAGS.contains("test-keys"))
+                .put("manufacturer", Build.MANUFACTURER).put("model", Build.MODEL).put("checked_at", System.currentTimeMillis());
+    }
+
+    private static JSONArray buildFindings(JSONObject p) throws Exception {
+        JSONArray a = new JSONArray();
+        if (!p.optBoolean("device_secure_lock", false)) a.put(finding("high","DEVICE_LOCK_MISSING","Device screen lock is not enabled","Enable a PIN, password or biometric-backed screen lock."));
+        if (p.optBoolean("adb_enabled", false)) a.put(finding("medium","ANDROID_ADB_ENABLED","USB debugging is enabled","Disable USB debugging when it is not needed."));
+        if (p.optBoolean("developer_options_enabled", false)) a.put(finding("low","ANDROID_DEVELOPER_OPTIONS","Developer options are enabled","Review developer settings and disable them if not required."));
+        if (p.optBoolean("build_tags_test_keys", false)) a.put(finding("medium","ANDROID_TEST_KEYS","Build uses test signing keys","Use a manufacturer-signed production Android build."));
+        if (p.optInt("security_patch_age_days",0) > 90) a.put(finding("medium","ANDROID_SECURITY_PATCH_OLD","Android security patch is older than 90 days","Install the latest security update available for this device."));
+        return a;
+    }
+    private static JSONObject finding(String severity,String code,String title,String description) throws Exception {
+        return new JSONObject().put("severity",severity).put("code",code).put("title",title).put("description",description);
+    }
+}
