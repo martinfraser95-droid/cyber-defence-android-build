@@ -1,4 +1,4 @@
-# Cyber Defence AI — Windows agent 0.1.3 preview
+# Cyber Defence AI — Windows agent 0.1.4 preview
 
 The Windows agent reports selected Windows security settings and can run a Microsoft Defender Antivirus Quick Scan on request. It uses the Windows built-in Defender engine and reports the provider's status and detections; it is not a full independent antivirus or EDR product.
 
@@ -25,7 +25,7 @@ You do not need to copy or paste a long-lived sensor key. The connection link is
 - Secure Boot status, where Windows can report it.
 - Whether the process is running with administrator context.
 
-The service sends a device posture heartbeat approximately every 15 minutes and checks for queued scan requests once per minute. A dashboard quick scan starts the built-in Microsoft Defender Quick Scan, subject to Defender being installed and enabled. The scan uses Defender's configured protection and remediation policies; CyberDefence AI does not independently delete or quarantine files.
+The service sends a device posture heartbeat approximately every 15 minutes and checks for queued scan requests once per minute. Heartbeat health is marked degraded if Microsoft Defender status is unavailable, Antivirus is disabled, or real-time protection is off. A dashboard quick scan starts the built-in Microsoft Defender Quick Scan, subject to Defender being installed and enabled. The scan uses Defender's configured protection and remediation policies; CyberDefence AI does not independently delete or quarantine files.
 
 ## Uninstall
 
