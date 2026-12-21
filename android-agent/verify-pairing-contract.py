@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Offline contract checks for the Android one-tap pairing and heartbeat flow."""
+from pathlib import Path
+import sys
+
+root = Path(__file__).resolve().parent
+base = root / "app" / "src" / "main"
+main = (base / "java/shop/cyberdefence/agent/MainActivity.java").read_text(encoding="utf-8")
+pair = (base / "java/shop/cyberdefence/agent/PairingClient.java").read_text(encoding="utf-8")
+worker = (base / "java/shop/cyberdefence/agent/SecurityWorker.java").read_text(encoding="utf-8")
+manifest = (base / "AndroidManifest.xml").read_text(encoding="utf-8")
+gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
+
+checks = {
+    "Android accepts the CyberDefence pairing deep link": 'android:scheme="cyberdefenceai"' in manifest and 'android:host="pair"' in manifest,
+    "pairing activity supports an already-open app": "onNewIntent(Intent intent)" in main and "handlePairingLink(intent)" in main,
+    "pairing code is validated before redemption": 'pair_[a-f0-9]{64}' in main,
+    "pairing redemption runs away from the UI thread": "new Thread(() ->" in main and "PairingClient.redeem(this, code)" in main,
+    "sensor key is stored using the secure key store": "SensorKeyStore.save(this, sensorKey)" in main,
+    "pairing client calls the one-use redemption endpoint": "/functions/v1/redeem-device-pairing" in pair,
+    "pairing client checks successful redemption response": 'response.optBoolean("connected", false)' in pair and 'response.optString("sensor_key", "")' in pair,
+    "agent reports heartbeat to the authenticated endpoint": 'post("agent-heartbeat", heartbeat, token)' in worker,
+    "agent reports Android posture without claiming antivirus": '"android"' in worker and "buildFindings(posture)" in worker,
+    "release version is the expected preview build": "versionCode 4" in gradle and "versionName '0.3.3'" in gradle,
+}
+failed = [name for name, passed in checks.items() if not passed]
+for name, passed in checks.items():
+    print(("PASS" if passed else "FAIL") + " - " + name)
+print(f"\\n{len(checks) - len(failed)}/{len(checks)} checks passed")
+if failed:
+    sys.exit(1)
