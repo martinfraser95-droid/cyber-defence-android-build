@@ -90,7 +90,7 @@ public sealed class AgentWorker : BackgroundService
         var payload = new
         {
             agent_platform = "windows",
-            agent_version = "0.1.5-preview",
+            agent_version = "0.1.6-preview",
             health = healthy ? "healthy" : "degraded",
             posture = posturePayload
         };
