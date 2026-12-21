@@ -189,12 +189,17 @@ public class MainActivity extends Activity {
     }
 
     private boolean schedule() {
-        JobScheduler scheduler = (JobScheduler) getSystemService(JOB_SCHEDULER_SERVICE);
-        if (scheduler == null) return false;
-        JobInfo job = new JobInfo.Builder(7101, new ComponentName(this, AgentJobService.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(15 * 60 * 1000L)
-                .build();
-        return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS;
+        try {
+            JobScheduler scheduler = (JobScheduler) getSystemService(JOB_SCHEDULER_SERVICE);
+            if (scheduler == null) return false;
+            JobInfo job = new JobInfo.Builder(7101, new ComponentName(this, AgentJobService.class))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(15 * 60 * 1000L)
+                    .build();
+            return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS;
+        } catch (RuntimeException e) {
+            // A scheduler failure must not crash the foreground device check.
+            return false;
+        }
     }
 }
