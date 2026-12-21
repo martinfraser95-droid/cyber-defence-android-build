@@ -18,6 +18,7 @@ public class MainActivity extends Activity {
     private EditText keyInput;
     private Button save;
     private Button changeKey;
+    private Button openDashboard;
     private Button runCheck;
     private boolean checking = false;
 
@@ -50,6 +51,10 @@ public class MainActivity extends Activity {
         save.setText("Connect this phone");
         root.addView(save);
 
+        openDashboard = new Button(this);
+        openDashboard.setText("Open dashboard to connect");
+        root.addView(openDashboard);
+
         changeKey = new Button(this);
         changeKey.setText("Fix connection");
         root.addView(changeKey);
@@ -81,6 +86,7 @@ public class MainActivity extends Activity {
                 keyInput.setVisibility(View.GONE);
                 save.setVisibility(View.GONE);
                 changeKey.setVisibility(View.VISIBLE);
+                openDashboard.setVisibility(View.GONE);
                 status.setText("Setup saved. Connecting this phone now...");
                 runDeviceCheck();
             } catch (Exception e) {
@@ -88,14 +94,28 @@ public class MainActivity extends Activity {
             }
         });
 
+        openDashboard.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://cyber-defence-console-frasermartin122-1704.vercel.app")));
+            } catch (Exception e) {
+                status.setText("Open your CyberDefence AI dashboard in your browser, then choose Add device.");
+            }
+        });
+
         changeKey.setOnClickListener(v -> {
             keyInput.setVisibility(View.VISIBLE);
             save.setVisibility(View.VISIBLE);
+            openDashboard.setVisibility(View.GONE);
             keyInput.requestFocus();
-            status.setText("Get a fresh setup code from your dashboard, then select Connect this phone.");
+            status.setText("Manual setup is only needed if the secure dashboard link cannot open the app.");
         });
 
         runCheck.setOnClickListener(v -> runDeviceCheck());
+
+        keyInput.setVisibility(View.GONE);
+        save.setVisibility(View.GONE);
+        changeKey.setVisibility(View.GONE);
+        openDashboard.setVisibility(View.VISIBLE);
 
         if (!handlePairingLink(getIntent())) {
             try {
@@ -103,17 +123,20 @@ public class MainActivity extends Activity {
                     keyInput.setVisibility(View.GONE);
                     save.setVisibility(View.GONE);
                     changeKey.setVisibility(View.VISIBLE);
+                    openDashboard.setVisibility(View.GONE);
                     status.setText("Saved connection found. Checking this phone automatically...");
                     runDeviceCheck();
                 } else {
                     changeKey.setVisibility(View.GONE);
-                    status.setText("To connect, open the secure link from your CyberDefence AI dashboard.");
+                    openDashboard.setVisibility(View.VISIBLE);
+                    status.setText("To connect this phone, open your dashboard and choose Add device. Then tap Open app and connect phone.");
                 }
             } catch (Exception e) {
-                keyInput.setVisibility(View.VISIBLE);
-                save.setVisibility(View.VISIBLE);
+                keyInput.setVisibility(View.GONE);
+                save.setVisibility(View.GONE);
                 changeKey.setVisibility(View.GONE);
-                status.setText("We couldn't read the saved setup. Create a new connection link from your dashboard.");
+                openDashboard.setVisibility(View.VISIBLE);
+                status.setText("We couldn't read the saved setup. Open your dashboard and create a new connection link.");
             }
         }
     }
@@ -141,6 +164,7 @@ public class MainActivity extends Activity {
         keyInput.setVisibility(View.GONE);
         save.setVisibility(View.GONE);
         changeKey.setVisibility(View.GONE);
+        openDashboard.setVisibility(View.GONE);
         runCheck.setEnabled(false);
         status.setText("Connecting this phone securely...");
         new Thread(() -> {
@@ -171,15 +195,17 @@ public class MainActivity extends Activity {
         try {
             savedKey = SensorKeyStore.load(this);
             if (savedKey == null || savedKey.isEmpty()) {
-                keyInput.setVisibility(View.VISIBLE);
-                save.setVisibility(View.VISIBLE);
-                status.setText("This phone isn't connected yet. Enter the setup code from your dashboard first.");
+                keyInput.setVisibility(View.GONE);
+                save.setVisibility(View.GONE);
+                openDashboard.setVisibility(View.VISIBLE);
+                status.setText("This phone isn't connected yet. Open your dashboard and choose Add device to connect it.");
                 return;
             }
         } catch (Exception e) {
-            keyInput.setVisibility(View.VISIBLE);
-            save.setVisibility(View.VISIBLE);
-            status.setText("We couldn't read the saved setup. Enter a new setup code from your dashboard.");
+            keyInput.setVisibility(View.GONE);
+            save.setVisibility(View.GONE);
+            openDashboard.setVisibility(View.VISIBLE);
+            status.setText("We couldn't read the saved setup. Open your dashboard and create a new connection link.");
             return;
         }
 
