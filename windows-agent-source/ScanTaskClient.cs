@@ -84,7 +84,7 @@ public static class ScanTaskClient
                 antivirus_enabled = defender.AntivirusEnabled,
                 real_time_protection_enabled = defender.RealTimeProtectionEnabled,
                 signature_version = defender.SignatureVersion,
-                signature_last_updated = defender.SignatureLastUpdated,
+                signature_last_updated = defender.SignatureLastUpdated?.ToString("o") ?? "unknown",
                 scan_started_at = defender.ScanStartedAt,
                 scan_completed_at = defender.ScanCompletedAt,
                 detection_count_is_provider_reported = true,
