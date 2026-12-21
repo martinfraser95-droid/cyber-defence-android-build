@@ -4,7 +4,7 @@ The Windows agent reports selected Windows security settings and can run a Micro
 
 ## Install and connect
 
-1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50751946562).
+1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50752334236).
 2. Extract the entire ZIP file to a folder on the Windows computer.
 3. Open PowerShell **as Administrator** in that extracted folder.
 4. Run:
@@ -42,4 +42,4 @@ This removes the Windows service, custom connection-link handler, program files 
 - The agent does not independently delete or quarantine files; any remediation follows Microsoft Defender's own configured policy.
 - It does not provide VPN, firewall enforcement, kill switch or automated containment.
 - The executable is not Authenticode-signed. Latest verified native preview SHA-256: `82713771e8992c7fc2dce3393e78e13965ac7991c6d5eb3fd71e2874d1364672`. 
-- CI run [50751946562](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50751946562) passed all 27 pairing, scan-scope and Defender contract checks, Linux and native Windows builds, posture/Defender-status self-tests, Microsoft Defender Quick Scan self-test, live rejection of an unknown pairing code, installer/service-start/uninstall checks, PE-format verification and artifact upload. The hosted runner's Defender scan returned zero detections; real-time protection was disabled on that runner and was reported separately. This is not a customer-device test. A real Windows computer still needs installation, pairing, heartbeat and uninstall testing before production use.
+- CI run [50752334236](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50751946562) passed all 27 pairing, scan-scope and Defender contract checks, Linux and native Windows builds, posture/Defender-status self-tests, Microsoft Defender Quick Scan self-test, live rejection of an unknown pairing code, installer/service-start/uninstall checks, PE-format verification and artifact upload. The hosted runner's Defender scan returned zero detections; real-time protection was disabled on that runner and was reported separately. This is not a customer-device test. A real Windows computer still needs installation, pairing, heartbeat and uninstall testing before production use.
