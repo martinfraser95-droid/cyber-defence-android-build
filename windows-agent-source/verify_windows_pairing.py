@@ -15,6 +15,7 @@ readme = (source / "README.md").read_text(encoding="utf-8")
 
 checks = {
     "Windows app accepts a CyberDefence pairing URL": '"--pair-url"' in program and '"cyberdefenceai"' in program and '"pair"' in program,
+    "Windows app includes a live pairing endpoint smoke test": '"--pairing-endpoint-smoke-test"' in program and "This setup link has expired or has already been used" in pairing,
     "pairing URL extracts a one-use code": "ExtractPairingCode" in program and "pair_[a-f0-9]{64}" in pairing,
     "Windows app calls the one-use redemption endpoint": "/functions/v1/redeem-device-pairing" in pairing,
     "redemption uses the public key and validates the returned credential": '"apikey"' in pairing and '"^cdef_[a-f0-9]{64}$"' in pairing and "sensor_key" in pairing,
