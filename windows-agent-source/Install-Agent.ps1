@@ -54,15 +54,21 @@ $service = Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction SilentlyContinue
 if ($service) {
     Stop-Service $service.Name -Force -ErrorAction SilentlyContinue
     sc.exe delete CyberDefenceAIAgent | Out-Null
-    Start-Sleep -Seconds 2
+    for ($i = 0; $i -lt 20; $i++) {
+        if (-not (Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction SilentlyContinue)) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    if (Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction SilentlyContinue) {
+        throw 'The previous Windows service could not be removed.'
+    }
 }
-sc.exe create CyberDefenceAIAgent binPath= "`"$exe`"" start= auto obj= LocalSystem display= "Cyber Defence AI Agent" | Out-Null
-if ($LASTEXITCODE -ne 0) {
-    throw 'Could not register the Windows service.'
-}
-sc.exe description CyberDefenceAIAgent 'Cyber Defence AI Windows device posture agent.' | Out-Null
-sc.exe start CyberDefenceAIAgent | Out-Null
-if ($LASTEXITCODE -ne 0) {
+
+New-Service -Name 'CyberDefenceAIAgent' -BinaryPathName ('"' + $exe + '"') -DisplayName 'Cyber Defence AI Agent' -StartupType Automatic | Out-Null
+Start-Service -Name 'CyberDefenceAIAgent'
+$service = Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction Stop
+$service.WaitForStatus('Running', [TimeSpan]::FromSeconds(20))
+$service.Refresh()
+if ($service.Status -ne 'Running') {
     throw 'Windows service failed to start. Check Event Viewer.'
 }
 
