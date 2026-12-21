@@ -17,6 +17,7 @@ checks = {
     "pairing activity supports an already-open app": "onNewIntent(Intent intent)" in main and "handlePairingLink(intent)" in main,
     "manual connection keys are removed from the normal app UI": "EditText" not in main and "keyInput" not in main and "save = new Button" not in main,
     "new users can open the dashboard from the phone app": "openDashboard.setOnClickListener" in main and "https://cyber-defence-console-frasermartin122-1704.vercel.app" in main,
+    "expired pairing links show a dashboard recovery path": "This connection link has expired or could not be used" in main and "openDashboard.setVisibility(View.VISIBLE)" in main,
 
     "pairing code is validated before redemption": 'pair_[a-f0-9]{64}' in main,
     "pairing redemption runs away from the UI thread": "new Thread(() ->" in main and "PairingClient.redeem(this, code)" in main,
