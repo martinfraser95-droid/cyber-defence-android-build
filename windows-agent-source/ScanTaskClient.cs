@@ -63,11 +63,17 @@ public static class ScanTaskClient
         {
             var posture = await WindowsPosture.CollectAsync(cancellationToken);
             var defender = await RunDefenderQuickScanAsync(cancellationToken);
+            if (!defender.AntivirusEnabled)
+                throw new InvalidOperationException("Microsoft Defender Antivirus is disabled; the requested quick scan cannot be reported as completed.");
             var detectionEventSubmitted = defender.DetectionsReported > 0
                 ? await ReportDefenderDetectionAsync(config, defender, logger, cancellationToken)
                 : false;
             timer.Stop();
             var findings = BuildFindings(posture);
+            if (!defender.RealTimeProtectionEnabled)
+                findings.Add(Finding("medium", "WINDOWS_DEFENDER_REALTIME_PROTECTION_OFF",
+                    "Microsoft Defender real-time protection is off",
+                    "Microsoft Defender reports that real-time protection is disabled. A manual scan may still run, but continuous protection is not active."));
             var summary = new
             {
                 threats_found = defender.DetectionsReported,
