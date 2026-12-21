@@ -128,6 +128,27 @@ $scanExecuted = [bool]$status.AntivirusEnabled
 $detections = @()
 if ($scanExecuted) {
   Start-MpScan -ScanType QuickScan -ErrorAction Stop
+  # Start-MpScan can return before the provider has finished. Wait for Defender's
+  # own QuickScanStartTime/QuickScanEndTime telemetry before reporting completion.
+  $deadline = [DateTimeOffset]::UtcNow.AddMinutes(10)
+  $scanCompletedAt = $null
+  do {
+    Start-Sleep -Seconds 2
+    $status = Get-MpComputerStatus -ErrorAction Stop
+    $reportedStart = $status.QuickScanStartTime
+    $reportedEnd = $status.QuickScanEndTime
+    if ($reportedStart -and $reportedEnd) {
+      $reportedStartUtc = ([DateTimeOffset]$reportedStart).ToUniversalTime()
+      $reportedEndUtc = ([DateTimeOffset]$reportedEnd).ToUniversalTime()
+      if ($reportedStartUtc -ge $started -and $reportedEndUtc -ge $reportedStartUtc) {
+        $scanCompletedAt = $reportedEndUtc
+        break
+      }
+    }
+  } while ([DateTimeOffset]::UtcNow -lt $deadline)
+  if ($null -eq $scanCompletedAt) {
+    throw 'Microsoft Defender did not confirm Quick Scan completion within 10 minutes.'
+  }
   $detections = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { $_.InitialDetectionTime -ge $started -or $_.LastThreatStatusChangeTime -ge $started })
 }
 $result = [ordered]@{
@@ -138,7 +159,7 @@ $result = [ordered]@{
   signature_last_updated = if ($status.AntivirusSignatureLastUpdated) { ([DateTimeOffset]$status.AntivirusSignatureLastUpdated).ToUniversalTime().ToString('o') } else { $null }
   detections_reported = [int]$detections.Count
   scan_started_at = $started.ToString('o')
-  scan_completed_at = [DateTimeOffset]::UtcNow.ToString('o')
+  scan_completed_at = $scanCompletedAt.ToString('o')
 }
 $result | ConvertTo-Json -Compress
 ";
