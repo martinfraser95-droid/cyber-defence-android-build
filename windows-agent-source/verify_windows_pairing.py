@@ -19,6 +19,7 @@ checks = {
     "Windows app accepts a CyberDefence pairing URL": '"--pair-url"' in program and '"cyberdefenceai"' in program and '"pair"' in program,
     "Windows app includes a live pairing endpoint smoke test": '"--pairing-endpoint-smoke-test"' in program and "This setup link has expired or has already been used" in pairing,
     "Windows agent polls queued device checks": "ScanTaskClient.ProcessOneAsync" in worker and "ScanPollInterval = TimeSpan.FromMinutes(1)" in worker,
+    "Windows scan worker matches the backend job claim response": 'TryGetProperty("job"' in scan_client and 'TryGetProperty("claimed"' not in scan_client,
     "Windows quick checks invoke Microsoft Defender QuickScan": "Start-MpScan -ScanType QuickScan" in scan_client and 'scan_scope = "microsoft_defender_quick_scan"' in scan_client and "Get-MpComputerStatus" in scan_client,
     "Windows Defender scan records provider-reported detections and signature state": "Get-MpThreatDetection" in scan_client and "AntivirusSignatureVersion" in scan_client and "DetectionsReported" in scan_client,
     "Windows Defender detections are forwarded to the backend incident pipeline": "endpoint.malware_detected" in scan_client and "ingest-security-event" in scan_client and "detection_event_submitted" in scan_client,
