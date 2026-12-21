@@ -15,6 +15,8 @@ checks = {
     "Android accepts the CyberDefence pairing deep link": 'android:scheme="cyberdefenceai"' in manifest and 'android:host="pair"' in manifest,
     "Android accepts a dashboard-triggered security check": 'android:host="check"' in manifest and '"check".equals(uri.getHost())' in main and "runDeviceCheck()" in main,
     "pairing activity supports an already-open app": "onNewIntent(Intent intent)" in main and "handlePairingLink(intent)" in main,
+    "manual connection keys stay hidden in normal setup": "keyInput.setVisibility(View.GONE);" in main and "save.setVisibility(View.GONE);" in main and "openDashboard.setText(\"Open dashboard to connect\")" in main,
+    "new users can open the dashboard from the phone app": "openDashboard.setOnClickListener" in main and "https://cyber-defence-console-frasermartin122-1704.vercel.app" in main,
     "pairing code is validated before redemption": 'pair_[a-f0-9]{64}' in main,
     "pairing redemption runs away from the UI thread": "new Thread(() ->" in main and "PairingClient.redeem(this, code)" in main,
     "sensor key is stored using the secure key store": "SensorKeyStore.save(this, sensorKey)" in main,
