@@ -20,6 +20,12 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Verify Windows pairing and scan-scope contract
+        shell: pwsh
+        run: |
+          python windows-agent-source/verify_windows_pairing.py
+          if ($LASTEXITCODE -ne 0) { throw "Windows pairing contract checks failed." }
+
 
       - name: Set up .NET 8
         uses: actions/setup-dotnet@v4
