@@ -28,8 +28,12 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 final class SecurityWorker {
+    private static volatile boolean lastHeartbeatSaved = false;
+    static boolean wasHeartbeatSaved() { return lastHeartbeatSaved; }
+
     // Prevent a scheduled check and a user-started check from running concurrently.
     static synchronized boolean run(Context ctx) {
+        lastHeartbeatSaved = false;
         try {
             String token = SensorKeyStore.load(ctx);
             if (token == null || token.isEmpty()) return false;
@@ -41,6 +45,7 @@ final class SecurityWorker {
                     .put("health", "healthy").put("posture", posture);
             JSONObject hb = post("agent-heartbeat", heartbeat, token);
             if (!hb.optBoolean("saved", false)) return false;
+            lastHeartbeatSaved = true;
             JSONArray postureFindings = buildFindings(posture);
             if (!reportPostureEvent(ctx, posture, postureFindings, token)) return false;
             JSONObject claim = post("scan-agent-tasks", new JSONObject().put("operation", "claim"), token);
