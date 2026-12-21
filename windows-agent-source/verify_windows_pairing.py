@@ -21,6 +21,7 @@ checks = {
     "Windows agent polls queued device checks": "ScanTaskClient.ProcessOneAsync" in worker and "ScanPollInterval = TimeSpan.FromMinutes(1)" in worker,
     "Windows quick checks invoke Microsoft Defender QuickScan": "Start-MpScan -ScanType QuickScan" in scan_client and 'scan_scope = "microsoft_defender_quick_scan"' in scan_client and "Get-MpComputerStatus" in scan_client,
     "Windows Defender scan records provider-reported detections and signature state": "Get-MpThreatDetection" in scan_client and "AntivirusSignatureVersion" in scan_client and "DetectionsReported" in scan_client,
+    "Windows Defender detections are forwarded to the backend incident pipeline": "endpoint.malware_detected" in scan_client and "ingest-security-event" in scan_client and "detection_event_submitted" in scan_client,
     "Windows Defender scan has a bounded timeout and no custom deletion command": "CancelAfter(TimeSpan.FromMinutes(12))" in scan_client and "Remove-Item" not in scan_client,
     "Windows Defender quick scan has a dedicated hosted self-test": '"--defender-scan-self-test"' in program and "RunDefenderQuickScanAsync" in program,
     "Windows agent rejects unsupported scan types rather than misreporting coverage": 'scanType, "quick"' in scan_client and "unsupported_scan_type" in scan_client,
