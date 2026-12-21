@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
         if (uri == null || !"cyberdefenceai".equals(uri.getScheme())) return false;
         if ("check".equals(uri.getHost())) {
             status.setText("Starting a fresh security check for this phone...");
-            root.post(this::runDeviceCheck);
+            runDeviceCheck();
             return true;
         }
         if (!"pair".equals(uri.getHost())) return false;
