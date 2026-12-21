@@ -13,6 +13,61 @@ permissions:
   contents: read
 
 jobs:
+  native-windows-build:
+    name: Build Windows agent on native Windows runner
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Decode and extract Windows source
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path windows, artifacts | Out-Null
+          $encoded = (Get-Content "windows-agent-source/windows-source.tar.gz.base64" -Raw).Trim()
+          [System.IO.File]::WriteAllBytes("windows-source.tar.gz", [Convert]::FromBase64String($encoded))
+          tar -xzf windows-source.tar.gz -C windows
+          if (!(Test-Path "windows/CyberDefence.WindowsAgent.csproj")) { throw "Windows agent project missing from source archive." }
+
+      - name: Restore Windows x64 dependencies
+        shell: pwsh
+        run: dotnet restore windows/CyberDefence.WindowsAgent.csproj --runtime win-x64
+
+      - name: Publish Windows x64 executable
+        shell: pwsh
+        run: |
+          dotnet publish windows/CyberDefence.WindowsAgent.csproj --no-restore -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ContinuousIntegrationBuild=true -o artifacts/windows-agent
+          if ($LASTEXITCODE -ne 0) { throw "Windows publish failed." }
+
+      - name: Verify executable and checksum
+        shell: pwsh
+        run: |
+          $exe = "artifacts/windows-agent/CyberDefence.WindowsAgent.exe"
+          if (!(Test-Path $exe) -or (Get-Item $exe).Length -le 0) { throw "Windows executable missing or empty." }
+          $stream = [System.IO.File]::OpenRead($exe)
+          try {
+            $header = New-Object byte[] 2
+            [void]$stream.Read($header, 0, 2)
+            if ($header[0] -ne 0x4D -or $header[1] -ne 0x5A) { throw "Windows PE signature is invalid." }
+          } finally { $stream.Dispose() }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  CyberDefence.WindowsAgent.exe" | Set-Content "artifacts/windows-agent/SHA256.txt"
+          Write-Output "Windows PE signature and SHA-256 verified: $hash"
+
+      - name: Upload native Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyber-defence-windows-agent-native-win-x64
+          path: artifacts/windows-agent/
+          if-no-files-found: error
+          retention-days: 14
+
   cross-build:
     name: Build Windows agent on hosted Linux runner
     runs-on: ubuntu-24.04
