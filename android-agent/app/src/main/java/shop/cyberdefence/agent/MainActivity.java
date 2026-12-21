@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.ComponentName;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -36,7 +38,7 @@ public class MainActivity extends Activity {
         root.addView(detail);
 
         keyInput = new EditText(this);
-        keyInput.setHint("Paste setup code from your dashboard");
+        keyInput.setHint("Connection code (only if needed)");
         keyInput.setSingleLine(true);
         // Treat the sensor key as a credential: mask it on screen while still allowing paste.
         keyInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
@@ -95,24 +97,66 @@ public class MainActivity extends Activity {
 
         runCheck.setOnClickListener(v -> runDeviceCheck());
 
-        try {
-            if (SensorKeyStore.load(this) != null) {
-                keyInput.setVisibility(View.GONE);
-                save.setVisibility(View.GONE);
-                changeKey.setVisibility(View.VISIBLE);
-                status.setText("Saved connection found. Checking this phone automatically...");
-                // Reconnect on app launch; the button remains available for a manual retry.
-                root.post(this::runDeviceCheck);
-            } else {
+        if (!handlePairingLink(getIntent())) {
+            try {
+                if (SensorKeyStore.load(this) != null) {
+                    keyInput.setVisibility(View.GONE);
+                    save.setVisibility(View.GONE);
+                    changeKey.setVisibility(View.VISIBLE);
+                    status.setText("Saved connection found. Checking this phone automatically...");
+                    root.post(this::runDeviceCheck);
+                } else {
+                    changeKey.setVisibility(View.GONE);
+                    status.setText("To connect, open the secure link from your CyberDefence AI dashboard.");
+                }
+            } catch (Exception e) {
+                keyInput.setVisibility(View.VISIBLE);
+                save.setVisibility(View.VISIBLE);
                 changeKey.setVisibility(View.GONE);
-                status.setText("Enter the setup code from your dashboard to connect this phone.");
+                status.setText("We couldn't read the saved setup. Create a new connection link from your dashboard.");
             }
-        } catch (Exception e) {
-            keyInput.setVisibility(View.VISIBLE);
-            save.setVisibility(View.VISIBLE);
-            changeKey.setVisibility(View.GONE);
-            status.setText("We couldn't read the saved setup. Enter a new setup code from your dashboard.");
         }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handlePairingLink(intent);
+    }
+
+    private boolean handlePairingLink(Intent intent) {
+        Uri uri = intent == null ? null : intent.getData();
+        if (uri == null || !"cyberdefenceai".equals(uri.getScheme()) || !"pair".equals(uri.getHost())) return false;
+        String code = uri.getQueryParameter("code");
+        if (code == null || !code.matches("pair_[a-f0-9]{64}")) {
+            status.setText("That connection link is incomplete. Create a new one from your dashboard.");
+            return true;
+        }
+        keyInput.setVisibility(View.GONE);
+        save.setVisibility(View.GONE);
+        changeKey.setVisibility(View.GONE);
+        runCheck.setEnabled(false);
+        status.setText("Connecting this phone securely...");
+        new Thread(() -> {
+            try {
+                String sensorKey = PairingClient.redeem(this, code);
+                SensorKeyStore.save(this, sensorKey);
+                runOnUiThread(() -> {
+                    runCheck.setEnabled(true);
+                    changeKey.setVisibility(View.VISIBLE);
+                    status.setText("Connection set up. Checking this phone now...");
+                    runDeviceCheck();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    runCheck.setEnabled(true);
+                    keyInput.setVisibility(View.VISIBLE);
+                    save.setVisibility(View.VISIBLE);
+                    status.setText("This connection link has expired or could not be used. Create a fresh link from your dashboard and tap it again.");
+                });
+            }
+        }).start();
+        return true;
     }
 
     private void runDeviceCheck() {
