@@ -31,7 +31,7 @@ checks = {
     "device check collects Android security patch age": '"security_patch_age_days"' in worker and "ChronoUnit.DAYS.between" in worker,
     "device check treats root paths only as indicators": '"su_binary_present"' in worker and "ANDROID_ROOT_INDICATOR" in worker and "does not prove compromise" in worker,
     "findings use actionable security setting guidance": "DEVICE_LOCK_MISSING" in worker and "ANDROID_ADB_ENABLED" in worker and "ANDROID_SECURITY_PATCH_OLD" in worker,
-    "app inventory is limited to launcher-visible apps": "Intent.CATEGORY_LAUNCHER" in worker and "QUERY_ALL_PACKAGES" not in worker,
+    "app inventory is limited to launcher-visible apps": "Intent.CATEGORY_LAUNCHER" in worker and "QUERY_ALL_PACKAGES" not in manifest,
     "inventory certificate fingerprints are SHA-256": "signingCertificateSha256" in worker and "MessageDigest.getInstance(\"SHA-256\")" in worker,
     "release version is the expected preview build": "versionCode 7" in gradle and "versionName '0.3.6'" in gradle,
 }
