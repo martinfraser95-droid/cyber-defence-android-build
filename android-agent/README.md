@@ -10,7 +10,7 @@ The Android preview app connects a phone to the CyberDefence AI dashboard and re
 4. The app securely receives a one-use setup link, saves its device credential in Android Keystore, and sends its first device check.
 5. The dashboard refreshes device status automatically. It shows **Connected** only after a real heartbeat is received. The **Check my device** action opens the Android app and starts its supported device-posture check.
 
-The app does not show connection keys or require copying and pasting them. The one-use link expires after 30 minutes. If setup expires or the phone needs reconnecting, use **Reconnect** beside that existing Android device in the dashboard. This creates a fresh link for the same device; when redeemed, previous sensor keys for that device are revoked.
+The app does not show connection keys or require copying and pasting them. The phone app explains that it checks Android settings and up to 40 launcher-visible apps; it does not read messages, photos, personal files or passwords. The one-use link expires after 30 minutes. If setup expires or the phone needs reconnecting, use **Reconnect** beside that existing Android device in the dashboard. This creates a fresh link for the same device; when redeemed, previous sensor keys for that device are revoked.
 
 ## What the app currently reports
 
@@ -31,6 +31,6 @@ The dashboard's **Check my device** and per-device **Check now** actions open th
 
 ## Build and testing
 
-Current preview version: **0.3.6** (version code 7).
+Current preview version: **0.3.7** (version code 8).
 
 GitHub Actions runs offline pairing-contract checks and compiles a debug APK. The debug APK is for testing on a device you control; it is not a signed Play Store release. A successful CI build proves the code compiles and the artifact uploads, not that a physical phone has successfully paired. Real-phone installation, pairing, heartbeat and background-check testing are still required.
