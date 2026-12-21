@@ -9,14 +9,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private TextView status;
-    private EditText keyInput;
-    private Button save;
     private Button changeKey;
     private Button openDashboard;
     private Button runCheck;
@@ -38,25 +35,12 @@ public class MainActivity extends Activity {
         detail.setTextSize(15);
         root.addView(detail);
 
-        keyInput = new EditText(this);
-        keyInput.setHint("Connection code (only if needed)");
-        keyInput.setSingleLine(true);
-        // Treat the sensor key as a credential: mask it on screen while still allowing paste.
-        keyInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
-                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        keyInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        root.addView(keyInput);
-
-        save = new Button(this);
-        save.setText("Connect this phone");
-        root.addView(save);
-
         openDashboard = new Button(this);
         openDashboard.setText("Open dashboard to connect");
         root.addView(openDashboard);
 
         changeKey = new Button(this);
-        changeKey.setText("Fix connection");
+        changeKey.setText("Reconnect from dashboard");
         root.addView(changeKey);
 
         runCheck = new Button(this);
@@ -73,27 +57,6 @@ public class MainActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
-        save.setOnClickListener(v -> {
-            String key = keyInput.getText().toString().trim();
-            if (!key.startsWith("cdef_") || key.length() < 60) {
-                status.setText("That setup code looks incomplete. Copy it again from your dashboard and try again.");
-                keyInput.setVisibility(View.VISIBLE);
-                return;
-            }
-            try {
-                SensorKeyStore.save(this, key);
-                keyInput.setText("");
-                keyInput.setVisibility(View.GONE);
-                save.setVisibility(View.GONE);
-                changeKey.setVisibility(View.VISIBLE);
-                openDashboard.setVisibility(View.GONE);
-                status.setText("Setup saved. Connecting this phone now...");
-                runDeviceCheck();
-            } catch (Exception e) {
-                status.setText("Could not securely save setup: " + e.getClass().getSimpleName());
-            }
-        });
-
         openDashboard.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://cyber-defence-console-frasermartin122-1704.vercel.app")));
@@ -103,25 +66,22 @@ public class MainActivity extends Activity {
         });
 
         changeKey.setOnClickListener(v -> {
-            keyInput.setVisibility(View.VISIBLE);
-            save.setVisibility(View.VISIBLE);
-            openDashboard.setVisibility(View.GONE);
-            keyInput.requestFocus();
-            status.setText("Manual setup is only needed if the secure dashboard link cannot open the app.");
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://cyber-defence-console-frasermartin122-1704.vercel.app")));
+            } catch (Exception e) {
+                status.setText("Open your dashboard in your browser and choose Reconnect beside this phone.");
+            }
         });
 
         runCheck.setOnClickListener(v -> runDeviceCheck());
 
-        keyInput.setVisibility(View.GONE);
-        save.setVisibility(View.GONE);
         changeKey.setVisibility(View.GONE);
         openDashboard.setVisibility(View.VISIBLE);
 
         if (!handlePairingLink(getIntent())) {
             try {
                 if (SensorKeyStore.load(this) != null) {
-                    keyInput.setVisibility(View.GONE);
-                    save.setVisibility(View.GONE);
+
                     changeKey.setVisibility(View.VISIBLE);
                     openDashboard.setVisibility(View.GONE);
                     status.setText("Saved connection found. Checking this phone automatically...");
@@ -132,8 +92,7 @@ public class MainActivity extends Activity {
                     status.setText("To connect this phone, open your dashboard and choose Add device. Then tap Open app and connect phone.");
                 }
             } catch (Exception e) {
-                keyInput.setVisibility(View.GONE);
-                save.setVisibility(View.GONE);
+
                 changeKey.setVisibility(View.GONE);
                 openDashboard.setVisibility(View.VISIBLE);
                 status.setText("We couldn't read the saved setup. Open your dashboard and create a new connection link.");
@@ -161,8 +120,7 @@ public class MainActivity extends Activity {
             status.setText("That connection link is incomplete. Create a new one from your dashboard.");
             return true;
         }
-        keyInput.setVisibility(View.GONE);
-        save.setVisibility(View.GONE);
+
         changeKey.setVisibility(View.GONE);
         openDashboard.setVisibility(View.GONE);
         runCheck.setEnabled(false);
@@ -180,8 +138,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     runCheck.setEnabled(true);
-                    keyInput.setVisibility(View.VISIBLE);
-                    save.setVisibility(View.VISIBLE);
+
                     status.setText("This connection link has expired or could not be used. Create a fresh link from your dashboard and tap it again.");
                 });
             }
@@ -195,15 +152,13 @@ public class MainActivity extends Activity {
         try {
             savedKey = SensorKeyStore.load(this);
             if (savedKey == null || savedKey.isEmpty()) {
-                keyInput.setVisibility(View.GONE);
-                save.setVisibility(View.GONE);
+
                 openDashboard.setVisibility(View.VISIBLE);
                 status.setText("This phone isn't connected yet. Open your dashboard and choose Add device to connect it.");
                 return;
             }
         } catch (Exception e) {
-            keyInput.setVisibility(View.GONE);
-            save.setVisibility(View.GONE);
+
             openDashboard.setVisibility(View.VISIBLE);
             status.setText("We couldn't read the saved setup. Open your dashboard and create a new connection link.");
             return;
