@@ -30,6 +30,7 @@ checks = {
     "Windows Defender detections are limited to the current scan window": "InitialDetectionTime -ge $started" in scan_client and "LastThreatStatusChangeTime -ge $started" in scan_client,
     "Windows Defender detections are forwarded to the backend incident pipeline": "endpoint.malware_detected" in scan_client and "ingest-security-event" in scan_client and "detection_event_submitted" in scan_client,
     "Windows Defender scan has a bounded timeout and no custom deletion command": "CancelAfter(TimeSpan.FromMinutes(12))" in scan_client and "Remove-Item" not in scan_client,
+    "Windows quick scan waits for Defender-reported completion before reporting success": "QuickScanStartTime" in scan_client and "QuickScanEndTime" in scan_client and "did not confirm Quick Scan completion" in scan_client and "$scanCompletedAt.ToString('o')" in scan_client,
     "Windows Defender quick scan has a dedicated hosted self-test": '"--defender-scan-self-test"' in program and "RunDefenderQuickScanAsync" in program,
     "Windows scan is not reported complete when Defender is disabled": "!defender.AntivirusEnabled || !defender.ScanExecuted" in scan_client and "$scanExecuted = [bool]$status.AntivirusEnabled" in scan_client,
     "Windows agent rejects unsupported scan types rather than misreporting coverage": 'scanType, "quick"' in scan_client and "unsupported_scan_type" in scan_client,
