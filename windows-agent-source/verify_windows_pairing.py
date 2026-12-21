@@ -8,6 +8,7 @@ source = root / "windows-agent-source"
 program = (source / "Program.cs").read_text(encoding="utf-8")
 worker = (source / "AgentWorker.cs").read_text(encoding="utf-8")
 scan_client = (source / "ScanTaskClient.cs").read_text(encoding="utf-8")
+defender_status = (source / "WindowsDefenderStatus.cs").read_text(encoding="utf-8")
 pairing = (source / "WindowsPairing.cs").read_text(encoding="utf-8")
 config = (source / "AgentConfiguration.cs").read_text(encoding="utf-8")
 installer = (source / "Install-Agent.ps1").read_text(encoding="utf-8")
@@ -19,6 +20,8 @@ checks = {
     "Windows app accepts a CyberDefence pairing URL": '"--pair-url"' in program and '"cyberdefenceai"' in program and '"pair"' in program,
     "Windows app includes a live pairing endpoint smoke test": '"--pairing-endpoint-smoke-test"' in program and "This setup link has expired or has already been used" in pairing,
     "Windows agent polls queued device checks": "ScanTaskClient.ProcessOneAsync" in worker and "ScanPollInterval = TimeSpan.FromMinutes(1)" in worker,
+    "Windows heartbeat includes Defender antivirus and real-time protection state": "WindowsDefenderStatus.CollectAsync" in worker and "defender_real_time_protection_enabled" in worker and "defenderStatus.RealTimeProtectionEnabled" in worker,
+    "Defender heartbeat status query has a bounded timeout": "Get-MpComputerStatus" in defender_status and "CancelAfter(TimeSpan.FromSeconds(15))" in defender_status,
     "Windows scan worker matches the backend job claim response": 'TryGetProperty("job"' in scan_client and 'TryGetProperty("claimed"' not in scan_client,
     "Windows quick checks invoke Microsoft Defender QuickScan": "Start-MpScan -ScanType QuickScan" in scan_client and 'scan_scope = "microsoft_defender_quick_scan"' in scan_client and "Get-MpComputerStatus" in scan_client,
     "Windows Defender scan records provider-reported detections and signature state": "Get-MpThreatDetection" in scan_client and "AntivirusSignatureVersion" in scan_client and "DetectionsReported" in scan_client,
