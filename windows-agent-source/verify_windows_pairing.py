@@ -25,6 +25,7 @@ checks = {
     "Windows Defender detections are forwarded to the backend incident pipeline": "endpoint.malware_detected" in scan_client and "ingest-security-event" in scan_client and "detection_event_submitted" in scan_client,
     "Windows Defender scan has a bounded timeout and no custom deletion command": "CancelAfter(TimeSpan.FromMinutes(12))" in scan_client and "Remove-Item" not in scan_client,
     "Windows Defender quick scan has a dedicated hosted self-test": '"--defender-scan-self-test"' in program and "RunDefenderQuickScanAsync" in program,
+    "Windows scan is not reported complete when Defender is disabled": "!defender.AntivirusEnabled || !defender.ScanExecuted" in scan_client and "$scanExecuted = [bool]$status.AntivirusEnabled" in scan_client,
     "Windows agent rejects unsupported scan types rather than misreporting coverage": 'scanType, "quick"' in scan_client and "unsupported_scan_type" in scan_client,
     "pairing URL extracts a one-use code": "ExtractPairingCode" in program and "pair_[a-f0-9]{64}" in pairing,
     "Windows app calls the one-use redemption endpoint": "/functions/v1/redeem-device-pairing" in pairing,
