@@ -1,12 +1,44 @@
-# Windows agent cross-build source mirror
+# Cyber Defence AI — Windows agent 0.1.1 preview
 
-This repository contains a base64 mirror of the current Windows agent source archive from the Cyber Defence AI engineering repository.
+The Windows agent reports selected Windows security settings to your CyberDefence AI dashboard. It is a basic device-posture reporter, not a full antivirus or EDR product.
 
-- Mirrored source path: `windows-agent-source/windows-source.tar.gz.base64`
-- Original source: `martinfraser95-droid/cyber-defence-ai/windows-source.tar.gz`
-- Cross-build workflow: `.github/workflows/windows-agent-cross-build.yml`
-- Latest successful cross-build: [run 1](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50743638601)
+## Install and connect
 
-The workflow decodes the archive, restores the .NET 8 project for `win-x64`, publishes a self-contained single-file Windows executable, checks the PE header, calculates SHA-256 and uploads the artifact.
+1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions).
+2. Extract the entire ZIP file to a folder on the Windows computer.
+3. Open PowerShell **as Administrator** in that extracted folder.
+4. Run:
+   `.Install-Agent.ps1`
+5. Sign in to the CyberDefence AI dashboard, choose **Add device**, select **Windows computer**, and give it a name.
+6. Choose **Open app and connect computer**. When Windows asks whether to open CyberDefence AI, allow it. Approve the Windows security prompt to finish the one-time connection.
+7. Return to the dashboard. It shows **Connected** only after the computer sends a real heartbeat.
 
-**Important:** this is a source mirror, not a second authoritative copy. When the archive in the engineering repository changes, refresh this base64 file before running a release build. A successful cross-build does not replace testing on a real Windows computer, signing, or security review.
+You do not need to copy or paste a long-lived sensor key. The connection link is one-use and expires after 30 minutes. Use **Reconnect** beside the Windows computer in the dashboard if a new link is needed.
+
+## What it checks
+
+- Windows version, build and update revision.
+- Microsoft Defender service status.
+- Windows Firewall domain, private and public profile states.
+- User Account Control setting.
+- Remote Desktop setting.
+- Secure Boot status, where Windows can report it.
+- Whether the process is running with administrator context.
+
+The service sends a device posture heartbeat approximately every 15 minutes.
+
+## Uninstall
+
+Open PowerShell as Administrator in the extracted package folder and run:
+
+`.Uninstall-Agent.ps1`
+
+This removes the Windows service, custom connection-link handler, program files and encrypted local device credential.
+
+## Important limits
+
+- This is not antivirus or EDR.
+- It does not scan files, detect every malicious program, quarantine or remove malware, monitor all processes or inspect network traffic.
+- It does not provide VPN, firewall enforcement, kill switch or automated containment.
+- The executable is not Authenticode-signed.
+- The hosted Windows self-test validates that the posture collector runs; a real Windows computer still needs installation, service, pairing, heartbeat and uninstall testing before production use.
