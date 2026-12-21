@@ -28,7 +28,8 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 final class SecurityWorker {
-    static boolean run(Context ctx) {
+    // Prevent a scheduled check and a user-started check from running concurrently.
+    static synchronized boolean run(Context ctx) {
         try {
             String token = SensorKeyStore.load(ctx);
             if (token == null || token.isEmpty()) return false;
