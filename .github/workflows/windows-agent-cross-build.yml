@@ -34,6 +34,7 @@ jobs:
           [System.IO.File]::WriteAllBytes("windows-source.tar.gz", [Convert]::FromBase64String($encoded))
           tar -xzf windows-source.tar.gz -C windows
           if (!(Test-Path "windows/CyberDefence.WindowsAgent.csproj")) { throw "Windows agent project missing from source archive." }
+          Copy-Item "windows-agent-source/Install-Agent.ps1" "windows/Install-Agent.ps1"
 
       - name: Restore Windows x64 dependencies
         shell: pwsh
@@ -98,6 +99,7 @@ jobs:
           tar -tzf windows-source.tar.gz | tee artifacts/windows-source-files.txt
           tar -xzf windows-source.tar.gz -C windows
           test -s windows/CyberDefence.WindowsAgent.csproj
+          cp windows-agent-source/Install-Agent.ps1 windows/Install-Agent.ps1
 
       - name: Upload extracted Windows source for review
         uses: actions/upload-artifact@v4
