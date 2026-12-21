@@ -4,7 +4,7 @@ The Windows agent reports selected Windows security settings and can run a Micro
 
 ## Install and connect
 
-1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50750764399).
+1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50751946562).
 2. Extract the entire ZIP file to a folder on the Windows computer.
 3. Open PowerShell **as Administrator** in that extracted folder.
 4. Run:
@@ -41,5 +41,5 @@ This removes the Windows service, custom connection-link handler, program files 
 - It does not continuously monitor all processes, inspect network traffic, or guarantee detection of every malicious program.
 - The agent does not independently delete or quarantine files; any remediation follows Microsoft Defender's own configured policy.
 - It does not provide VPN, firewall enforcement, kill switch or automated containment.
-- The executable is not Authenticode-signed. Latest verified native preview SHA-256: `2b245dc580e11fa38b9d5e1886d9832f09099ee7c3f8f9536d14d9b09ff29ece`. 
+- The executable is not Authenticode-signed. Latest verified native preview SHA-256: `82713771e8992c7fc2dce3393e78e13965ac7991c6d5eb3fd71e2874d1364672`. 
 - CI run [50750764399](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50750764399) passed the pairing/scan-scope contract, Linux and native Windows builds, posture self-test, Microsoft Defender Quick Scan self-test, live rejection of an unknown pairing code, installer/service-start/uninstall checks, PE-format verification and artifact upload. The hosted runner's Defender scan returned zero detections; real-time protection was disabled on that runner and was reported separately. This is not a customer-device test. A real Windows computer still needs installation, pairing, heartbeat and uninstall testing before production use.
