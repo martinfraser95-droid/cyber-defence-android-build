@@ -71,6 +71,8 @@ jobs:
           try {
             & .\Install-Agent.ps1
             $service = Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction Stop
+            $service.WaitForStatus('Running', [TimeSpan]::FromSeconds(20))
+            $service.Refresh()
             if ($service.Status -ne 'Running') { throw "Agent service did not reach Running state." }
             $protocol = Get-ItemProperty -Path 'HKLM:\Software\Classes\cyberdefenceai' -ErrorAction Stop
             if ($null -eq $protocol.'URL Protocol') { throw "Custom pairing URL protocol was not registered." }
