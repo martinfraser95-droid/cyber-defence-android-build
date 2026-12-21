@@ -42,13 +42,13 @@ if ($LASTEXITCODE -ne 0) {
 $protocolPath = 'HKLM:\Software\Classes\cyberdefenceai'
 $commandPath = Join-Path $protocolPath 'shell\open\command'
 New-Item -Path $protocolPath -Force | Out-Null
-New-ItemProperty -Path $protocolPath -Name '(default)' -Value 'URL:Cyber Defence AI secure device pairing' -PropertyType String -Force | Out-Null
+Set-Item -Path $protocolPath -Value 'URL:Cyber Defence AI secure device pairing'
 New-ItemProperty -Path $protocolPath -Name 'URL Protocol' -Value '' -PropertyType String -Force | Out-Null
 New-Item -Path $commandPath -Force | Out-Null
 $powerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $pairScript = Join-Path $root 'Pair-Agent.ps1'
 $handler = '"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}" "%1"' -f $powerShell, $pairScript
-New-ItemProperty -Path $commandPath -Name '(default)' -Value $handler -PropertyType String -Force | Out-Null
+Set-Item -Path $commandPath -Value $handler
 
 $service = Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction SilentlyContinue
 if ($service) {
