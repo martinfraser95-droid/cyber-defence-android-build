@@ -72,10 +72,15 @@ public sealed class AgentWorker : BackgroundService
         posturePayload["defender_real_time_protection_enabled"] = defenderStatus.RealTimeProtectionEnabled;
         posturePayload["defender_signature_version"] = defenderStatus.SignatureVersion;
         posturePayload["defender_signature_last_updated"] = defenderStatus.SignatureLastUpdated;
+        var signatureFresh = DateTimeOffset.TryParse(defenderStatus.SignatureLastUpdated, out var signatureUpdated) &&
+            signatureUpdated <= DateTimeOffset.UtcNow.AddMinutes(5) &&
+            DateTimeOffset.UtcNow - signatureUpdated <= TimeSpan.FromDays(7);
+        posturePayload["defender_signature_fresh"] = signatureFresh;
         var healthy =
             defenderStatus.Available &&
             defenderStatus.AntivirusEnabled &&
             defenderStatus.RealTimeProtectionEnabled &&
+            signatureFresh &&
             posture.GetValueOrDefault("defender_service_running") is true &&
             posture.GetValueOrDefault("firewall_domain_profile_enabled") is true &&
             posture.GetValueOrDefault("firewall_private_profile_enabled") is true &&
@@ -85,7 +90,7 @@ public sealed class AgentWorker : BackgroundService
         var payload = new
         {
             agent_platform = "windows",
-            agent_version = "0.1.4-preview",
+            agent_version = "0.1.5-preview",
             health = healthy ? "healthy" : "degraded",
             posture = posturePayload
         };
