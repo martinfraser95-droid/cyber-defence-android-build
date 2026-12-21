@@ -42,13 +42,20 @@ jobs:
       - name: Publish Windows x64 executable
         shell: pwsh
         run: |
-          dotnet publish windows/CyberDefence.WindowsAgent.csproj --no-restore -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ContinuousIntegrationBuild=true -o artifacts/windows-agent
+          dotnet publish windows/CyberDefence.WindowsAgent.csproj --no-restore -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ContinuousIntegrationBuild=true -o artifacts/windows-agent/publish
           if ($LASTEXITCODE -ne 0) { throw "Windows publish failed." }
+          Copy-Item windows/Install-Agent.ps1, windows/Uninstall-Agent.ps1, windows/README.md artifacts/windows-agent/
+
+      - name: Run Windows posture self-test
+        shell: pwsh
+        run: |
+          & "artifacts/windows-agent/publish/CyberDefence.WindowsAgent.exe" --self-test
+          if ($LASTEXITCODE -ne 0) { throw "Windows posture self-test failed." }
 
       - name: Verify executable and checksum
         shell: pwsh
         run: |
-          $exe = "artifacts/windows-agent/CyberDefence.WindowsAgent.exe"
+          $exe = "artifacts/windows-agent/publish/CyberDefence.WindowsAgent.exe"
           if (!(Test-Path $exe) -or (Get-Item $exe).Length -le 0) { throw "Windows executable missing or empty." }
           $stream = [System.IO.File]::OpenRead($exe)
           try {
@@ -57,7 +64,7 @@ jobs:
             if ($header[0] -ne 0x4D -or $header[1] -ne 0x5A) { throw "Windows PE signature is invalid." }
           } finally { $stream.Dispose() }
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  CyberDefence.WindowsAgent.exe" | Set-Content "artifacts/windows-agent/SHA256.txt"
+          "$hash  CyberDefence.WindowsAgent.exe" | Set-Content "artifacts/windows-agent/publish/SHA256.txt"
           Write-Output "Windows PE signature and SHA-256 verified: $hash"
 
       - name: Upload native Windows build
@@ -117,20 +124,21 @@ jobs:
             -p:PublishSingleFile=true \
             -p:IncludeNativeLibrariesForSelfExtract=true \
             -p:ContinuousIntegrationBuild=true \
-            --output artifacts/windows-agent 2>&1 | tee artifacts/windows-agent-build.log
+            --output artifacts/windows-agent/publish 2>&1 | tee artifacts/windows-agent-build.log
+          cp windows/Install-Agent.ps1 windows/Uninstall-Agent.ps1 windows/README.md artifacts/windows-agent/
 
       - name: Verify Windows executable format and checksum
         shell: bash
         run: |
           set -euo pipefail
-          exe="artifacts/windows-agent/CyberDefence.WindowsAgent.exe"
+          exe="artifacts/windows-agent/publish/CyberDefence.WindowsAgent.exe"
           test -s "$exe"
           signature="$(od -An -tx1 -N2 "$exe" | tr -d ' \\n')"
           test "$signature" = "4d5a" || {
             echo "Output does not have a Windows PE MZ signature."
             exit 1
           }
-          sha256sum "$exe" | tee artifacts/windows-agent/SHA256.txt
+          sha256sum "$exe" | tee artifacts/windows-agent/publish/SHA256.txt
 
       - name: Upload build diagnostics
         if: always()
