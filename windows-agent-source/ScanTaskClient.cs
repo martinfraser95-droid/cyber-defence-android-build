@@ -128,7 +128,7 @@ $scanExecuted = [bool]$status.AntivirusEnabled
 $detections = @()
 if ($scanExecuted) {
   Start-MpScan -ScanType QuickScan -ErrorAction Stop
-  $detections = @(Get-MpThreatDetection -ErrorAction SilentlyContinue)
+  $detections = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { $_.InitialDetectionTime -ge $started -or $_.LastThreatStatusChangeTime -ge $started })
 }
 $result = [ordered]@{
   antivirus_enabled = [bool]$status.AntivirusEnabled
