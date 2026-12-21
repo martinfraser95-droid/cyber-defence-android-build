@@ -8,7 +8,7 @@ The Android preview app connects a phone to the CyberDefence AI dashboard and re
 2. Install the Android test app if it is not already installed.
 3. Return to the dashboard and tap **Open app and connect phone**.
 4. The app securely receives a one-use setup link, saves its device credential in Android Keystore, and sends its first device check.
-5. The dashboard refreshes device status automatically. It shows **Connected** only after a real heartbeat is received.
+5. The dashboard refreshes device status automatically. It shows **Connected** only after a real heartbeat is received. The **Scan my device** action opens the Android app and starts its supported device-posture check.
 
 No connection key needs to be copied or pasted during normal setup. The one-use link expires after 30 minutes. If setup expires or the phone needs reconnecting, use **Reconnect** beside that existing Android device in the dashboard. This creates a fresh link for the same device; when redeemed, previous sensor keys for that device are revoked.
 
