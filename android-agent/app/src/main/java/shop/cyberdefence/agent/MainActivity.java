@@ -38,6 +38,10 @@ public class MainActivity extends Activity {
         keyInput = new EditText(this);
         keyInput.setHint("Paste one-time sensor key");
         keyInput.setSingleLine(true);
+        // Treat the sensor key as a credential: mask it on screen while still allowing paste.
+        keyInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        keyInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         root.addView(keyInput);
 
         save = new Button(this);
