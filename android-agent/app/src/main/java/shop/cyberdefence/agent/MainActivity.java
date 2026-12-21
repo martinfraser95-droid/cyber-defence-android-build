@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
                     save.setVisibility(View.GONE);
                     changeKey.setVisibility(View.VISIBLE);
                     status.setText("Saved connection found. Checking this phone automatically...");
-                    root.post(this::runDeviceCheck);
+                    runDeviceCheck();
                 } else {
                     changeKey.setVisibility(View.GONE);
                     status.setText("To connect, open the secure link from your CyberDefence AI dashboard.");
