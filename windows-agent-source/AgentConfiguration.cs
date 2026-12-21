@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace CyberDefence.WindowsAgent;
 
@@ -11,6 +12,7 @@ public static class AgentConfiguration
     private static readonly string PathName = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         "CyberDefenceAI", "agent.bin");
+    private static readonly Regex SensorKeyPattern = new("^cdef_[a-f0-9]{64}$", RegexOptions.CultureInvariant);
 
     public static void Save(string endpoint, string key)
     {
@@ -18,9 +20,7 @@ public static class AgentConfiguration
             !string.Equals(uri.AbsoluteUri, HeartbeatEndpoint, StringComparison.Ordinal))
             throw new ArgumentException("Only the approved Cyber Defence HTTPS heartbeat endpoint is permitted.");
 
-        if (string.IsNullOrWhiteSpace(key) ||
-            !key.StartsWith("cdef_", StringComparison.Ordinal) ||
-            key.Length < 60 || key.Length > 512)
+        if (string.IsNullOrWhiteSpace(key) || !SensorKeyPattern.IsMatch(key))
             throw new ArgumentException("The one-time device connection returned an invalid sensor credential.");
 
         Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
@@ -46,8 +46,7 @@ public static class AgentConfiguration
             if (config is null ||
                 !string.Equals(config.Endpoint, HeartbeatEndpoint, StringComparison.Ordinal) ||
                 string.IsNullOrWhiteSpace(config.SensorKey) ||
-                !config.SensorKey.StartsWith("cdef_", StringComparison.Ordinal) ||
-                config.SensorKey.Length < 60 || config.SensorKey.Length > 512)
+                !SensorKeyPattern.IsMatch(config.SensorKey))
                 return null;
             return config;
         }
