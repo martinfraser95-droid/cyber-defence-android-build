@@ -41,12 +41,12 @@ final class SecurityWorker {
             // The heartbeat endpoint rejects bodies above 8 KB. Keep a safety margin
             // and trim only the optional app inventory rather than losing the whole heartbeat.
             trimPostureToPayloadLimit(posture, 7000);
+            JSONArray postureFindings = buildFindings(posture);
             JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", BuildConfig.VERSION_NAME)
-                    .put("health", "healthy").put("posture", posture);
+                    .put("health", postureFindings.length() == 0 ? "healthy" : "degraded").put("posture", posture);
             JSONObject hb = post("agent-heartbeat", heartbeat, token);
             if (!hb.optBoolean("saved", false)) return false;
             lastHeartbeatSaved = true;
-            JSONArray postureFindings = buildFindings(posture);
             if (!reportPostureEvent(ctx, posture, postureFindings, token)) return false;
             JSONObject claim = post("scan-agent-tasks", new JSONObject().put("operation", "claim"), token);
             JSONObject job = claim.optJSONObject("job");
