@@ -126,7 +126,13 @@ public class MainActivity extends Activity {
 
     private boolean handlePairingLink(Intent intent) {
         Uri uri = intent == null ? null : intent.getData();
-        if (uri == null || !"cyberdefenceai".equals(uri.getScheme()) || !"pair".equals(uri.getHost())) return false;
+        if (uri == null || !"cyberdefenceai".equals(uri.getScheme())) return false;
+        if ("check".equals(uri.getHost())) {
+            status.setText("Starting a fresh security check for this phone...");
+            root.post(this::runDeviceCheck);
+            return true;
+        }
+        if (!"pair".equals(uri.getHost())) return false;
         String code = uri.getQueryParameter("code");
         if (code == null || !code.matches("pair_[a-f0-9]{64}")) {
             status.setText("That connection link is incomplete. Create a new one from your dashboard.");
