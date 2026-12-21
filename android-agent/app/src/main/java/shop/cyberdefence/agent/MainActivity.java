@@ -76,7 +76,6 @@ public class MainActivity extends Activity {
                 keyInput.setVisibility(View.GONE);
                 save.setVisibility(View.GONE);
                 changeKey.setVisibility(View.VISIBLE);
-                schedule();
                 status.setText("Connection key saved securely. Connecting and checking this phone now...");
                 runDeviceCheck();
             } catch (Exception e) {
@@ -98,7 +97,6 @@ public class MainActivity extends Activity {
                 keyInput.setVisibility(View.GONE);
                 save.setVisibility(View.GONE);
                 changeKey.setVisibility(View.VISIBLE);
-                schedule();
                 status.setText("Saved connection found. Checking this phone automatically...");
                 // Reconnect on app launch; the button remains available for a manual retry.
                 root.post(this::runDeviceCheck);
@@ -135,7 +133,7 @@ public class MainActivity extends Activity {
         checking = true;
         runCheck.setEnabled(false);
         runCheck.setText("Checking...");
-        schedule();
+        boolean backgroundScheduled = schedule();
         status.setText("Checking this phone's security settings and securely connecting...");
         new Thread(() -> {
             boolean ok = SecurityWorker.run(getApplicationContext());
@@ -143,8 +141,10 @@ public class MainActivity extends Activity {
                 checking = false;
                 runCheck.setEnabled(true);
                 runCheck.setText("Connect and check device");
-                if (ok) {
-                    status.setText("Connected. Your device check was securely reported. Refresh the dashboard to see the latest results.");
+                if (ok && backgroundScheduled) {
+                    status.setText("Connected. Your device check was securely reported and automatic background checks are scheduled. Refresh the dashboard to see the latest results.");
+                } else if (ok) {
+                    status.setText("Connected and checked. Automatic background checks could not be scheduled, so open this app and check again later. Refresh the dashboard to see the latest results.");
                 } else {
                     status.setText("We couldn't complete the connection. Check your internet and try again, or replace the connection key.");
                     changeKey.setVisibility(View.VISIBLE);
@@ -153,12 +153,13 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void schedule() {
+    private boolean schedule() {
         JobScheduler scheduler = (JobScheduler) getSystemService(JOB_SCHEDULER_SERVICE);
+        if (scheduler == null) return false;
         JobInfo job = new JobInfo.Builder(7101, new ComponentName(this, AgentJobService.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPeriodic(15 * 60 * 1000L)
                 .build();
-        scheduler.schedule(job);
+        return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS;
     }
 }
