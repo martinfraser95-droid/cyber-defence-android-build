@@ -25,7 +25,7 @@ checks = {
     "pairing client checks successful redemption response": 'response.optBoolean("connected", false)' in pair and 'response.optString("sensor_key", "")' in pair,
     "agent reports heartbeat to the authenticated endpoint": 'post("agent-heartbeat", heartbeat, token)' in worker,
     "agent reports Android posture without claiming antivirus": '"android"' in worker and "buildFindings(posture)" in worker,
-    "release version is the expected preview build": "versionCode 5" in gradle and "versionName '0.3.4'" in gradle,
+    "release version is the expected preview build": "versionCode 6" in gradle and "versionName '0.3.5'" in gradle,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
