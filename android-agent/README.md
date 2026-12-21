@@ -1,26 +1,34 @@
-# Cyber Defence AI — Android device agent
+# CyberDefence AI — Android phone agent
 
-This is an early Android endpoint agent for the Cyber Defence AI dashboard. It reports device security posture and executes the dashboard's **quick posture check** queue. It is not a full antivirus engine: it does not scan files, inspect running processes, block network traffic, quarantine malware, or provide VPN protection.
+The Android preview app connects a phone to the CyberDefence AI dashboard and reports a limited set of Android security settings. It is a device-posture reporter, **not a full antivirus app**.
 
-## Build
+## Simple setup
 
-The GitHub Actions workflow builds a debug APK for testing. It is not a signed production release. Install only on a device you control.
+1. Sign in to the CyberDefence AI dashboard and choose **Add device**.
+2. Install the Android test app if it is not already installed.
+3. Return to the dashboard and tap **Open app and connect phone**.
+4. The app securely receives a one-use setup link, saves its device credential in Android Keystore, and sends its first device check.
+5. The dashboard refreshes device status automatically. It shows **Connected** only after a real heartbeat is received.
 
-## Connect
+No connection key needs to be copied or pasted during normal setup. The one-use link expires after 30 minutes. If setup expires or the phone needs reconnecting, use **Reconnect** beside that existing Android device in the dashboard. This creates a fresh link for the same device; when redeemed, previous sensor keys for that device are revoked.
 
-1. Register the Android phone as an **Endpoint / Device** in the dashboard.
-2. Create a one-time sensor key for that exact asset. Copy it immediately; the dashboard cannot show it again.
-3. Open Cyber Defence Agent, paste the key, and choose **Save and connect device**.
-4. The agent automatically checks in after saving the key and whenever the app is reopened. The **Connect and check device** button is available for a manual retry.
-5. Confirm the device heartbeat and posture result appear in the dashboard.
+## What the app currently reports
 
-The key is encrypted at rest with an Android Keystore AES-GCM key. The app sends it only as a bearer credential over HTTPS and never writes it to logs.
+- Android version and security patch date.
+- Screen-lock state, storage-encryption status, ADB and developer-options state.
+- A small launcher-visible app inventory (up to 40 entries), including package/version and signing-certificate fingerprint where available.
+- Device check-ins and selected posture findings.
 
-## Scope and limitations
+The app schedules a periodic background check through Android JobScheduler. Android may defer background work depending on battery, network and manufacturer settings. The dashboard treats a heartbeat older than 45 minutes as offline and refreshes the displayed status every 30 seconds while the page is open.
 
-- Reports Android version, security patch age, secure screen-lock state, ADB/developer-options state, build test-key status and device manufacturer/model.
-- Polls the authenticated sensor-key scan queue and completes only `quick` scans as `device_posture_only`.
-- No broad file-system, process, malware-signature, network-monitoring, isolation or remediation capability is implemented.
-- The APK from CI is a debug build and must not be marketed as a production antivirus product.
+## What it does not do
 
-Builds are run automatically by GitHub Actions when Android agent source files change.
+- It does not perform a full file or malware scan.
+- It does not identify every malicious app or remove/clean infected files.
+- It does not monitor all running processes or network traffic.
+- It does not provide VPN, firewall, kill-switch, quarantine or automatic remediation.
+- A queued scan request is not proof that a malware scan has run.
+
+## Build and testing
+
+GitHub Actions runs offline pairing-contract checks and compiles a debug APK. The debug APK is for testing on a device you control; it is not a signed Play Store release. A successful CI build proves the code compiles and the artifact uploads, not that a physical phone has successfully paired. Real-phone installation, pairing, heartbeat and background-check testing are still required.
