@@ -40,9 +40,9 @@ if (args.Length == 1 && args[0] == "--defender-scan-self-test")
         engine = "Microsoft Defender",
         scan_scope = "quick",
         scan_result = result,
-        note = result.AntivirusEnabled
-            ? "Quick-scan command returned. Protection state is reported separately."
-            : "CI runner has Defender Antivirus disabled; command integration was exercised, but no protection state is claimed."
+        note = result.ScanExecuted
+            ? "Microsoft Defender Quick Scan completed. Protection state is reported separately."
+            : "Microsoft Defender Antivirus is disabled on this runner; scan was correctly skipped and no protection state is claimed."
     }));
     return;
 }
