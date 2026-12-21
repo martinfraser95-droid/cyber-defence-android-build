@@ -23,9 +23,9 @@ checks = {
     "installer secures ProgramData before device pairing": "icacls $cfg /inheritance:r" in installer and installer.index("icacls $cfg") < installer.index("URL Protocol"),
     "installer registers the CyberDefence URL protocol": "Software\\Classes\\cyberdefenceai" in installer and "Pair-Agent.ps1" in installer,
     "installer does not request a manually pasted sensor key": "Read-Host" not in installer and "CYBER_SENSOR_KEY" not in installer,
-    "pairing action elevates only the one-time credential write": "Start-Process" in pair_script and "-Verb RunAs" in pair_script,
     "pairing elevates the one-use redemption and restarts the service": "Start-Process" in pair_script and "-Verb RunAs" in pair_script and "Restart-Service" in pair_script,
-    "uninstaller removes the URL protocol and encrypted configuration": "Software\\Classes\\cyberdefenceai" in uninstaller and "CyberDefenceAI" in uninstaller,\n    "Windows install guide describes one-use pairing without key copying": "Open app and connect computer" in readme and "do not need to copy or paste" in readme,
+    "uninstaller removes the URL protocol and encrypted configuration": "Software\\Classes\\cyberdefenceai" in uninstaller and "CyberDefenceAI" in uninstaller,
+    "Windows install guide describes one-use pairing without key copying": "Open app and connect computer" in readme and "do not need to copy or paste" in readme,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
