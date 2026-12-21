@@ -3,6 +3,21 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Text.Json;
 
+if (args.Length == 1 && args[0] == "--pairing-endpoint-smoke-test")
+{
+    try
+    {
+        await WindowsPairing.RedeemAsync("pair_" + new string('0', 64), CancellationToken.None);
+        throw new InvalidOperationException("The pairing endpoint unexpectedly accepted an unknown setup code.");
+    }
+    catch (InvalidOperationException error) when (
+        error.Message.Contains("expired or has already been used", StringComparison.OrdinalIgnoreCase))
+    {
+        Console.WriteLine("Pairing endpoint reachable; unknown one-use code was rejected.");
+        return;
+    }
+}
+
 if (args.Length == 2 && args[0] == "--pair-url")
 {
     if (!OperatingSystem.IsWindows())
