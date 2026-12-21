@@ -1,16 +1,27 @@
 using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 
 namespace CyberDefence.WindowsAgent;
 
+public sealed record DefenderQuickScanResult(
+    bool AntivirusEnabled,
+    bool RealTimeProtectionEnabled,
+    string SignatureVersion,
+    DateTimeOffset? SignatureLastUpdated,
+    int DetectionsReported,
+    string ScanStartedAt,
+    string ScanCompletedAt);
+
 public static class ScanTaskClient
 {
     private const string Endpoint = "https://tkronsciequupvzcezue.supabase.co/functions/v1/scan-agent-tasks";
     private const string PublishableKey = "sb_publishable_0cvl-IKb0ofFHdXU6mR9GA_xDwmhKJb";
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(13) };
 
     public static async Task ProcessOneAsync(AgentSettings config, ILogger logger, CancellationToken cancellationToken)
     {
@@ -41,29 +52,141 @@ public static class ScanTaskClient
         if (!string.Equals(scanType, "quick", StringComparison.OrdinalIgnoreCase))
         {
             await CompleteAsync(config, jobId, "failed",
-                "This Windows agent checks device security settings only. File and malware scans are not implemented.",
-                new { scan_scope = "unsupported_scan_type" }, cancellationToken);
+                "This Windows preview supports a Microsoft Defender quick scan only. Other scan types are not implemented.",
+                new { scan_scope = "unsupported_scan_type", agent_platform = "windows" }, cancellationToken);
             logger.LogWarning("Marked unsupported {ScanType} scan request as failed.", scanType);
             return;
         }
 
         var timer = Stopwatch.StartNew();
-        var posture = await WindowsPosture.CollectAsync(cancellationToken);
-        timer.Stop();
-        var findings = BuildFindings(posture);
-        var summary = new
+        try
         {
-            files_checked = 0,
-            processes_checked = 0,
-            threats_found = 0,
-            items_flagged = findings.Count,
-            duration_seconds = Math.Max(0, (int)Math.Ceiling(timer.Elapsed.TotalSeconds)),
-            engine_version = "windows-posture-0.1.2",
-            scan_scope = "device_posture_only",
-            findings
+            var posture = await WindowsPosture.CollectAsync(cancellationToken);
+            var defender = await RunDefenderQuickScanAsync(cancellationToken);
+            timer.Stop();
+            var findings = BuildFindings(posture);
+            var summary = new
+            {
+                files_checked = (int?)null,
+                processes_checked = (int?)null,
+                threats_found = defender.DetectionsReported,
+                items_flagged = findings.Count,
+                duration_seconds = Math.Max(0, (int)Math.Ceiling(timer.Elapsed.TotalSeconds)),
+                engine_version = "microsoft-defender-native-quick-scan",
+                scan_scope = "microsoft_defender_quick_scan",
+                antivirus_enabled = defender.AntivirusEnabled,
+                real_time_protection_enabled = defender.RealTimeProtectionEnabled,
+                signature_version = defender.SignatureVersion,
+                signature_last_updated = defender.SignatureLastUpdated,
+                scan_started_at = defender.ScanStartedAt,
+                scan_completed_at = defender.ScanCompletedAt,
+                detection_count_is_provider_reported = true,
+                findings
+            };
+            await CompleteAsync(config, jobId, "completed", null, summary, cancellationToken);
+            logger.LogInformation("Completed Microsoft Defender quick scan {JobId}; provider reported {DetectionCount} detections and {FindingCount} posture findings.",
+                jobId, defender.DetectionsReported, findings.Count);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception error)
+        {
+            timer.Stop();
+            logger.LogError(error, "Microsoft Defender quick scan failed for task {JobId}.", jobId);
+            await CompleteAsync(config, jobId, "failed",
+                "Microsoft Defender quick scan could not be completed. Check that Microsoft Defender Antivirus is available and enabled on this Windows computer.",
+                new
+                {
+                    scan_scope = "microsoft_defender_quick_scan",
+                    scan_started = true,
+                    scan_completed = false,
+                    error_category = error is TimeoutException ? "timeout" : "defender_unavailable_or_error",
+                    duration_seconds = Math.Max(0, (int)Math.Ceiling(timer.Elapsed.TotalSeconds))
+                }, cancellationToken);
+        }
+    }
+
+    public static async Task<DefenderQuickScanResult> RunDefenderQuickScanAsync(CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Microsoft Defender quick scan is supported on Windows only.");
+
+        const string script = @"
+$ErrorActionPreference = 'Stop'
+Import-Module Defender -ErrorAction Stop
+$started = [DateTimeOffset]::UtcNow
+Start-MpScan -ScanType QuickScan -ErrorAction Stop
+$status = Get-MpComputerStatus -ErrorAction Stop
+$detections = @(Get-MpThreatDetection -ErrorAction SilentlyContinue)
+$result = [ordered]@{
+  antivirus_enabled = [bool]$status.AntivirusEnabled
+  real_time_protection_enabled = [bool]$status.RealTimeProtectionEnabled
+  signature_version = [string]$status.AntivirusSignatureVersion
+  signature_last_updated = if ($status.AntivirusSignatureLastUpdated) { ([DateTimeOffset]$status.AntivirusSignatureLastUpdated).ToUniversalTime().ToString('o') } else { $null }
+  detections_reported = [int]$detections.Count
+  scan_started_at = $started.ToString('o')
+  scan_completed_at = [DateTimeOffset]::UtcNow.ToString('o')
+}
+$result | ConvertTo-Json -Compress
+";
+        var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+        var start = new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + encoded,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
-        await CompleteAsync(config, jobId, "completed", null, summary, cancellationToken);
-        logger.LogInformation("Completed Windows device-posture check {JobId} with {FindingCount} settings to review.", jobId, findings.Count);
+        using var process = new Process { StartInfo = start };
+        if (!process.Start()) throw new InvalidOperationException("Could not start the Windows Defender scan process.");
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(12));
+        var stdoutTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
+        var stderrTask = process.StandardError.ReadToEndAsync(timeout.Token);
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            throw new TimeoutException("Microsoft Defender quick scan exceeded the 12-minute execution limit.");
+        }
+
+        var stdout = await stdoutTask;
+        var stderr = await stderrTask;
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException("Microsoft Defender quick scan failed: " + TrimError(stderr));
+
+        var jsonLine = stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim())
+            .LastOrDefault(line => line.StartsWith("{", StringComparison.Ordinal));
+        if (jsonLine is null)
+            throw new InvalidOperationException("Microsoft Defender did not return a valid scan result.");
+
+        using var document = JsonDocument.Parse(jsonLine);
+        var result = document.RootElement;
+        var signatureUpdated = result.TryGetProperty("signature_last_updated", out var updated) &&
+            updated.ValueKind == JsonValueKind.String &&
+            DateTimeOffset.TryParse(updated.GetString(), out var parsedUpdated)
+                ? parsedUpdated : (DateTimeOffset?)null;
+
+        return new DefenderQuickScanResult(
+            result.GetProperty("antivirus_enabled").GetBoolean(),
+            result.GetProperty("real_time_protection_enabled").GetBoolean(),
+            result.GetProperty("signature_version").GetString() ?? "unknown",
+            signatureUpdated,
+            result.GetProperty("detections_reported").GetInt32(),
+            result.GetProperty("scan_started_at").GetString() ?? "",
+            result.GetProperty("scan_completed_at").GetString() ?? "");
+    }
+
+    private static string TrimError(string error)
+    {
+        var safe = new string((error ?? "").Where(ch => !char.IsControl(ch) || ch is '\r' or '\n' or '\t').ToArray());
+        return safe.Length <= 1200 ? safe : safe[..1200];
     }
 
     private static HttpRequestMessage CreateRequest(AgentSettings config, object body)
