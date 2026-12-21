@@ -29,6 +29,7 @@ checks = {
     "pairing client checks successful redemption response": 'response.optBoolean("connected", false)' in pair and 'response.optString("sensor_key", "")' in pair,
     "pairing client accepts only the exact 256-bit sensor credential format": 'key.matches("cdef_[a-f0-9]{64}")' in pair,
     "saved Android sensor credential is validated before use": 'token.matches("cdef_[a-f0-9]{64}")' in (base / "java/shop/cyberdefence/agent/SensorKeyStore.java").read_text(encoding="utf-8"),
+    "Android preview only completes supported quick posture checks": '"quick".equalsIgnoreCase(scanType)' in worker and 'supportedQuickCheck ? "completed" : "failed"' in worker and '"unsupported_scan_type"' in worker,
     "agent reports heartbeat to the authenticated endpoint": 'post("agent-heartbeat", heartbeat, token)' in worker,
     "Android heartbeat health reflects detected posture findings": '.put("health", postureFindings.length() == 0 ? "healthy" : "degraded")' in worker,
     "agent reports Android posture without claiming antivirus": '"android"' in worker and "buildFindings(posture)" in worker,
