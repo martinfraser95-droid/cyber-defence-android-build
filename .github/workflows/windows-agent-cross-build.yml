@@ -1,0 +1,85 @@
+name: Cross-build Windows agent x64
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'windows-agent-source/**'
+      - '.github/workflows/windows-agent-cross-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cross-build:
+    name: Build Windows agent on hosted Linux runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Decode and inspect Windows source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p windows artifacts
+          base64 --decode windows-agent-source/windows-source.tar.gz.base64 > windows-source.tar.gz
+          gzip -t windows-source.tar.gz
+          tar -tzf windows-source.tar.gz | tee artifacts/windows-source-files.txt
+          tar -xzf windows-source.tar.gz -C windows
+          test -s windows/CyberDefence.WindowsAgent.csproj
+
+      - name: Restore Windows x64 dependencies
+        shell: bash
+        run: dotnet restore windows/CyberDefence.WindowsAgent.csproj --runtime win-x64
+
+      - name: Publish Windows x64 executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet publish windows/CyberDefence.WindowsAgent.csproj \
+            --no-restore --configuration Release --runtime win-x64 --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:ContinuousIntegrationBuild=true \
+            --output artifacts/windows-agent 2>&1 | tee artifacts/windows-agent-build.log
+
+      - name: Verify Windows executable format and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe="artifacts/windows-agent/CyberDefence.WindowsAgent.exe"
+          test -s "$exe"
+          signature="$(od -An -tx1 -N2 "$exe" | tr -d ' \\n')"
+          test "$signature" = "4d5a" || {
+            echo "Output does not have a Windows PE MZ signature."
+            exit 1
+          }
+          sha256sum "$exe" | tee artifacts/windows-agent/SHA256.txt
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyber-defence-windows-agent-build-diagnostics
+          path: |
+            artifacts/windows-source-files.txt
+            artifacts/windows-agent-build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload Windows x64 agent
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyber-defence-windows-agent-win-x64
+          path: artifacts/windows-agent/
+          if-no-files-found: error
+          retention-days: 14
