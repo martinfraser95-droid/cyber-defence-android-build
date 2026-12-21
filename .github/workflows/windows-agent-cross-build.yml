@@ -40,7 +40,7 @@ jobs:
           [System.IO.File]::WriteAllBytes("windows-source.tar.gz", [Convert]::FromBase64String($encoded))
           tar -xzf windows-source.tar.gz -C windows
           if (!(Test-Path "windows/CyberDefence.WindowsAgent.csproj")) { throw "Windows agent project missing from source archive." }
-          Copy-Item "windows-agent-source/AgentConfiguration.cs", "windows-agent-source/WindowsPairing.cs", "windows-agent-source/Program.cs", "windows-agent-source/AgentWorker.cs", "windows-agent-source/ScanTaskClient.cs", "windows-agent-source/Install-Agent.ps1", "windows-agent-source/Pair-Agent.ps1", "windows-agent-source/Uninstall-Agent.ps1", "windows-agent-source/README.md" -Destination "windows/"
+          Copy-Item "windows-agent-source/AgentConfiguration.cs", "windows-agent-source/WindowsPairing.cs", "windows-agent-source/Program.cs", "windows-agent-source/AgentWorker.cs", "windows-agent-source/ScanTaskClient.cs", "windows-agent-source/WindowsDefenderStatus.cs", "windows-agent-source/Install-Agent.ps1", "windows-agent-source/Pair-Agent.ps1", "windows-agent-source/Uninstall-Agent.ps1", "windows-agent-source/README.md" -Destination "windows/"
 
       - name: Validate PowerShell installer syntax
         shell: pwsh
@@ -166,7 +166,7 @@ jobs:
           tar -tzf windows-source.tar.gz | tee artifacts/windows-source-files.txt
           tar -xzf windows-source.tar.gz -C windows
           test -s windows/CyberDefence.WindowsAgent.csproj
-          cp windows-agent-source/AgentConfiguration.cs windows-agent-source/WindowsPairing.cs windows-agent-source/Program.cs windows-agent-source/AgentWorker.cs windows-agent-source/ScanTaskClient.cs windows-agent-source/Install-Agent.ps1 windows-agent-source/Pair-Agent.ps1 windows-agent-source/Uninstall-Agent.ps1 windows-agent-source/README.md windows/
+          cp windows-agent-source/AgentConfiguration.cs windows-agent-source/WindowsPairing.cs windows-agent-source/Program.cs windows-agent-source/AgentWorker.cs windows-agent-source/ScanTaskClient.cs windows-agent-source/WindowsDefenderStatus.cs windows-agent-source/Install-Agent.ps1 windows-agent-source/Pair-Agent.ps1 windows-agent-source/Uninstall-Agent.ps1 windows-agent-source/README.md windows/
 
       - name: Verify one-use Windows pairing contract
         shell: bash
