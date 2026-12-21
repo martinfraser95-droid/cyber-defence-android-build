@@ -38,7 +38,7 @@ if (args.Length == 1 && args[0] == "--defender-scan-self-test")
     if (!result.AntivirusEnabled || !result.RealTimeProtectionEnabled)
         throw new InvalidOperationException("Microsoft Defender or real-time protection is not enabled.");
     Console.WriteLine(JsonSerializer.Serialize(new {
-        result = "passed", engine = "Microsoft Defender", scan_scope = "quick", result
+        result = "passed", engine = "Microsoft Defender", scan_scope = "quick", scan_result = result
     }));
     return;
 }
