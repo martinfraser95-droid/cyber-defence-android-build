@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView detail = new TextView(this);
-        detail.setText("Connect this phone using the one-time sensor key from your Cyber Defence dashboard. The key is encrypted on this device.");
+        detail.setText("Connect this phone using the one-time sensor key from your Cyber Defence dashboard. The key is encrypted on this device. The agent sends device security settings and limited details about apps shown in your launcher (app name, package, version, installer and signing fingerprint) to your account dashboard. This is a security posture check, not a full antivirus scan.");
         detail.setTextSize(15);
         root.addView(detail);
 
