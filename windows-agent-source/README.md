@@ -4,7 +4,7 @@ The Windows agent reports selected Windows security settings to your CyberDefenc
 
 ## Install and connect
 
-1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50747211422).
+1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/workflows/windows-agent-cross-build.yml).
 2. Extract the entire ZIP file to a folder on the Windows computer.
 3. Open PowerShell **as Administrator** in that extracted folder.
 4. Run:
@@ -41,4 +41,4 @@ This removes the Windows service, custom connection-link handler, program files 
 - It does not scan files, detect every malicious program, quarantine or remove malware, monitor all processes or inspect network traffic.
 - It does not provide VPN, firewall enforcement, kill switch or automated containment.
 - The executable is not Authenticode-signed.
-- The hosted Windows self-test validates that the posture collector runs; a real Windows computer still needs installation, service, pairing, heartbeat and uninstall testing before production use.
+- The hosted Windows self-test validates that the posture collector runs. CI also checks the one-use pairing and scan-scope contract, compiles on native Windows and Linux, and exercises installation, service start, pairing protocol registration and uninstall on an isolated Windows runner. A real Windows computer still needs installation, pairing, heartbeat and uninstall testing before production use.
