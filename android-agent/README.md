@@ -19,7 +19,7 @@ No connection key needs to be copied or pasted during normal setup. The one-use 
 - A small launcher-visible app inventory (up to 40 entries), including package/version and signing-certificate fingerprint where available.
 - Device check-ins and selected posture findings.
 
-The app schedules a periodic background check through Android JobScheduler. Android may defer background work depending on battery, network and manufacturer settings. The dashboard treats a heartbeat older than 45 minutes as offline and refreshes the displayed status every 30 seconds while the page is open.
+The dashboard's **Check my device** and per-device **Check now** actions open the app using a secure app link and start a fresh posture check. The app also schedules a periodic background check through Android JobScheduler. Android may defer background work depending on battery, network and manufacturer settings. The dashboard treats a heartbeat older than 45 minutes as offline and refreshes the displayed status every 30 seconds while the page is open.
 
 ## What it does not do
 
@@ -30,5 +30,7 @@ The app schedules a periodic background check through Android JobScheduler. Andr
 - A queued scan request is not proof that a malware scan has run.
 
 ## Build and testing
+
+Current preview version: **0.3.4** (version code 5).
 
 GitHub Actions runs offline pairing-contract checks and compiles a debug APK. The debug APK is for testing on a device you control; it is not a signed Play Store release. A successful CI build proves the code compiles and the artifact uploads, not that a physical phone has successfully paired. Real-phone installation, pairing, heartbeat and background-check testing are still required.
