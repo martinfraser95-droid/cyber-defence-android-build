@@ -31,6 +31,7 @@ checks = {
     "agent reports Android posture without claiming antivirus": '"android"' in worker and "buildFindings(posture)" in worker,
     "device check collects screen-lock and encryption posture": '"device_secure_lock"' in worker and '"storage_encryption_status"' in worker,
     "device check collects debugging and developer-mode posture": '"adb_enabled"' in worker and '"developer_options_enabled"' in worker,
+    "Android can read active network capabilities for VPN posture": '"android.permission.ACCESS_NETWORK_STATE"' in manifest and "getActiveNetwork()" in worker and "TRANSPORT_VPN" in worker,
     "device check collects Android security patch age": '"security_patch_age_days"' in worker and "ChronoUnit.DAYS.between" in worker,
     "device check treats root paths only as indicators": '"su_binary_present"' in worker and "ANDROID_ROOT_INDICATOR" in worker and "does not prove compromise" in worker,
     "findings use actionable security setting guidance": "DEVICE_LOCK_MISSING" in worker and "ANDROID_ADB_ENABLED" in worker and "ANDROID_SECURITY_PATCH_OLD" in worker,
