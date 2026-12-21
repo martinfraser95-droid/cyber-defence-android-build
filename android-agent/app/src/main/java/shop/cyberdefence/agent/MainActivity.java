@@ -60,8 +60,11 @@ public class MainActivity extends Activity {
         status.setTextSize(14);
         root.addView(status);
 
-        // Attach the constructed layout to the activity; without this the app opens to a blank screen.
-        setContentView(root);
+        // Keep controls reachable on smaller phones and when display text wraps.
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(root);
+        setContentView(scroll);
 
         save.setOnClickListener(v -> {
             String key = keyInput.getText().toString().trim();
