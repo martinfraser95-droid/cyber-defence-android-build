@@ -23,7 +23,7 @@ checks = {
     "installer registers the CyberDefence URL protocol": "Software\\Classes\\cyberdefenceai" in installer and "Pair-Agent.ps1" in installer,
     "installer does not request a manually pasted sensor key": "Read-Host" not in installer and "CYBER_SENSOR_KEY" not in installer,
     "pairing action elevates only the one-time credential write": "Start-Process" in pair_script and "-Verb RunAs" in pair_script,
-    "pairing restarts the service for an immediate heartbeat": "Restart-Service" in pair_script,
+    "pairing elevates and restarts the service for an immediate heartbeat": "Start-Process" in pair_script and "-Verb RunAs" in pair_script and "Restart-Service" in pair_script,
     "uninstaller removes the URL protocol and encrypted configuration": "Software\\Classes\\cyberdefenceai" in uninstaller and "CyberDefenceAI" in uninstaller,
 }
 failed = [name for name, passed in checks.items() if not passed]
