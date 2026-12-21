@@ -10,10 +10,12 @@ public static class WindowsPairing
     private const string SupabaseUrl = "https://tkronsciequupvzcezue.supabase.co";
     private const string PublishableKey = "sb_publishable_0cvl-IKb0ofFHdXU6mR9GA_xDwmhKJb";
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly Regex PairingCodePattern = new("^pair_[a-f0-9]{64}$", RegexOptions.CultureInvariant);
+    private static readonly Regex SensorKeyPattern = new("^cdef_[a-f0-9]{64}$", RegexOptions.CultureInvariant);
 
     public static async Task<string> RedeemAsync(string code, CancellationToken cancellationToken)
     {
-        if (!Regex.IsMatch(code ?? string.Empty, @"^pair_[a-f0-9]{64}$", RegexOptions.CultureInvariant))
+        if (!PairingCodePattern.IsMatch(code ?? string.Empty))
             throw new ArgumentException("The secure setup link is invalid or incomplete.");
 
         using var request = new HttpRequestMessage(
@@ -36,9 +38,7 @@ public static class WindowsPairing
             throw new InvalidOperationException("The secure setup response was incomplete.");
 
         var sensorKey = sensorKeyElement.GetString();
-        if (string.IsNullOrWhiteSpace(sensorKey) ||
-            !sensorKey.StartsWith("cdef_", StringComparison.Ordinal) ||
-            sensorKey.Length < 60 || sensorKey.Length > 512)
+        if (string.IsNullOrWhiteSpace(sensorKey) || !SensorKeyPattern.IsMatch(sensorKey))
             throw new InvalidOperationException("The secure setup response contained an invalid device credential.");
 
         return sensorKey;
