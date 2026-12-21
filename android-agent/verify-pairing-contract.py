@@ -27,6 +27,7 @@ checks = {
     "pairing client calls the one-use redemption endpoint": "/functions/v1/redeem-device-pairing" in pair,
     "pairing client checks successful redemption response": 'response.optBoolean("connected", false)' in pair and 'response.optString("sensor_key", "")' in pair,
     "agent reports heartbeat to the authenticated endpoint": 'post("agent-heartbeat", heartbeat, token)' in worker,
+    "Android heartbeat health reflects detected posture findings": '.put("health", postureFindings.length() == 0 ? "healthy" : "degraded")' in worker,
     "agent reports Android posture without claiming antivirus": '"android"' in worker and "buildFindings(posture)" in worker,
     "device check collects screen-lock and encryption posture": '"device_secure_lock"' in worker and '"storage_encryption_status"' in worker,
     "device check collects debugging and developer-mode posture": '"adb_enabled"' in worker and '"developer_options_enabled"' in worker,
