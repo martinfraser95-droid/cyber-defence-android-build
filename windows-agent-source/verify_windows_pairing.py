@@ -11,6 +11,7 @@ config = (source / "AgentConfiguration.cs").read_text(encoding="utf-8")
 installer = (source / "Install-Agent.ps1").read_text(encoding="utf-8")
 pair_script = (source / "Pair-Agent.ps1").read_text(encoding="utf-8")
 uninstaller = (source / "Uninstall-Agent.ps1").read_text(encoding="utf-8")
+readme = (source / "README.md").read_text(encoding="utf-8")
 
 checks = {
     "Windows app accepts a CyberDefence pairing URL": '"--pair-url"' in program and '"cyberdefenceai"' in program and '"pair"' in program,
@@ -24,7 +25,7 @@ checks = {
     "installer does not request a manually pasted sensor key": "Read-Host" not in installer and "CYBER_SENSOR_KEY" not in installer,
     "pairing action elevates only the one-time credential write": "Start-Process" in pair_script and "-Verb RunAs" in pair_script,
     "pairing elevates the one-use redemption and restarts the service": "Start-Process" in pair_script and "-Verb RunAs" in pair_script and "Restart-Service" in pair_script,
-    "uninstaller removes the URL protocol and encrypted configuration": "Software\\Classes\\cyberdefenceai" in uninstaller and "CyberDefenceAI" in uninstaller,
+    "uninstaller removes the URL protocol and encrypted configuration": "Software\\Classes\\cyberdefenceai" in uninstaller and "CyberDefenceAI" in uninstaller,\n    "Windows install guide describes one-use pairing without key copying": "Open app and connect computer" in readme and "do not need to copy or paste" in readme,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
