@@ -1,6 +1,6 @@
 # Cyber Defence AI — Windows agent 0.1.1 preview
 
-The Windows agent reports selected Windows security settings to your CyberDefence AI dashboard. It is a basic device-posture reporter, not a full antivirus or EDR product.
+The Windows agent reports selected Windows security settings and can run a Microsoft Defender Antivirus Quick Scan on request. It uses the Windows built-in Defender engine and reports the provider's status and detections; it is not a full independent antivirus or EDR product.
 
 ## Install and connect
 
@@ -25,7 +25,7 @@ You do not need to copy or paste a long-lived sensor key. The connection link is
 - Secure Boot status, where Windows can report it.
 - Whether the process is running with administrator context.
 
-The service sends a device posture heartbeat approximately every 15 minutes.
+The service sends a device posture heartbeat approximately every 15 minutes and checks for queued scan requests once per minute. A dashboard quick scan starts the built-in Microsoft Defender Quick Scan, subject to Defender being installed and enabled. The scan uses Defender's configured protection and remediation policies; CyberDefence AI does not independently delete or quarantine files.
 
 ## Uninstall
 
@@ -37,8 +37,9 @@ This removes the Windows service, custom connection-link handler, program files 
 
 ## Important limits
 
-- This is not antivirus or EDR.
-- It does not scan files, detect every malicious program, quarantine or remove malware, monitor all processes or inspect network traffic.
+- The quick scan depends on Microsoft Defender Antivirus being installed, enabled and healthy. It is not a substitute for a commercial EDR platform or a full custom antivirus engine.
+- It does not continuously monitor all processes, inspect network traffic, or guarantee detection of every malicious program.
+- The agent does not independently delete or quarantine files; any remediation follows Microsoft Defender's own configured policy.
 - It does not provide VPN, firewall enforcement, kill switch or automated containment.
-- The executable is not Authenticode-signed. Current preview binary SHA-256: `a2192b3c4138ee28a474745994b6af3595bf864bfb4a628329d107c6fb2f5562`.
+- The executable is not Authenticode-signed. 
 - The hosted Windows self-test validates that the posture collector runs. CI also checks the one-use pairing and scan-scope contract, compiles on native Windows and Linux, and exercises installation, service start, pairing protocol registration and uninstall on an isolated Windows runner. A real Windows computer still needs installation, pairing, heartbeat and uninstall testing before production use.
