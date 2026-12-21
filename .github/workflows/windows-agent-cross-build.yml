@@ -76,6 +76,13 @@ jobs:
             if ($service.Status -ne 'Running') { throw "Agent service did not reach Running state." }
             $protocol = Get-ItemProperty -Path 'HKLM:\Software\Classes\cyberdefenceai' -ErrorAction Stop
             if ($null -eq $protocol.'URL Protocol') { throw "Custom pairing URL protocol was not registered." }
+            $handler = (Get-Item 'HKLM:\Software\Classes\cyberdefenceai\shell\open\command').GetValue('')
+            if ($handler -notmatch 'Pair-Agent.ps1') { throw "Pairing URL handler command was not registered." }
+            $serviceInfo = Get-CimInstance Win32_Service -Filter "Name='CyberDefenceAIAgent'"
+            if ($serviceInfo.StartName -ne 'LocalSystem') { throw "Agent service must run as LocalSystem." }
+            $configAcl = Get-Acl (Join-Path $env:ProgramData 'CyberDefenceAI')
+            $identities = $configAcl.Access | ForEach-Object { $_.IdentityReference.Value }
+            if ($identities -contains 'BUILTIN\Users' -or $identities -contains 'NT AUTHORITY\Authenticated Users') { throw "Device credential folder is too broadly accessible." }
             & .\Uninstall-Agent.ps1
             if (Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction SilentlyContinue) { throw "Agent service remained after uninstall." }
             if (Test-Path 'HKLM:\Software\Classes\cyberdefenceai') { throw "Pairing URL protocol remained after uninstall." }
