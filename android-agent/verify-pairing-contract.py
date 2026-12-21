@@ -16,6 +16,8 @@ checks = {
     "Android accepts a dashboard-triggered security check": 'android:host="check"' in manifest and '"check".equals(uri.getHost())' in main and "runDeviceCheck()" in main,
     "pairing activity supports an already-open app": "onNewIntent(Intent intent)" in main and "handlePairingLink(intent)" in main,
     "manual connection keys are removed from the normal app UI": "EditText" not in main and "keyInput" not in main and "save = new Button" not in main,
+    "phone app explains the limited scope in plain language": "Phone security check" in main and "up to 40 apps shown in your launcher" in main,
+    "phone app explains it does not read personal content": "does not read your messages, photos, personal files or passwords" in main,
     "new users can open the dashboard from the phone app": "openDashboard.setOnClickListener" in main and "https://cyber-defence-console-frasermartin122-1704.vercel.app" in main,
     "expired pairing links show a dashboard recovery path": "This connection link has expired or could not be used" in main and "openDashboard.setVisibility(View.VISIBLE)" in main,
 
@@ -33,7 +35,7 @@ checks = {
     "findings use actionable security setting guidance": "DEVICE_LOCK_MISSING" in worker and "ANDROID_ADB_ENABLED" in worker and "ANDROID_SECURITY_PATCH_OLD" in worker,
     "app inventory is limited to launcher-visible apps": "Intent.CATEGORY_LAUNCHER" in worker and "QUERY_ALL_PACKAGES" not in manifest,
     "inventory certificate fingerprints are SHA-256": "signingCertificateSha256" in worker and "MessageDigest.getInstance(\"SHA-256\")" in worker,
-    "release version is the expected preview build": "versionCode 7" in gradle and "versionName '0.3.6'" in gradle,
+    "release version is the expected preview build": "versionCode 8" in gradle and "versionName '0.3.7'" in gradle,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
