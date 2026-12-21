@@ -70,6 +70,12 @@ jobs:
           & "artifacts/windows-agent/publish/CyberDefence.WindowsAgent.exe" --self-test
           if ($LASTEXITCODE -ne 0) { throw "Windows posture self-test failed." }
 
+      - name: Run Microsoft Defender quick-scan self-test
+        shell: pwsh
+        run: |
+          & "artifacts/windows-agent/publish/CyberDefence.WindowsAgent.exe" --defender-scan-self-test
+          if ($LASTEXITCODE -ne 0) { throw "Microsoft Defender quick-scan self-test failed." }
+
       - name: Verify live one-use pairing endpoint rejects unknown codes
         shell: pwsh
         run: |
