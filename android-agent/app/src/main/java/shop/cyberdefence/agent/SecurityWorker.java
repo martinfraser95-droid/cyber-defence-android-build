@@ -34,6 +34,9 @@ final class SecurityWorker {
             String token = SensorKeyStore.load(ctx);
             if (token == null || token.isEmpty()) return false;
             JSONObject posture = collectPosture(ctx);
+            // The heartbeat endpoint rejects bodies above 8 KB. Keep a safety margin
+            // and trim only the optional app inventory rather than losing the whole heartbeat.
+            trimPostureToPayloadLimit(posture, 7000);
             JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", BuildConfig.VERSION_NAME)
                     .put("health", "healthy").put("posture", posture);
             JSONObject hb = post("agent-heartbeat", heartbeat, token);
@@ -53,6 +56,16 @@ final class SecurityWorker {
             }
             return true;
         } catch (Exception e) { return false; }
+    }
+
+    private static void trimPostureToPayloadLimit(JSONObject posture, int maxBytes) throws Exception {
+        JSONArray apps = posture.optJSONArray("installed_launcher_apps");
+        if (apps == null) return;
+        while (posture.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > maxBytes
+                && apps.length() > 0) {
+            apps.remove(apps.length() - 1);
+        }
+        posture.put("installed_launcher_app_count", apps.length());
     }
 
     private static JSONObject post(String function, JSONObject body, String token) throws Exception {
