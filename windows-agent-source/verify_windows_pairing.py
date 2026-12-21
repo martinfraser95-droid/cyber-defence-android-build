@@ -22,6 +22,7 @@ checks = {
     "Windows agent polls queued device checks": "ScanTaskClient.ProcessOneAsync" in worker and "ScanPollInterval = TimeSpan.FromMinutes(1)" in worker,
     "Windows preview agent version is current": '"0.1.4-preview"' in worker,
     "Windows heartbeat includes Defender antivirus and real-time protection state": "WindowsDefenderStatus.CollectAsync" in worker and "defender_real_time_protection_enabled" in worker and "defenderStatus.RealTimeProtectionEnabled" in worker,
+    "Windows posture self-test executes the Defender heartbeat status collector": "WindowsDefenderStatus.CollectAsync" in program and "defender_status = defenderStatus" in program,
     "Defender heartbeat status query has a bounded timeout": "Get-MpComputerStatus" in defender_status and "CancelAfter(TimeSpan.FromSeconds(15))" in defender_status,
     "Windows scan worker matches the backend job claim response": 'TryGetProperty("job"' in scan_client and 'TryGetProperty("claimed"' not in scan_client,
     "Windows quick checks invoke Microsoft Defender QuickScan": "Start-MpScan -ScanType QuickScan" in scan_client and 'scan_scope = "microsoft_defender_quick_scan"' in scan_client and "Get-MpComputerStatus" in scan_client,
