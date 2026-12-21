@@ -70,8 +70,6 @@ public static class ScanTaskClient
             var findings = BuildFindings(posture);
             var summary = new
             {
-                files_checked = (int?)null,
-                processes_checked = (int?)null,
                 threats_found = defender.DetectionsReported,
                 items_flagged = findings.Count,
                 duration_seconds = Math.Max(0, (int)Math.Ceiling(timer.Elapsed.TotalSeconds)),
