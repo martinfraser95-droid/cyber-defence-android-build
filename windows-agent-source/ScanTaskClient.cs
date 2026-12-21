@@ -66,7 +66,7 @@ public static class ScanTaskClient
             if (!defender.AntivirusEnabled)
                 throw new InvalidOperationException("Microsoft Defender Antivirus is disabled; the requested quick scan cannot be reported as completed.");
             var detectionEventSubmitted = defender.DetectionsReported > 0
-                ? await ReportDefenderDetectionAsync(config, defender, logger, cancellationToken)
+                ? await ReportDefenderDetectionAsync(config, jobId, defender, logger, cancellationToken)
                 : false;
             timer.Stop();
             var findings = BuildFindings(posture);
@@ -192,7 +192,7 @@ $result | ConvertTo-Json -Compress
     }
 
     private static async Task<bool> ReportDefenderDetectionAsync(
-        AgentSettings config, DefenderQuickScanResult result, ILogger logger, CancellationToken cancellationToken)
+        AgentSettings config, string jobId, DefenderQuickScanResult result, ILogger logger, CancellationToken cancellationToken)
     {
         try
         {
@@ -203,7 +203,7 @@ $result | ConvertTo-Json -Compress
             request.Content = JsonContent.Create(new
             {
                 event_type = "endpoint.malware_detected",
-                event_id = Guid.NewGuid().ToString(),
+                event_id = jobId,
                 source = "Microsoft Defender Antivirus Quick Scan",
                 details = new
                 {
