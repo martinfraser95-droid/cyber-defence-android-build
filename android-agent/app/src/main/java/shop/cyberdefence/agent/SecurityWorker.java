@@ -52,10 +52,19 @@ final class SecurityWorker {
             JSONObject job = claim.optJSONObject("job");
             if (job != null && job.has("id")) {
                 JSONArray findings = postureFindings;
-                JSONObject summary = new JSONObject().put("scan_scope", "device_posture_only")
-                        .put("items_flagged", findings.length()).put("findings", findings).put("engine_version", "android-posture-0.2.0");
+                String scanType = job.optString("scan_type", "");
+                boolean supportedQuickCheck = "quick".equalsIgnoreCase(scanType);
+                JSONObject summary = new JSONObject()
+                        .put("scan_scope", supportedQuickCheck ? "device_posture_only" : "unsupported_scan_type")
+                        .put("scan_type", scanType)
+                        .put("items_flagged", findings.length())
+                        .put("findings", findings)
+                        .put("engine_version", "android-posture-0.2.0");
                 JSONObject complete = new JSONObject().put("operation", "complete").put("job_id", job.getString("id"))
-                        .put("outcome", "completed").put("result_summary", summary);
+                        .put("outcome", supportedQuickCheck ? "completed" : "failed")
+                        .put("failure_reason", supportedQuickCheck ? JSONObject.NULL :
+                                "This Android preview supports device security-settings checks only. The requested scan type is not implemented.")
+                        .put("result_summary", summary);
                 JSONObject result = post("scan-agent-tasks", complete, token);
                 if (!result.optBoolean("saved", false) && !result.optBoolean("completed", false)) return false;
             }
