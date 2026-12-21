@@ -148,9 +148,10 @@ public class MainActivity extends Activity {
                     status.setText("Connected. Your device check was securely reported and automatic background checks are scheduled. Refresh the dashboard to see the latest results.");
                 } else if (ok) {
                     status.setText("Connected and checked. Automatic background checks could not be scheduled, so open this app and check again later. Refresh the dashboard to see the latest results.");
+                } else if (SecurityWorker.wasHeartbeatSaved()) {
+                    status.setText("Connected. The latest device check reached your dashboard, but one follow-up security report did not finish. Open the dashboard to confirm the latest device status, then try again.");
                 } else {
-                    status.setText("We couldn't complete the connection. Check your internet and try again, or replace the connection key.");
-                    changeKey.setVisibility(View.VISIBLE);
+                    status.setText("We couldn't connect this phone. Check your internet and try again. Your saved connection key has been kept.");
                 }
             });
         }).start();
