@@ -26,7 +26,14 @@ checks = {
     "pairing client checks successful redemption response": 'response.optBoolean("connected", false)' in pair and 'response.optString("sensor_key", "")' in pair,
     "agent reports heartbeat to the authenticated endpoint": 'post("agent-heartbeat", heartbeat, token)' in worker,
     "agent reports Android posture without claiming antivirus": '"android"' in worker and "buildFindings(posture)" in worker,
-    "release version is the expected preview build": "versionCode 6" in gradle and "versionName '0.3.5'" in gradle,
+    "device check collects screen-lock and encryption posture": '"device_secure_lock"' in worker and '"storage_encryption_status"' in worker,
+    "device check collects debugging and developer-mode posture": '"adb_enabled"' in worker and '"developer_options_enabled"' in worker,
+    "device check collects Android security patch age": '"security_patch_age_days"' in worker and "ChronoUnit.DAYS.between" in worker,
+    "device check treats root paths only as indicators": '"su_binary_present"' in worker and "ANDROID_ROOT_INDICATOR" in worker and "does not prove compromise" in worker,
+    "findings use actionable security setting guidance": "DEVICE_LOCK_MISSING" in worker and "ANDROID_ADB_ENABLED" in worker and "ANDROID_SECURITY_PATCH_OLD" in worker,
+    "app inventory is limited to launcher-visible apps": "Intent.CATEGORY_LAUNCHER" in worker and "QUERY_ALL_PACKAGES" not in worker,
+    "inventory certificate fingerprints are SHA-256": "signingCertificateSha256" in worker and "MessageDigest.getInstance(\"SHA-256\")" in worker,
+    "release version is the expected preview build": "versionCode 7" in gradle and "versionName '0.3.6'" in gradle,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
