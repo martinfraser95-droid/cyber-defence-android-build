@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
                 status.setText("Setup saved. Connecting this phone now...");
                 runDeviceCheck();
             } catch (Exception e) {
-                status.setText("Could not securely save the key: " + e.getClass().getSimpleName());
+                status.setText("Could not securely save setup: " + e.getClass().getSimpleName());
             }
         });
 
@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
             keyInput.setVisibility(View.VISIBLE);
             save.setVisibility(View.VISIBLE);
             keyInput.requestFocus();
-            status.setText("Paste a new one-time key from your dashboard, then select Connect this phone.");
+            status.setText("Get a fresh setup code from your dashboard, then select Connect this phone.");
         });
 
         runCheck.setOnClickListener(v -> runDeviceCheck());
@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
             keyInput.setVisibility(View.VISIBLE);
             save.setVisibility(View.VISIBLE);
             changeKey.setVisibility(View.GONE);
-            status.setText("The saved key cannot be read. Paste a new key from your dashboard.");
+            status.setText("We couldn't read the saved setup. Enter a new setup code from your dashboard.");
         }
     }
 
