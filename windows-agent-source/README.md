@@ -1,10 +1,10 @@
-# Cyber Defence AI — Windows agent 0.1.4 preview
+# Cyber Defence AI — Windows agent 0.1.5 preview
 
 The Windows agent reports selected Windows security settings and can run a Microsoft Defender Antivirus Quick Scan on request. It uses the Windows built-in Defender engine and reports the provider's status and detections; it is not a full independent antivirus or EDR product.
 
 ## Install and connect
 
-1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50755142751).
+1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50758261446).
 2. Extract the entire ZIP file to a folder on the Windows computer.
 3. Open PowerShell **as Administrator** in that extracted folder.
 4. Run:
@@ -25,7 +25,7 @@ You do not need to copy or paste a long-lived sensor key. The connection link is
 - Secure Boot status, where Windows can report it.
 - Whether the process is running with administrator context.
 
-The service sends a device posture heartbeat approximately every 15 minutes and checks for queued scan requests once per minute. Heartbeat health is marked degraded if Microsoft Defender status is unavailable, Antivirus is disabled, or real-time protection is off. A dashboard quick scan starts the built-in Microsoft Defender Quick Scan, subject to Defender being installed and enabled. The scan uses Defender's configured protection and remediation policies; CyberDefence AI does not independently delete or quarantine files.
+The service sends a device posture heartbeat approximately every 15 minutes and checks for queued scan requests once per minute. Heartbeat health is marked degraded if Microsoft Defender status is unavailable, Antivirus is disabled, real-time protection is off, or security intelligence is older than seven days or has an implausible future timestamp. A dashboard quick scan starts the built-in Microsoft Defender Quick Scan, subject to Defender being installed and enabled. The scan uses Defender's configured protection and remediation policies; CyberDefence AI does not independently delete or quarantine files.
 
 ## Uninstall
 
@@ -41,5 +41,5 @@ This removes the Windows service, custom connection-link handler, program files 
 - It does not continuously monitor all processes, inspect network traffic, or guarantee detection of every malicious program.
 - The agent does not independently delete or quarantine files; any remediation follows Microsoft Defender's own configured policy.
 - It does not provide VPN, firewall enforcement, kill switch or automated containment.
-- The executable is not Authenticode-signed. Latest verified native preview SHA-256: `82713771e8992c7fc2dce3393e78e13965ac7991c6d5eb3fd71e2874d1364672`. 
-- CI run [50755142751](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50751946562) passed all 27 pairing, scan-scope and Defender contract checks, Linux and native Windows builds, posture/Defender-status self-tests, Microsoft Defender Quick Scan self-test, live rejection of an unknown pairing code, installer/service-start/uninstall checks, PE-format verification and artifact upload. The hosted runner's Defender scan returned zero detections; real-time protection was disabled on that runner and was reported separately. This is not a customer-device test. A real Windows computer still needs installation, pairing, heartbeat and uninstall testing before production use.
+- The executable is not Authenticode-signed. Latest verified native preview SHA-256: `529b9bc55f8d1970a70a550c02de0f36e5eef1875cf126587ea7a9313a90e28b`. 
+- CI run [50758261446](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50758261446) passed all 27 pairing, scan-scope and Defender contract checks, Linux and native Windows builds, posture/Defender-status self-tests, Microsoft Defender Quick Scan self-test, live rejection of an unknown pairing code, installer/service-start/uninstall checks, PE-format verification and artifact upload. The build also verified signature freshness reporting. The hosted runner reported real-time protection disabled and Remote Desktop enabled; health correctly remained degraded. The hosted runner's Defender scan returned zero detections; real-time protection was disabled on that runner and was reported separately. This is not a customer-device test. A real Windows computer still needs installation, pairing, heartbeat and uninstall testing before production use.
