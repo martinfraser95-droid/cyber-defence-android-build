@@ -11,6 +11,7 @@ namespace CyberDefence.WindowsAgent;
 public sealed record DefenderQuickScanResult(
     bool AntivirusEnabled,
     bool RealTimeProtectionEnabled,
+    bool ScanExecuted,
     string SignatureVersion,
     DateTimeOffset? SignatureLastUpdated,
     int DetectionsReported,
@@ -63,8 +64,8 @@ public static class ScanTaskClient
         {
             var posture = await WindowsPosture.CollectAsync(cancellationToken);
             var defender = await RunDefenderQuickScanAsync(cancellationToken);
-            if (!defender.AntivirusEnabled)
-                throw new InvalidOperationException("Microsoft Defender Antivirus is disabled; the requested quick scan cannot be reported as completed.");
+            if (!defender.AntivirusEnabled || !defender.ScanExecuted)
+                throw new InvalidOperationException("Microsoft Defender Antivirus is disabled; the requested quick scan was not run and cannot be reported as completed.");
             var detectionEventSubmitted = defender.DetectionsReported > 0
                 ? await ReportDefenderDetectionAsync(config, jobId, defender, logger, cancellationToken)
                 : false;
@@ -121,13 +122,18 @@ public static class ScanTaskClient
         const string script = @"
 $ErrorActionPreference = 'Stop'
 Import-Module Defender -ErrorAction Stop
-$started = [DateTimeOffset]::UtcNow
-Start-MpScan -ScanType QuickScan -ErrorAction Stop
 $status = Get-MpComputerStatus -ErrorAction Stop
-$detections = @(Get-MpThreatDetection -ErrorAction SilentlyContinue)
+$started = [DateTimeOffset]::UtcNow
+$scanExecuted = [bool]$status.AntivirusEnabled
+$detections = @()
+if ($scanExecuted) {
+  Start-MpScan -ScanType QuickScan -ErrorAction Stop
+  $detections = @(Get-MpThreatDetection -ErrorAction SilentlyContinue)
+}
 $result = [ordered]@{
   antivirus_enabled = [bool]$status.AntivirusEnabled
   real_time_protection_enabled = [bool]$status.RealTimeProtectionEnabled
+  scan_executed = $scanExecuted
   signature_version = [string]$status.AntivirusSignatureVersion
   signature_last_updated = if ($status.AntivirusSignatureLastUpdated) { ([DateTimeOffset]$status.AntivirusSignatureLastUpdated).ToUniversalTime().ToString('o') } else { $null }
   detections_reported = [int]$detections.Count
@@ -184,6 +190,7 @@ $result | ConvertTo-Json -Compress
         return new DefenderQuickScanResult(
             result.GetProperty("antivirus_enabled").GetBoolean(),
             result.GetProperty("real_time_protection_enabled").GetBoolean(),
+            result.GetProperty("scan_executed").GetBoolean(),
             result.GetProperty("signature_version").GetString() ?? "unknown",
             signatureUpdated,
             result.GetProperty("detections_reported").GetInt32(),
