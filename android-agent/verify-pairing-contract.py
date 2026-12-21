@@ -18,7 +18,7 @@ checks = {
     "manual connection keys are removed from the normal app UI": "EditText" not in main and "keyInput" not in main and "save = new Button" not in main,
     "phone app explains the limited scope in plain language": "Phone security check" in main and "up to 40 apps shown in your launcher" in main,
     "phone app explains it does not read personal content": "does not read your messages, photos, personal files or passwords" in main,
-    "new users can open the dashboard from the phone app": "openDashboard.setOnClickListener" in main and "https://cyber-defence-console-frasermartin122-1704.vercel.app" in main,
+    "new users can open the dashboard from the phone app": "openDashboard.setOnClickListener" in main and "https://cyber-defence-console.vercel.app" in main,
     "expired pairing links show a dashboard recovery path": "This connection link has expired or could not be used" in main and "openDashboard.setVisibility(View.VISIBLE)" in main,
 
     "pairing code is validated before redemption": 'pair_[a-f0-9]{64}' in main,
