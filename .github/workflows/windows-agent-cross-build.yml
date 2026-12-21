@@ -36,6 +36,17 @@ jobs:
           if (!(Test-Path "windows/CyberDefence.WindowsAgent.csproj")) { throw "Windows agent project missing from source archive." }
           Copy-Item "windows-agent-source/AgentConfiguration.cs", "windows-agent-source/WindowsPairing.cs", "windows-agent-source/Program.cs", "windows-agent-source/Install-Agent.ps1", "windows-agent-source/Pair-Agent.ps1", "windows-agent-source/Uninstall-Agent.ps1", "windows-agent-source/README.md" -Destination "windows/"
 
+      - name: Validate PowerShell installer syntax
+        shell: pwsh
+        run: |
+          $files = @("windows/Install-Agent.ps1", "windows/Pair-Agent.ps1", "windows/Uninstall-Agent.ps1")
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw "$file contains PowerShell syntax errors: $($errors -join '; ')" }
+          }
+
       - name: Restore Windows x64 dependencies
         shell: pwsh
         run: dotnet restore windows/CyberDefence.WindowsAgent.csproj --runtime win-x64
@@ -52,6 +63,32 @@ jobs:
         run: |
           & "artifacts/windows-agent/publish/CyberDefence.WindowsAgent.exe" --self-test
           if ($LASTEXITCODE -ne 0) { throw "Windows posture self-test failed." }
+
+      - name: Test Windows install, service start and uninstall
+        shell: pwsh
+        run: |
+          Push-Location "artifacts/windows-agent"
+          try {
+            & .\Install-Agent.ps1
+            $service = Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction Stop
+            if ($service.Status -ne 'Running') { throw "Agent service did not reach Running state." }
+            $protocol = Get-ItemProperty -Path 'HKLM:\Software\Classes\cyberdefenceai' -ErrorAction Stop
+            if ($null -eq $protocol.'URL Protocol') { throw "Custom pairing URL protocol was not registered." }
+            & .\Uninstall-Agent.ps1
+            if (Get-Service -Name 'CyberDefenceAIAgent' -ErrorAction SilentlyContinue) { throw "Agent service remained after uninstall." }
+            if (Test-Path 'HKLM:\Software\Classes\cyberdefenceai') { throw "Pairing URL protocol remained after uninstall." }
+            if (Test-Path (Join-Path $env:ProgramData 'CyberDefenceAI')) { throw "Encrypted configuration directory remained after uninstall." }
+            if (Test-Path (Join-Path $env:ProgramFiles 'Cyber Defence AI Agent')) { throw "Program files remained after uninstall." }
+            Write-Output "Install, service start, pairing protocol registration and uninstall all passed."
+          }
+          finally {
+            Pop-Location
+            Stop-Service -Name 'CyberDefenceAIAgent' -Force -ErrorAction SilentlyContinue
+            sc.exe delete CyberDefenceAIAgent | Out-Null
+            Remove-Item 'HKLM:\Software\Classes\cyberdefenceai' -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item (Join-Path $env:ProgramData 'CyberDefenceAI') -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item (Join-Path $env:ProgramFiles 'Cyber Defence AI Agent') -Recurse -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Verify executable and checksum
         shell: pwsh
