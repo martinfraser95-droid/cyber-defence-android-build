@@ -52,6 +52,7 @@ if (args.Length == 1 && args[0] == "--self-test")
     if (!OperatingSystem.IsWindows())
         throw new PlatformNotSupportedException("Windows self-test must run on Windows.");
     var posture = await WindowsPosture.CollectAsync(CancellationToken.None);
+    var defenderStatus = await WindowsDefenderStatus.CollectAsync(CancellationToken.None);
     string[] required = [
         "windows_version", "windows_build", "defender_service_running",
         "firewall_domain_profile_enabled", "firewall_private_profile_enabled",
@@ -62,7 +63,10 @@ if (args.Length == 1 && args[0] == "--self-test")
     if (missing.Length > 0)
         throw new InvalidOperationException("Missing posture fields: " + string.Join(", ", missing));
     Console.WriteLine(JsonSerializer.Serialize(new {
-        result = "passed", posture_fields = required.Length, posture
+        result = "passed",
+        posture_fields = required.Length,
+        posture,
+        defender_status = defenderStatus
     }));
     return;
 }
