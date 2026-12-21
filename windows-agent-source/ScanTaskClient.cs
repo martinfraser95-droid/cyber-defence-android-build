@@ -88,6 +88,7 @@ public static class ScanTaskClient
                 scan_started_at = defender.ScanStartedAt,
                 scan_completed_at = defender.ScanCompletedAt,
                 detection_count_is_provider_reported = true,
+                detection_event_submitted = detectionEventSubmitted,
                 findings
             };
             await CompleteAsync(config, jobId, "completed", null, summary, cancellationToken);
