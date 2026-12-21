@@ -92,6 +92,18 @@ jobs:
           tar -xzf windows-source.tar.gz -C windows
           test -s windows/CyberDefence.WindowsAgent.csproj
 
+      - name: Upload extracted Windows source for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyber-defence-windows-agent-source
+          path: |
+            windows/*.cs
+            windows/*.csproj
+            windows/*.ps1
+            windows/README.md
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Restore Windows x64 dependencies
         shell: bash
         run: dotnet restore windows/CyberDefence.WindowsAgent.csproj --runtime win-x64
