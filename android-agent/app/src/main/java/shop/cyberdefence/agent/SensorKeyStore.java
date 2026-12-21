@@ -42,6 +42,8 @@ final class SensorKeyStore {
         if (iv == null || ciphertext == null) return null;
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
-        return new String(cipher.doFinal(Base64.decode(ciphertext, Base64.NO_WRAP)), java.nio.charset.StandardCharsets.UTF_8);
+        String token = new String(cipher.doFinal(Base64.decode(ciphertext, Base64.NO_WRAP)), java.nio.charset.StandardCharsets.UTF_8);
+        if (!token.matches("cdef_[a-f0-9]{64}")) throw new java.security.GeneralSecurityException("Saved device credential is invalid");
+        return token;
     }
 }
