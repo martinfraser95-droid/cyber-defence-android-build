@@ -1,6 +1,7 @@
 using CyberDefence.WindowsAgent;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Diagnostics;
 using System.Text.Json;
 
 if (args.Length == 2 && args[0] == "--pair-url")
@@ -11,7 +12,8 @@ if (args.Length == 2 && args[0] == "--pair-url")
     var code = ExtractPairingCode(args[1]);
     var sensorKey = await WindowsPairing.RedeemAsync(code, CancellationToken.None);
     AgentConfiguration.Save(AgentConfiguration.HeartbeatEndpoint, sensorKey);
-    Console.WriteLine("Connected. This computer's setup was saved securely. The service will send a fresh device check.");
+    await RestartAgentServiceAsync();
+    Console.WriteLine("Connected. This computer's setup was saved securely and its service was restarted.");
     return;
 }
 
@@ -54,4 +56,29 @@ static string ExtractPairingCode(string pairingUrl)
             return Uri.UnescapeDataString(values[1]);
     }
     throw new ArgumentException("The connection link does not contain a pairing code.");
+}
+
+static async Task RestartAgentServiceAsync()
+{
+    try
+    {
+        using var stop = Process.Start(new ProcessStartInfo("sc.exe", "stop CyberDefenceAIAgent")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        if (stop is not null) await stop.WaitForExitAsync();
+        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        using var start = Process.Start(new ProcessStartInfo("sc.exe", "start CyberDefenceAIAgent")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        if (start is not null) await start.WaitForExitAsync();
+    }
+    catch (Exception error)
+    {
+        Console.Error.WriteLine("The device credential was saved, but the service could not be restarted automatically: " + error.Message);
+    }
 }
