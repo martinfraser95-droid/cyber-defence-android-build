@@ -64,6 +64,12 @@ jobs:
           & "artifacts/windows-agent/publish/CyberDefence.WindowsAgent.exe" --self-test
           if ($LASTEXITCODE -ne 0) { throw "Windows posture self-test failed." }
 
+      - name: Verify live one-use pairing endpoint rejects unknown codes
+        shell: pwsh
+        run: |
+          & "artifacts/windows-agent/publish/CyberDefence.WindowsAgent.exe" --pairing-endpoint-smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "Pairing endpoint smoke test failed." }
+
       - name: Test Windows install, service start and uninstall
         shell: pwsh
         run: |
