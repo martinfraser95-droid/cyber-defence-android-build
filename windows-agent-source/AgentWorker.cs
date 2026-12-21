@@ -85,7 +85,7 @@ public sealed class AgentWorker : BackgroundService
         var payload = new
         {
             agent_platform = "windows",
-            agent_version = "0.1.3-preview",
+            agent_version = "0.1.4-preview",
             health = healthy ? "healthy" : "degraded",
             posture = posturePayload
         };
