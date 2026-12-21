@@ -25,7 +25,7 @@ You do not need to copy or paste a long-lived sensor key. The connection link is
 - Secure Boot status, where Windows can report it.
 - Whether the process is running with administrator context.
 
-The service sends a device posture heartbeat approximately every 15 minutes and checks for queued scan requests once per minute. Heartbeat health is marked degraded if Microsoft Defender status is unavailable, Antivirus is disabled, real-time protection is off, or security intelligence is older than seven days or has an implausible future timestamp. A dashboard quick scan starts the built-in Microsoft Defender Quick Scan, subject to Defender being installed and enabled. The scan uses Defender's configured protection and remediation policies; CyberDefence AI does not independently delete or quarantine files.
+The service sends a device posture heartbeat approximately every 15 minutes and checks for queued scan requests once per minute. Heartbeat health is marked degraded if Microsoft Defender status is unavailable, Antivirus is disabled, real-time protection is off, or security intelligence is older than seven days or has an implausible future timestamp. A dashboard quick scan starts the built-in Microsoft Defender Quick Scan, subject to Defender being installed and enabled. The agent waits for Defender's own quick-scan start and end timestamps before reporting completion; if Defender does not confirm completion within 10 minutes, the request is marked failed. The scan uses Defender's configured protection and remediation policies; CyberDefence AI does not independently delete or quarantine files.
 
 ## Uninstall
 
