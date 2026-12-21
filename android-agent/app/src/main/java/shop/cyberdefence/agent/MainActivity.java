@@ -138,8 +138,8 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     runCheck.setEnabled(true);
-
-                    status.setText("This connection link has expired or could not be used. Create a fresh link from your dashboard and tap it again.");
+                    openDashboard.setVisibility(View.VISIBLE);
+                    status.setText("This connection link has expired or could not be used. Open your dashboard and create a fresh connection link.");
                 });
             }
         }).start();
