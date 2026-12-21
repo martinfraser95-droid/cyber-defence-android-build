@@ -31,6 +31,6 @@ The dashboard's **Check my device** and per-device **Check now** actions open th
 
 ## Build and testing
 
-Current preview version: **0.3.8** (version code 9).
+Current preview version: **0.3.9** (version code 10). Build run: [50832218574](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50832218574).
 
 GitHub Actions runs offline pairing-contract checks and compiles a debug APK. The debug APK is for testing on a device you control; it is not a signed Play Store release. A successful CI build proves the code compiles and the artifact uploads, not that a physical phone has successfully paired. Real-phone installation, pairing, heartbeat and background-check testing are still required.
