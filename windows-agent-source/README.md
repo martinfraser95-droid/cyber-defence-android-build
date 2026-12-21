@@ -1,4 +1,4 @@
-# Cyber Defence AI — Windows agent 0.1.1 preview
+# Cyber Defence AI — Windows agent 0.1.3 preview
 
 The Windows agent reports selected Windows security settings and can run a Microsoft Defender Antivirus Quick Scan on request. It uses the Windows built-in Defender engine and reports the provider's status and detections; it is not a full independent antivirus or EDR product.
 
