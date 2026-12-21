@@ -63,6 +63,9 @@ public static class ScanTaskClient
         {
             var posture = await WindowsPosture.CollectAsync(cancellationToken);
             var defender = await RunDefenderQuickScanAsync(cancellationToken);
+            var detectionEventSubmitted = defender.DetectionsReported > 0
+                ? await ReportDefenderDetectionAsync(config, defender, logger, cancellationToken)
+                : false;
             timer.Stop();
             var findings = BuildFindings(posture);
             var summary = new
@@ -181,6 +184,52 @@ $result | ConvertTo-Json -Compress
             result.GetProperty("detections_reported").GetInt32(),
             result.GetProperty("scan_started_at").GetString() ?? "",
             result.GetProperty("scan_completed_at").GetString() ?? "");
+    }
+
+    private static async Task<bool> ReportDefenderDetectionAsync(
+        AgentSettings config, DefenderQuickScanResult result, ILogger logger, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post,
+                "https://tkronsciequupvzcezue.supabase.co/functions/v1/ingest-security-event");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.SensorKey);
+            request.Headers.TryAddWithoutValidation("apikey", PublishableKey);
+            request.Content = JsonContent.Create(new
+            {
+                event_type = "endpoint.malware_detected",
+                event_id = Guid.NewGuid().ToString(),
+                source = "Microsoft Defender Antivirus Quick Scan",
+                details = new
+                {
+                    provider = "Microsoft Defender Antivirus",
+                    detection_count = result.DetectionsReported,
+                    signature_version = result.SignatureVersion,
+                    signature_last_updated = result.SignatureLastUpdated,
+                    scan_started_at = result.ScanStartedAt,
+                    scan_completed_at = result.ScanCompletedAt,
+                    provider_reported = true
+                }
+            });
+            using var response = await Http.SendAsync(request, cancellationToken);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Defender detection event ingestion returned HTTP {Code}.", (int)response.StatusCode);
+                return false;
+            }
+            using var document = JsonDocument.Parse(body);
+            var accepted = document.RootElement.TryGetProperty("accepted", out var value) &&
+                value.ValueKind == JsonValueKind.True;
+            if (!accepted) logger.LogWarning("Defender detection event was not accepted by the security event service.");
+            return accepted;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception error)
+        {
+            logger.LogError(error, "Could not submit the Microsoft Defender detection event.");
+            return false;
+        }
     }
 
     private static string TrimError(string error)
