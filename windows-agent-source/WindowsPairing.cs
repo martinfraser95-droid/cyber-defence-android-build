@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -27,7 +28,13 @@ public static class WindowsPairing
         using var response = await Http.SendAsync(request, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException("The secure setup link has expired or has already been used.");
+        {
+            if (response.StatusCode == HttpStatusCode.Unauthorized &&
+                body.Contains("This setup link has expired or has already been used", StringComparison.Ordinal))
+                throw new InvalidOperationException("The secure setup link has expired or has already been used.");
+            throw new HttpRequestException(
+                $"The pairing service returned HTTP {(int)response.StatusCode}.", null, response.StatusCode);
+        }
 
         using var document = JsonDocument.Parse(body);
         var root = document.RootElement;
