@@ -34,7 +34,7 @@ jobs:
           [System.IO.File]::WriteAllBytes("windows-source.tar.gz", [Convert]::FromBase64String($encoded))
           tar -xzf windows-source.tar.gz -C windows
           if (!(Test-Path "windows/CyberDefence.WindowsAgent.csproj")) { throw "Windows agent project missing from source archive." }
-          Copy-Item "windows-agent-source/Install-Agent.ps1" "windows/Install-Agent.ps1"
+          Copy-Item "windows-agent-source/AgentConfiguration.cs", "windows-agent-source/WindowsPairing.cs", "windows-agent-source/Program.cs", "windows-agent-source/Install-Agent.ps1", "windows-agent-source/Pair-Agent.ps1", "windows-agent-source/Uninstall-Agent.ps1" -Destination "windows/"
 
       - name: Restore Windows x64 dependencies
         shell: pwsh
@@ -45,7 +45,7 @@ jobs:
         run: |
           dotnet publish windows/CyberDefence.WindowsAgent.csproj --no-restore -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ContinuousIntegrationBuild=true -o artifacts/windows-agent/publish
           if ($LASTEXITCODE -ne 0) { throw "Windows publish failed." }
-          Copy-Item windows/Install-Agent.ps1, windows/Uninstall-Agent.ps1, windows/README.md artifacts/windows-agent/
+          Copy-Item windows/Install-Agent.ps1, windows/Uninstall-Agent.ps1, windows/Pair-Agent.ps1, windows/README.md artifacts/windows-agent/
 
       - name: Run Windows posture self-test
         shell: pwsh
@@ -99,7 +99,11 @@ jobs:
           tar -tzf windows-source.tar.gz | tee artifacts/windows-source-files.txt
           tar -xzf windows-source.tar.gz -C windows
           test -s windows/CyberDefence.WindowsAgent.csproj
-          cp windows-agent-source/Install-Agent.ps1 windows/Install-Agent.ps1
+          cp windows-agent-source/AgentConfiguration.cs windows-agent-source/WindowsPairing.cs windows-agent-source/Program.cs windows-agent-source/Install-Agent.ps1 windows-agent-source/Pair-Agent.ps1 windows-agent-source/Uninstall-Agent.ps1 windows/
+
+      - name: Verify one-use Windows pairing contract
+        shell: bash
+        run: python3 windows-agent-source/verify_windows_pairing.py
 
       - name: Upload extracted Windows source for review
         uses: actions/upload-artifact@v4
@@ -127,7 +131,7 @@ jobs:
             -p:IncludeNativeLibrariesForSelfExtract=true \
             -p:ContinuousIntegrationBuild=true \
             --output artifacts/windows-agent/publish 2>&1 | tee artifacts/windows-agent-build.log
-          cp windows/Install-Agent.ps1 windows/Uninstall-Agent.ps1 windows/README.md artifacts/windows-agent/
+          cp windows/Install-Agent.ps1 windows/Uninstall-Agent.ps1 windows/Pair-Agent.ps1 windows/README.md artifacts/windows-agent/
 
       - name: Verify Windows executable format and checksum
         shell: bash
