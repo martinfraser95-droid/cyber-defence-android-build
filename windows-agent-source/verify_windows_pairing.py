@@ -20,6 +20,7 @@ checks = {
     "Windows app accepts a CyberDefence pairing URL": '"--pair-url"' in program and '"cyberdefenceai"' in program and '"pair"' in program,
     "Windows app includes a live pairing endpoint smoke test": '"--pairing-endpoint-smoke-test"' in program and "This setup link has expired or has already been used" in pairing,
     "Windows agent polls queued device checks": "ScanTaskClient.ProcessOneAsync" in worker and "ScanPollInterval = TimeSpan.FromMinutes(1)" in worker,
+    "Windows preview agent version is current": '"0.1.4-preview"' in worker,
     "Windows heartbeat includes Defender antivirus and real-time protection state": "WindowsDefenderStatus.CollectAsync" in worker and "defender_real_time_protection_enabled" in worker and "defenderStatus.RealTimeProtectionEnabled" in worker,
     "Defender heartbeat status query has a bounded timeout": "Get-MpComputerStatus" in defender_status and "CancelAfter(TimeSpan.FromSeconds(15))" in defender_status,
     "Windows scan worker matches the backend job claim response": 'TryGetProperty("job"' in scan_client and 'TryGetProperty("claimed"' not in scan_client,
