@@ -44,7 +44,7 @@ final class PairingClient {
                 throw new java.io.IOException("The secure setup link could not be used.");
             }
             String key = response.optString("sensor_key", "");
-            if (!key.startsWith("cdef_") || key.length() < 60) {
+            if (!key.matches("cdef_[a-f0-9]{64}")) {
                 throw new java.io.IOException("The secure setup response was incomplete.");
             }
             return key;
