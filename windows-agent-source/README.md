@@ -8,7 +8,7 @@ The Windows agent reports selected Windows security settings to your CyberDefenc
 2. Extract the entire ZIP file to a folder on the Windows computer.
 3. Open PowerShell **as Administrator** in that extracted folder.
 4. Run:
-   `.Install-Agent.ps1`
+   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File Install-Agent.ps1`
 5. Sign in to the CyberDefence AI dashboard, choose **Add device**, select **Windows computer**, and give it a name.
 6. Choose **Open app and connect computer**. When Windows asks whether to open CyberDefence AI, allow it. Approve the Windows security prompt to finish the one-time connection.
 7. Return to the dashboard. It shows **Connected** only after the computer sends a real heartbeat.
@@ -31,7 +31,7 @@ The service sends a device posture heartbeat approximately every 15 minutes.
 
 Open PowerShell as Administrator in the extracted package folder and run:
 
-`.Uninstall-Agent.ps1`
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File Uninstall-Agent.ps1`
 
 This removes the Windows service, custom connection-link handler, program files and encrypted local device credential.
 
