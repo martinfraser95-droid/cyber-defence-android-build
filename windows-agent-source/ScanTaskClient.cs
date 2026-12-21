@@ -36,9 +36,9 @@ public static class ScanTaskClient
 
         using var claimDocument = JsonDocument.Parse(claimBody);
         var root = claimDocument.RootElement;
-        if (!root.TryGetProperty("claimed", out var claimed) ||
-            claimed.ValueKind != JsonValueKind.True ||
-            !root.TryGetProperty("job", out var job) ||
+        // The backend returns { job: null } when no work is queued and { job: {...} }
+        // when a task is claimed. It does not return a separate "claimed" boolean.
+        if (!root.TryGetProperty("job", out var job) ||
             job.ValueKind != JsonValueKind.Object) return;
 
         var jobId = job.TryGetProperty("id", out var idElement) ? idElement.GetString() : null;
