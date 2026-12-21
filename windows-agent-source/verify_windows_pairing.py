@@ -6,6 +6,8 @@ import sys
 root = Path(__file__).resolve().parents[1]
 source = root / "windows-agent-source"
 program = (source / "Program.cs").read_text(encoding="utf-8")
+worker = (source / "AgentWorker.cs").read_text(encoding="utf-8")
+scan_client = (source / "ScanTaskClient.cs").read_text(encoding="utf-8")
 pairing = (source / "WindowsPairing.cs").read_text(encoding="utf-8")
 config = (source / "AgentConfiguration.cs").read_text(encoding="utf-8")
 installer = (source / "Install-Agent.ps1").read_text(encoding="utf-8")
@@ -16,6 +18,10 @@ readme = (source / "README.md").read_text(encoding="utf-8")
 checks = {
     "Windows app accepts a CyberDefence pairing URL": '"--pair-url"' in program and '"cyberdefenceai"' in program and '"pair"' in program,
     "Windows app includes a live pairing endpoint smoke test": '"--pairing-endpoint-smoke-test"' in program and "This setup link has expired or has already been used" in pairing,
+    "Windows agent polls queued device checks": "ScanTaskClient.ProcessOneAsync" in worker and "ScanPollInterval = TimeSpan.FromMinutes(1)" in worker,
+    "Windows quick checks report posture only, not malware scans": 'scan_scope = "device_posture_only"' in scan_client and "files_checked = 0" in scan_client and "threats_found = 0" in scan_client,
+    "Windows agent rejects unsupported full or custom scan types": 'scanType, "quick"' in scan_client and 'outcome = "failed"' not in scan_client and "File and malware scans are not implemented" in scan_client,
+
     "pairing URL extracts a one-use code": "ExtractPairingCode" in program and "pair_[a-f0-9]{64}" in pairing,
     "Windows app calls the one-use redemption endpoint": "/functions/v1/redeem-device-pairing" in pairing,
     "redemption uses the public key and validates the returned credential": '"apikey"' in pairing and '"^cdef_[a-f0-9]{64}$"' in pairing and "sensor_key" in pairing,
