@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Static contract checks for keyless Windows device pairing and secure install."""
+from pathlib import Path
+import sys
+
+root = Path(__file__).resolve().parents[1]
+source = root / "windows-agent-source"
+program = (source / "Program.cs").read_text(encoding="utf-8")
+pairing = (source / "WindowsPairing.cs").read_text(encoding="utf-8")
+config = (source / "AgentConfiguration.cs").read_text(encoding="utf-8")
+installer = (source / "Install-Agent.ps1").read_text(encoding="utf-8")
+pair_script = (source / "Pair-Agent.ps1").read_text(encoding="utf-8")
+uninstaller = (source / "Uninstall-Agent.ps1").read_text(encoding="utf-8")
+
+checks = {
+    "Windows app accepts a CyberDefence pairing URL": '"--pair-url"' in program and '"cyberdefenceai"' in program and '"pair"' in program,
+    "pairing URL extracts a one-use code": "ExtractPairingCode" in program and "pair_[a-f0-9]{64}" in pairing,
+    "Windows app calls the one-use redemption endpoint": "/functions/v1/redeem-device-pairing" in pairing,
+    "redemption uses the public key and validates the returned credential": '"apikey"' in pairing and '"cdef_"' in pairing and "sensor_key" in pairing,
+    "device credentials are restricted to the approved heartbeat endpoint": "HeartbeatEndpoint" in config and "AllowedEndpoint" not in config,
+    "device credentials use Windows DPAPI LocalMachine protection": "DataProtectionScope.LocalMachine" in config,
+    "installer secures ProgramData before device pairing": "icacls $cfg /inheritance:r" in installer and installer.index("icacls $cfg") < installer.index("URL Protocol"),
+    "installer registers the CyberDefence URL protocol": "Software\\Classes\\cyberdefenceai" in installer and "Pair-Agent.ps1" in installer,
+    "installer does not request a manually pasted sensor key": "Read-Host" not in installer and "CYBER_SENSOR_KEY" not in installer,
+    "pairing action elevates only the one-time credential write": "Start-Process" in pair_script and "-Verb RunAs" in pair_script,
+    "pairing restarts the service for an immediate heartbeat": "Restart-Service" in pair_script,
+    "uninstaller removes the URL protocol and encrypted configuration": "Software\\Classes\\cyberdefenceai" in uninstaller and "CyberDefenceAI" in uninstaller,
+}
+failed = [name for name, passed in checks.items() if not passed]
+for name, passed in checks.items():
+    print(("PASS" if passed else "FAIL") + " - " + name)
+print(f"\\n{len(checks) - len(failed)}/{len(checks)} checks passed")
+if failed:
+    sys.exit(1)
