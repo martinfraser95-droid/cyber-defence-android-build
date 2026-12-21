@@ -26,12 +26,12 @@ public class MainActivity extends Activity {
         root.setPadding(28, 36, 28, 28);
 
         TextView title = new TextView(this);
-        title.setText("Cyber Defence AI\nPhone protection");
+        title.setText("Cyber Defence AI\nPhone security check");
         title.setTextSize(24);
         root.addView(title);
 
         TextView detail = new TextView(this);
-        detail.setText("Connect this phone to your Cyber Defence AI account. Setup is saved securely on this phone. The app checks Android security settings and sends limited app details to your dashboard. This is a basic security check, not a full antivirus scan.");
+        detail.setText("Connect this phone to your Cyber Defence AI account. Setup is saved securely on this phone. The check reads Android security settings and details for up to 40 apps shown in your launcher. It does not read your messages, photos, personal files or passwords. This is a basic security check, not a full antivirus scan.");
         detail.setTextSize(15);
         root.addView(detail);
 
