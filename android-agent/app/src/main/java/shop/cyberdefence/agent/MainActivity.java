@@ -26,17 +26,17 @@ public class MainActivity extends Activity {
         root.setPadding(28, 36, 28, 28);
 
         TextView title = new TextView(this);
-        title.setText("Cyber Defence AI\nAndroid device agent");
+        title.setText("Cyber Defence AI\nPhone protection");
         title.setTextSize(24);
         root.addView(title);
 
         TextView detail = new TextView(this);
-        detail.setText("Connect this phone using the one-time sensor key from your Cyber Defence dashboard. The key is encrypted on this device. The agent sends device security settings and limited details about apps shown in your launcher (app name, package, version, installer and signing fingerprint) to your account dashboard. This is a security posture check, not a full antivirus scan.");
+        detail.setText("Connect this phone to your Cyber Defence AI account. Setup is saved securely on this phone. The app checks Android security settings and sends limited app details to your dashboard. This is a basic security check, not a full antivirus scan.");
         detail.setTextSize(15);
         root.addView(detail);
 
         keyInput = new EditText(this);
-        keyInput.setHint("Paste one-time sensor key");
+        keyInput.setHint("Paste setup code from your dashboard");
         keyInput.setSingleLine(true);
         // Treat the sensor key as a credential: mask it on screen while still allowing paste.
         keyInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
@@ -45,15 +45,15 @@ public class MainActivity extends Activity {
         root.addView(keyInput);
 
         save = new Button(this);
-        save.setText("Save and connect device");
+        save.setText("Connect this phone");
         root.addView(save);
 
         changeKey = new Button(this);
-        changeKey.setText("Change connection key");
+        changeKey.setText("Fix connection");
         root.addView(changeKey);
 
         runCheck = new Button(this);
-        runCheck.setText("Connect and check device");
+        runCheck.setText("Check this phone");
         root.addView(runCheck);
 
         status = new TextView(this);
@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         save.setOnClickListener(v -> {
             String key = keyInput.getText().toString().trim();
             if (!key.startsWith("cdef_") || key.length() < 60) {
-                status.setText("That key does not look complete. Copy the full one-time key from your dashboard and try again.");
+                status.setText("That setup code looks incomplete. Copy it again from your dashboard and try again.");
                 keyInput.setVisibility(View.VISIBLE);
                 return;
             }
@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
                 keyInput.setVisibility(View.GONE);
                 save.setVisibility(View.GONE);
                 changeKey.setVisibility(View.VISIBLE);
-                status.setText("Connection key saved securely. Connecting and checking this phone now...");
+                status.setText("Setup saved. Connecting this phone now...");
                 runDeviceCheck();
             } catch (Exception e) {
                 status.setText("Could not securely save the key: " + e.getClass().getSimpleName());
@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
             keyInput.setVisibility(View.VISIBLE);
             save.setVisibility(View.VISIBLE);
             keyInput.requestFocus();
-            status.setText("Paste a new one-time key from your dashboard, then select Save and connect device.");
+            status.setText("Paste a new one-time key from your dashboard, then select Connect this phone.");
         });
 
         runCheck.setOnClickListener(v -> runDeviceCheck());
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
                 root.post(this::runDeviceCheck);
             } else {
                 changeKey.setVisibility(View.GONE);
-                status.setText("Connect this phone with the one-time key from your dashboard.");
+                status.setText("Enter the setup code from your dashboard to connect this phone.");
             }
         } catch (Exception e) {
             keyInput.setVisibility(View.VISIBLE);
@@ -123,13 +123,13 @@ public class MainActivity extends Activity {
             if (savedKey == null || savedKey.isEmpty()) {
                 keyInput.setVisibility(View.VISIBLE);
                 save.setVisibility(View.VISIBLE);
-                status.setText("This phone is not connected yet. Paste the one-time key from your dashboard first.");
+                status.setText("This phone isn't connected yet. Enter the setup code from your dashboard first.");
                 return;
             }
         } catch (Exception e) {
             keyInput.setVisibility(View.VISIBLE);
             save.setVisibility(View.VISIBLE);
-            status.setText("The saved connection key cannot be read. Paste a new key from your dashboard.");
+            status.setText("We couldn't read the saved setup. Enter a new setup code from your dashboard.");
             return;
         }
 
@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 checking = false;
                 runCheck.setEnabled(true);
-                runCheck.setText("Connect and check device");
+                runCheck.setText("Check this phone");
                 if (ok && backgroundScheduled) {
                     status.setText("Connected. Your device check was securely reported and automatic background checks are scheduled. Refresh the dashboard to see the latest results.");
                 } else if (ok) {
@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
                 } else if (SecurityWorker.wasHeartbeatSaved()) {
                     status.setText("Connected. The latest device check reached your dashboard, but one follow-up security report did not finish. Open the dashboard to confirm the latest device status, then try again.");
                 } else {
-                    status.setText("We couldn't connect this phone. Check your internet and try again. Your saved connection key has been kept.");
+                    status.setText("We couldn't connect this phone. Check your internet and try again. Your setup has been kept.");
                 }
             });
         }).start();
