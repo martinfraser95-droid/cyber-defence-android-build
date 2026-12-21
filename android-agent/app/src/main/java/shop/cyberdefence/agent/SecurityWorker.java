@@ -70,18 +70,35 @@ final class SecurityWorker {
 
     private static JSONObject post(String function, JSONObject body, String token) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(BuildConfig.SUPABASE_URL + "/functions/v1/" + function).openConnection();
-        c.setRequestMethod("POST"); c.setConnectTimeout(12000); c.setReadTimeout(12000); c.setDoOutput(true);
-        c.setRequestProperty("Content-Type", "application/json");
-        c.setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY);
-        c.setRequestProperty("Authorization", "Bearer " + token);
-        try (OutputStream out = c.getOutputStream()) { out.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
-        int code = c.getResponseCode();
-        InputStream stream = code >= 200 && code < 400 ? c.getInputStream() : c.getErrorStream();
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        if (stream != null) { byte[] buffer = new byte[2048]; int n; while ((n = stream.read(buffer)) > 0) bytes.write(buffer,0,n); stream.close(); }
-        c.disconnect();
-        if (code < 200 || code >= 300) throw new java.io.IOException("Agent service returned " + code);
-        return new JSONObject(bytes.toString("UTF-8"));
+        try {
+            c.setRequestMethod("POST");
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(12000);
+            c.setUseCaches(false);
+            c.setDoInput(true);
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY);
+            c.setRequestProperty("Authorization", "Bearer " + token);
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.flush();
+            }
+            int code = c.getResponseCode();
+            InputStream responseStream = code >= 200 && code < 400 ? c.getInputStream() : c.getErrorStream();
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            if (responseStream != null) {
+                try (InputStream stream = responseStream) {
+                    byte[] buffer = new byte[2048];
+                    int n;
+                    while ((n = stream.read(buffer)) > 0) bytes.write(buffer, 0, n);
+                }
+            }
+            if (code < 200 || code >= 300) throw new java.io.IOException("Agent service returned " + code);
+            return new JSONObject(bytes.toString("UTF-8"));
+        } finally {
+            c.disconnect();
+        }
     }
 
     private static boolean reportPostureEvent(Context ctx, JSONObject posture, JSONArray findings, String token) throws Exception {
