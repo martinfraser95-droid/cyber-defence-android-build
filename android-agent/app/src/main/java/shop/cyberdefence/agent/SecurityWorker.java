@@ -195,9 +195,9 @@ final class SecurityWorker {
         try {
             android.content.pm.Signature[] signatures;
             if (Build.VERSION.SDK_INT >= 28 && pi.signingInfo != null) {
-                signatures = pi.signingInfo.hasMultipleSigners()
-                        ? pi.signingInfo.getApkContentsSigners()
-                        : pi.signingInfo.getSigningCertificateHistory();
+                // Use the certificate(s) currently signing the installed APK.
+                // Historical signing certificates are intentionally excluded from the inventory.
+                signatures = pi.signingInfo.getApkContentsSigners();
             } else {
                 signatures = pi.signatures;
             }
