@@ -19,7 +19,7 @@ The app does not show connection keys or require copying and pasting them. The p
 - A small launcher-visible app inventory (up to 40 entries), including package/version and signing-certificate fingerprint where available.
 - Device check-ins and selected posture findings.
 
-The dashboard's **Check my device** and per-device **Check now** actions open the app using a secure app link and start a fresh posture check. The app also schedules a periodic background check through Android JobScheduler. Android may defer background work depending on battery, network and manufacturer settings. The dashboard treats a heartbeat older than 45 minutes as offline and refreshes the displayed status every 30 seconds while the page is open.
+The dashboard's **Check my device** and per-device **Check now** actions open the app using a secure app link and start a fresh posture check. Android marks only the supported quick posture-check task as completed; unsupported scan types are marked failed, not reported as completed. The app also schedules a periodic background check through Android JobScheduler. Android may defer background work depending on battery, network and manufacturer settings. The dashboard treats a heartbeat older than 45 minutes as offline and refreshes the displayed status every 30 seconds while the page is open.
 
 ## What it does not do
 
