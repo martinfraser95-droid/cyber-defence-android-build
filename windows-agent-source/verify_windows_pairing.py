@@ -19,8 +19,8 @@ checks = {
     "Windows app accepts a CyberDefence pairing URL": '"--pair-url"' in program and '"cyberdefenceai"' in program and '"pair"' in program,
     "Windows app includes a live pairing endpoint smoke test": '"--pairing-endpoint-smoke-test"' in program and "This setup link has expired or has already been used" in pairing,
     "Windows agent polls queued device checks": "ScanTaskClient.ProcessOneAsync" in worker and "ScanPollInterval = TimeSpan.FromMinutes(1)" in worker,
-    "Windows quick checks report posture only, not malware scans": 'scan_scope = "device_posture_only"' in scan_client and "files_checked = 0" in scan_client and "threats_found = 0" in scan_client,
-    "Windows agent rejects unsupported full or custom scan types": 'scanType, "quick"' in scan_client and 'outcome = "failed"' not in scan_client and "File and malware scans are not implemented" in scan_client,
+    "Windows quick checks invoke Microsoft Defender QuickScan": "Start-MpScan -ScanType QuickScan" in scan_client and 'scan_scope = "microsoft_defender_quick_scan"' in scan_client and "Get-MpComputerStatus" in scan_client,\n    "Windows Defender scan records provider-reported detections and signature state": "Get-MpThreatDetection" in scan_client and "AntivirusSignatureVersion" in scan_client and "DetectionsReported" in scan_client,\n    "Windows Defender scan has a bounded timeout and no custom deletion command": "CancelAfter(TimeSpan.FromMinutes(12))" in scan_client and "Remove-Item" not in scan_client,\n    "Windows Defender quick scan has a dedicated hosted self-test": '"--defender-scan-self-test"' in program and "RunDefenderQuickScanAsync" in program,
+    "Windows agent rejects unsupported scan types rather than misreporting coverage": 'scanType, "quick"' in scan_client and "unsupported_scan_type" in scan_client,
 
     "pairing URL extracts a one-use code": "ExtractPairingCode" in program and "pair_[a-f0-9]{64}" in pairing,
     "Windows app calls the one-use redemption endpoint": "/functions/v1/redeem-device-pairing" in pairing,
