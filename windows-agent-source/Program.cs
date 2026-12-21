@@ -30,6 +30,19 @@ if (args.Length == 2 && args[0] == "--pair-url")
     return;
 }
 
+if (args.Length == 1 && args[0] == "--defender-scan-self-test")
+{
+    if (!OperatingSystem.IsWindows())
+        throw new PlatformNotSupportedException("Microsoft Defender scan self-test must run on Windows.");
+    var result = await ScanTaskClient.RunDefenderQuickScanAsync(CancellationToken.None);
+    if (!result.AntivirusEnabled || !result.RealTimeProtectionEnabled)
+        throw new InvalidOperationException("Microsoft Defender or real-time protection is not enabled.");
+    Console.WriteLine(JsonSerializer.Serialize(new {
+        result = "passed", engine = "Microsoft Defender", scan_scope = "quick", result
+    }));
+    return;
+}
+
 if (args.Length == 1 && args[0] == "--self-test")
 {
     if (!OperatingSystem.IsWindows())
