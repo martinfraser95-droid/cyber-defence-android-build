@@ -65,7 +65,17 @@ public sealed class AgentWorker : BackgroundService
     private async Task SendHeartbeatAsync(AgentSettings config, CancellationToken ct)
     {
         var posture = await WindowsPosture.CollectAsync(ct);
+        var defenderStatus = await WindowsDefenderStatus.CollectAsync(ct);
+        var posturePayload = posture.ToDictionary(entry => entry.Key, entry => entry.Value);
+        posturePayload["defender_status_available"] = defenderStatus.Available;
+        posturePayload["defender_antivirus_enabled"] = defenderStatus.AntivirusEnabled;
+        posturePayload["defender_real_time_protection_enabled"] = defenderStatus.RealTimeProtectionEnabled;
+        posturePayload["defender_signature_version"] = defenderStatus.SignatureVersion;
+        posturePayload["defender_signature_last_updated"] = defenderStatus.SignatureLastUpdated;
         var healthy =
+            defenderStatus.Available &&
+            defenderStatus.AntivirusEnabled &&
+            defenderStatus.RealTimeProtectionEnabled &&
             posture.GetValueOrDefault("defender_service_running") is true &&
             posture.GetValueOrDefault("firewall_domain_profile_enabled") is true &&
             posture.GetValueOrDefault("firewall_private_profile_enabled") is true &&
@@ -77,7 +87,7 @@ public sealed class AgentWorker : BackgroundService
             agent_platform = "windows",
             agent_version = "0.1.3-preview",
             health = healthy ? "healthy" : "degraded",
-            posture
+            posture = posturePayload
         };
         using var request = new HttpRequestMessage(HttpMethod.Post, config.Endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.SensorKey);
