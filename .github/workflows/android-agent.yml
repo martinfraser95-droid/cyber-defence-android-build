@@ -1,4 +1,4 @@
-name: Build Android agent APK 0.3.14
+name: Build Android agent APK 0.3.15
 
 on:
   pull_request:
@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile Android agent 0.3.14
+    name: Compile Android agent 0.3.15
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
