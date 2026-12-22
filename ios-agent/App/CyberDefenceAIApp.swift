@@ -8,11 +8,10 @@ struct CyberDefenceAIApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(model: model)
-                .task { await model.refreshConnection() }
                 .onOpenURL { url in
                     Task { await model.handleSetupLink(url) }
                 }
-                .onChange(of: scenePhase) { _, phase in
+                .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active {
                         Task { await model.refreshConnection() }
                     }
