@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile Android agent 0.3.11
+    name: Compile Android agent 0.3.12
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
