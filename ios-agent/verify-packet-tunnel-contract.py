@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parent
 PROJECT = (ROOT / "project.yml").read_text()
 PROVIDER = (ROOT / "PacketTunnel/PacketTunnelProvider.swift").read_text()
 APP_VPN = (ROOT / "App/VPNConnectionController.swift").read_text()
+PEER_CONFIG = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/WireGuardPeerConfiguration.swift").read_text()
 KEY_STORE = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/KeychainWireGuardKeyStore.swift").read_text()
 APP_INFO = (ROOT / "App/Info.plist").read_text()
 TUNNEL_INFO = (ROOT / "PacketTunnel/Info.plist").read_text()
@@ -23,6 +24,9 @@ checks = {
     "provider validates and builds a WireGuard tunnel configuration": "makeTunnelConfiguration" in PROVIDER and "TunnelConfiguration(name:" in PROVIDER,
     "provider starts the WireGuard adapter": "start(tunnelConfiguration: tunnel)" in PROVIDER,
     "provider stops the WireGuard adapter": "adapter.stop" in PROVIDER,
+    "peer config validates tunnel MTU": "(1280...9000).contains(mtu)" in PEER_CONFIG,
+    "app passes validated MTU to tunnel extension": '"mtu": peer.mtu' in APP_VPN,
+    "extension enforces tunnel MTU": "(1280...9000).contains(mtu)" in PROVIDER,
     "app stores the private key in Keychain": "keyStore.save(keyPair)" in APP_VPN,
     "app and extension resolve the same Keychain group at runtime": "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in APP_INFO and "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in TUNNEL_INFO,
     "Keychain store applies the explicit access group": "kSecAttrAccessGroup" in KEY_STORE and "accessGroup: String? = nil" in KEY_STORE,
