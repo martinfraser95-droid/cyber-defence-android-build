@@ -10,6 +10,8 @@
   <string>$(PRODUCT_NAME)</string>
   <key>CFBundlePackageType</key>
   <string>XPC!</string>
+  <key>CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP</key>
+  <string>$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared</string>
   <key>CFBundleShortVersionString</key>
   <string>0.1.0</string>
   <key>CFBundleVersion</key>
