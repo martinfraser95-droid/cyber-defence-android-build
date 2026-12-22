@@ -213,7 +213,7 @@ final class AppModel: ObservableObject {
                 vpnStatusMessage = "The gateway did not confirm removal, so the saved VPN key was kept. Retry after the gateway is reachable."
                 return
             }
-            try await vpnController.disconnect()
+            try await vpnController.removeProfile()
             try vpnController.deleteKeyPair()
             isVPNConnected = false
             vpnStatusTitle = "VPN profile removed"
