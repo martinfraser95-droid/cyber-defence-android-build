@@ -135,7 +135,7 @@ final class AppModel: ObservableObject {
         isConnected = false
         statusTitle = "Device access revoked"
         statusMessage = "The server no longer accepts this device credential. Remove the VPN profile to revoke any remaining gateway peer and clear the local VPN configuration."
-        vpnStatusTitle = "VPN cleanup needed"
+        vpnStatusTitle = "VPN cleanup pending"
         vpnStatusMessage = "The local tunnel may still appear connected until you remove the VPN profile."
     }
 
