@@ -1,5 +1,6 @@
 import Foundation
 import NetworkExtension
+import Darwin
 import CyberDefenceCore
 
 enum VPNConnectionError: LocalizedError {
@@ -71,7 +72,8 @@ final class VPNConnectionController: ObservableObject {
         }
 
         try installed.connection.startVPNTunnel()
-        isConnected = true
+        // Starting the request is not proof that the tunnel is connected.
+        isConnected = installed.connection.status == .connected
     }
 
     func disconnect() async throws {
@@ -139,7 +141,21 @@ final class VPNConnectionController: ObservableObject {
 
     private static func validClientAddresses(_ values: [String]) -> Bool {
         guard !values.isEmpty, values.count <= 8, Set(values).count == values.count else { return false }
-        let pattern = #"^(?:[0-9]{1,3}\.){3}[0-9]{1,3}/(?:[0-9]|[12][0-9]|3[0-2])$|^[0-9A-Fa-f:]+/[0-9]{1,3}$"#
-        return values.allSatisfy { $0.range(of: pattern, options: .regularExpression) != nil }
+        return values.allSatisfy(validCIDR)
+    }
+
+    private static func validCIDR(_ value: String) -> Bool {
+        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, let prefix = Int(parts[1]) else { return false }
+        let address = String(parts[0])
+        var ipv4 = in_addr()
+        if address.withCString({ inet_pton(AF_INET, $0, &ipv4) }) == 1 {
+            return (0...32).contains(prefix)
+        }
+        var ipv6 = in6_addr()
+        if address.withCString({ inet_pton(AF_INET6, $0, &ipv6) }) == 1 {
+            return (0...128).contains(prefix)
+        }
+        return false
     }
 }
