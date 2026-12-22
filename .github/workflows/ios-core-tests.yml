@@ -124,11 +124,11 @@ jobs:
         run: |
           set -euo pipefail
           make -C /tmp/wireguard-apple/Sources/WireGuardKitGo \
-            PLATFORM_NAME=iphonesimulator ARCHS=arm64 \
+            PLATFORM_NAME=iphoneos ARCHS=arm64 SDKROOT="$(xcrun --sdk iphonesimulator --show-sdk-path)" \
             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator" \
             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator build
           make -C /tmp/wireguard-apple/Sources/WireGuardKitGo \
-            PLATFORM_NAME=iphonesimulator ARCHS=arm64 \
+            PLATFORM_NAME=iphoneos ARCHS=arm64 SDKROOT="$(xcrun --sdk iphonesimulator --show-sdk-path)" \
             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator" \
             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator version-header
           test -s ios-agent/Vendor/WireGuardKit/lib/iphonesimulator/libwg-go.a
