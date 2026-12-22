@@ -102,16 +102,15 @@ jobs:
           cp /tmp/wireguard-apple/Package.swift ios-agent/Vendor/WireGuardKit/Package.swift
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("ios-agent/Vendor/WireGuardKit/Package.swift")
+          import re
+          p = Path("ios-agent/Vendor/WireGuardKit/Sources/WireGuardKit/Array+ConcurrentMap.swift")
           s = p.read_text()
-          assert s.startswith("// swift-tools-version:5.3"), repr(s.splitlines()[0])
-          s = s.replace("// swift-tools-version:5.3", "// swift-tools-version:5.5", 1)
-          s = s.replace(".macOS(.v12)", '.macOS("12.0")')
-          s = s.replace(".iOS(.v15)", '.iOS("15.0")')
-          p.write_text(s)
-          assert p.read_text().startswith("// swift-tools-version:5.5")
-          assert '.macOS("12.0")' in s and '.iOS("15.0")' in s
-          print("\\n".join(s.splitlines()[:12]))
+          pattern = r"        let execute = queue\\?\\.sync \\?\\? \\{ \\$0\\(\\) \\}\\n\\n        execute \\{\\n(.*?)\\n        \\}"
+          match = re.search(pattern, s, re.S)
+          if not match:
+              raise SystemExit("Expected upstream concurrentMap implementation was not found")
+          replacement = "        let work = {\\n" + match.group(1) + "\\n        }\\n        if let queue {\\n            queue.sync(execute: work)\\n        } else {\\n            work()\\n        }"
+          p.write_text(s[:match.start()] + replacement + s[match.end():])
           PY
           mkdir -p ios-agent/Vendor/WireGuardKit/lib/iphoneos ios-agent/Vendor/WireGuardKit/lib/iphonesimulator
 
