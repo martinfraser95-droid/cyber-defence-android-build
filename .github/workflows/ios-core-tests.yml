@@ -1,0 +1,34 @@
+name: iOS shared core cloud tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ios-agent/**'
+      - '.github/workflows/ios-core-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swift-core:
+    runs-on: macos-26
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Verify Apple cloud toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Run Swift unit tests on macOS
+        run: swift test --package-path ios-agent
+
+      - name: Compile shared core for iOS Simulator
+        run: swift build --package-path ios-agent --triple arm64-apple-ios17.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
+
+      - name: Compile shared core for iPhone device architecture
+        run: swift build --package-path ios-agent --triple arm64-apple-ios17.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
