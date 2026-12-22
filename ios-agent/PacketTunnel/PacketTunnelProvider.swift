@@ -16,10 +16,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             return
         }
 
-        let wireGuard = WireGuardAdapter(with: self) { level, message in
-            // Never log configuration strings, private keys, or credentials.
+        let wireGuard = WireGuardAdapter(with: self) { level, _ in
+            // Upstream error text can include endpoint or peer details. Keep logs generic.
             if level == .error {
-                NSLog("[CyberDefenceAI VPN] %@", message)
+                NSLog("[CyberDefenceAI VPN] Tunnel engine reported an error.")
             }
         }
         adapter = wireGuard
