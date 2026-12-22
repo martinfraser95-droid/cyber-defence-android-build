@@ -48,6 +48,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.9.4'
+          cache-disabled: true
 
       - name: Run Android lint checks
         run: gradle --no-daemon lintDebug
@@ -75,7 +76,7 @@ jobs:
           name: cyber-defence-android-agent-debug
           path: android-agent/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
 
       - name: Mark build failure
         if: steps.android_build.outcome != 'success'
