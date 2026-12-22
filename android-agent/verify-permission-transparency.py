@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Guard the Android app-inventory permission transparency contract."""
+from pathlib import Path
+
+source = Path("app/src/main/java/shop/cyberdefence/agent/SecurityWorker.java").read_text()
+checks = {
+    "inventory includes sensitive permission metadata": '.put("sensitive_permissions", collectSensitivePermissions(pi))' in source,
+    "permission collector reads declared package permissions": "pi.requestedPermissions" in source,
+    "camera permission is covered": "android.permission.CAMERA" in source,
+    "microphone permission is covered": "android.permission.RECORD_AUDIO" in source,
+    "location permissions are covered": "android.permission.ACCESS_FINE_LOCATION" in source and "android.permission.ACCESS_BACKGROUND_LOCATION" in source,
+    "contacts and SMS permissions are covered": "android.permission.READ_CONTACTS" in source and "android.permission.READ_SMS" in source,
+    "media access permissions are covered": "android.permission.READ_MEDIA_IMAGES" in source,
+    "permission data is explicitly not a malware verdict": "never a malware verdict" in source,
+}
+for label, passed in checks.items():
+    print(("PASS" if passed else "FAIL") + ": " + label)
+if not all(checks.values()):
+    raise SystemExit(1)
+print(f"Android permission transparency contract passed ({len(checks)} checks).")
