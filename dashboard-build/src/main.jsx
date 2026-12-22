@@ -66,6 +66,7 @@ function App(){
    if(passwordAbort.current===controller){
     passwordAbort.current=null;
     setPasswordCheckBusy(false);
+    setPasswordValue('');
    }
   }
  }
