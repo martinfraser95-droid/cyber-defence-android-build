@@ -97,6 +97,26 @@ func TestRejectsUnsafeAddressPools(t *testing.T) {
  }
 }
 
+func TestRequiresDualStackFullTunnelRoutes(t *testing.T) {
+ cases := []struct {
+  name string
+  routes []string
+ }{
+  {"missing IPv4 default route", []string{"10.77.0.0/24", "::/0"}},
+  {"missing IPv6 default route", []string{"0.0.0.0/0", "fd77:77::/64"}},
+  {"duplicate IPv4 default route", []string{"0.0.0.0/0", "0.0.0.0/0", "::/0"}},
+ }
+ for _, tc := range cases {
+  t.Run(tc.name, func(t *testing.T) {
+   cfg := testConfig(filepath.Join(t.TempDir(), "peers.json"))
+   cfg.AllowedIPs = tc.routes
+   if _, err := NewManager(cfg, &fakeRunner{}); err == nil {
+    t.Fatal("gateway must reject routes that are not a unique dual-stack full tunnel")
+   }
+  })
+ }
+}
+
 func TestRejectsInvalidConfigurationAndKeys(t *testing.T){
  cfg:=testConfig(filepath.Join(t.TempDir(),"peers.json"));cfg.ServerPublicKey="not-a-key"
  if _,err:=NewManager(cfg,&fakeRunner{});err==nil{t.Fatal("expected invalid server public key rejection")}
