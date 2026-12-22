@@ -1,0 +1,145 @@
+import Foundation
+import NetworkExtension
+import CyberDefenceCore
+
+enum VPNConnectionError: LocalizedError {
+    case invalidClientAddresses
+    case missingTunnelManager
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidClientAddresses:
+            return "The VPN gateway returned invalid device addresses."
+        case .missingTunnelManager:
+            return "The iOS VPN configuration could not be loaded."
+        }
+    }
+}
+
+/// Installs and controls the iOS system VPN profile.
+/// The private key stays in the shared Keychain group and is never written to
+/// NETunnelProviderProtocol.providerConfiguration.
+@MainActor
+final class VPNConnectionController: ObservableObject {
+    @Published private(set) var isConnecting = false
+    @Published private(set) var isConnected = false
+
+    private let keyStore: KeychainWireGuardKeyStore
+    private let providerBundleIdentifier = "shop.cyberdefenceai.ios.PacketTunnel"
+
+    init() throws {
+        keyStore = try KeychainWireGuardKeyStore()
+    }
+
+    func connect(
+        keyPair: WireGuardKeyPair,
+        peer: WireGuardPeerConfiguration,
+        clientAddresses: [String]
+    ) async throws {
+        guard Self.validClientAddresses(clientAddresses) else {
+            throw VPNConnectionError.invalidClientAddresses
+        }
+        isConnecting = true
+        defer { isConnecting = false }
+
+        // The app and Packet Tunnel extension share this Keychain access group.
+        try keyStore.save(keyPair)
+
+        let manager = try await loadOrCreateManager()
+        let tunnelProtocol = NETunnelProviderProtocol()
+        tunnelProtocol.providerBundleIdentifier = providerBundleIdentifier
+        tunnelProtocol.serverAddress = peer.endpointHost
+        tunnelProtocol.providerConfiguration = [
+            "serverPublicKey": peer.serverPublicKey.base64EncodedString(),
+            "endpoint": Self.endpointString(host: peer.endpointHost, port: peer.endpointPort),
+            "addresses": clientAddresses,
+            "allowedIPs": peer.allowedIPs,
+            "dnsServers": peer.dnsServers
+        ]
+
+        manager.protocolConfiguration = tunnelProtocol
+        manager.localizedDescription = "CyberDefence AI"
+        manager.isEnabled = true
+
+        try await save(manager)
+        try await reload(manager)
+
+        guard let installed = try await loadAllManagers().first(where: {
+            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
+        }) else {
+            throw VPNConnectionError.missingTunnelManager
+        }
+
+        try installed.connection.startVPNTunnel()
+        isConnected = true
+    }
+
+    func disconnect() async throws {
+        let managers = try await loadAllManagers()
+        managers.first(where: {
+            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
+        })?.connection.stopVPNTunnel()
+        isConnected = false
+    }
+
+    func refreshStatus() async throws {
+        let managers = try await loadAllManagers()
+        isConnected = managers.contains {
+            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier &&
+            $0.connection.status == .connected
+        }
+    }
+
+    private func loadOrCreateManager() async throws -> NETunnelProviderManager {
+        let managers = try await loadAllManagers()
+        return managers.first(where: {
+            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
+        }) ?? NETunnelProviderManager()
+    }
+
+    private func loadAllManagers() async throws -> [NETunnelProviderManager] {
+        try await withCheckedThrowingContinuation { continuation in
+            NETunnelProviderManager.loadAllFromPreferences { managers, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: managers ?? [])
+                }
+            }
+        }
+    }
+
+    private func save(_ manager: NETunnelProviderManager) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            manager.saveToPreferences { error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: ())
+                }
+            }
+        }
+    }
+
+    private func reload(_ manager: NETunnelProviderManager) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            manager.loadFromPreferences { error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: ())
+                }
+            }
+        }
+    }
+
+    private static func endpointString(host: String, port: UInt16) -> String {
+        host.contains(":") ? "[\(host)]:\(port)" : "\(host):\(port)"
+    }
+
+    private static func validClientAddresses(_ values: [String]) -> Bool {
+        guard !values.isEmpty, values.count <= 8, Set(values).count == values.count else { return false }
+        let pattern = #"^(?:[0-9]{1,3}\.){3}[0-9]{1,3}/(?:[0-9]|[12][0-9]|3[0-2])$|^[0-9A-Fa-f:]+/[0-9]{1,3}$"#
+        return values.allSatisfy { $0.range(of: pattern, options: .regularExpression) != nil }
+    }
+}
