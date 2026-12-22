@@ -16,6 +16,11 @@ import (
  "time"
 )
 
+var (
+	ErrPeerConflict = errors.New("VPN peer conflict")
+	ErrInvalidPeerRequest = errors.New("invalid VPN peer request")
+)
+
 type Runner interface { Run(context.Context, string, ...string) ([]byte, error) }
 type Config struct {
  Interface string
@@ -76,22 +81,22 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 }
 
 func (m *Manager) Create(ctx context.Context, deviceID, publicKey string, expiresAt time.Time) (Provisioning, error) {
- if !validDeviceID(deviceID) || !validPublicKey(publicKey) { return Provisioning{}, errors.New("invalid device or WireGuard public key") }
+ if !validDeviceID(deviceID) || !validPublicKey(publicKey) { return Provisioning{}, ErrInvalidPeerRequest }
  m.mu.Lock(); defer m.mu.Unlock()
  now := time.Now()
- if !expiresAt.After(now) || expiresAt.After(now.Add(90*24*time.Hour+5*time.Minute)) { return Provisioning{}, errors.New("invalid peer expiry") }
+ if !expiresAt.After(now) || expiresAt.After(now.Add(90*24*time.Hour+5*time.Minute)) { return Provisioning{}, ErrInvalidPeerRequest }
  expiresAt = expiresAt.UTC()
  if err := m.expirePeersLocked(ctx, now); err != nil { return Provisioning{}, err }
  for _, peer := range m.peers {
   if peer.DeviceID == deviceID {
-   if peer.PublicKey != publicKey { return Provisioning{}, errors.New("device already has a different active VPN key") }
+   if peer.PublicKey != publicKey { return Provisioning{}, ErrPeerConflict }
    previousExpiry := peer.ExpiresAt
    peer.ExpiresAt = expiresAt
    m.peers[deviceID] = peer
    if err := savePeers(m.cfg.StateFile, m.peers); err != nil { peer.ExpiresAt = previousExpiry; m.peers[deviceID] = peer; return Provisioning{}, fmt.Errorf("peer expiry update failed: %w", err) }
    return m.provisioning(peer), nil
   }
-  if peer.PublicKey == publicKey { return Provisioning{}, errors.New("WireGuard public key is already assigned") }
+  if peer.PublicKey == publicKey { return Provisioning{}, ErrPeerConflict }
  }
  address, err := m.allocateAddress(); if err != nil { return Provisioning{}, err }
  addressIPv6, err := m.allocateIPv6Address(); if err != nil { return Provisioning{}, err }
