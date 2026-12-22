@@ -7,7 +7,7 @@ This folder contains the first self-hosted gateway control-plane service. It is 
 - Adds and removes WireGuard peers using the host's `wg` command.
 - Accepts only a private control API bearer token (minimum 32 characters), compared in constant time.
 - Binds the control API to loopback only; a separate authenticated TLS reverse proxy is required before remote control-plane access.
-- Allocates a unique IPv4 address per device from a configured pool.
+- Allocates unique IPv4 and IPv6 ULA addresses per device from configured pools.
 - Stores only device ID, public key and assigned address in an atomic, mode-0600 state file.
 - Keeps client private keys on client devices; the gateway receives only public keys.
 - Reconciles saved peers to the WireGuard interface at service startup.
@@ -19,7 +19,9 @@ Required variables:
 
 - `WG_INTERFACE`: existing WireGuard interface, e.g. `wg0`.
 - `WG_CLIENT_CIDR`: IPv4 client pool, e.g. `10.77.0.0/24` (supported range /16 through /30).
-- `WG_SERVER_ADDRESS`: gateway address inside that pool, e.g. `10.77.0.1`.
+- `WG_SERVER_ADDRESS`: gateway address inside the IPv4 pool, e.g. `10.77.0.1`.
+- `WG_CLIENT_IPV6_CIDR`: IPv6 ULA client pool, e.g. `fd77:77::/64`.
+- `WG_SERVER_IPV6_ADDRESS`: gateway ULA address inside that pool, e.g. `fd77:77::1`.
 - `WG_SERVER_PRIVATE_KEY_FILE`: path to the gateway's protected WireGuard private-key file.
 - `WG_ENDPOINT_HOST` and `WG_ENDPOINT_PORT`: public DNS name/IP and UDP port reachable by clients.
 - `WG_CONTROL_TOKEN`: random secret of at least 32 characters, shared only with the trusted provisioning service.
