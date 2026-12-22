@@ -49,10 +49,10 @@ type Manager struct { cfg Config; runner Runner; mu sync.Mutex; peers map[string
 
 func NewManager(cfg Config, runner Runner) (*Manager, error) {
  if cfg.Interface == "" || strings.ContainsAny(cfg.Interface, " /\t\n") ||
-  !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() > 30 ||
-  !cfg.ServerAddress.Is4() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) || !usableHost(cfg.ClientPrefix, cfg.ServerAddress) ||
-  !cfg.ClientIPv6Prefix.IsValid() || !cfg.ClientIPv6Prefix.Addr().Is6() || cfg.ClientIPv6Prefix.Bits() != 64 ||
-  !cfg.ServerIPv6Address.Is6() || cfg.ServerIPv6Address.Is4In6() || !cfg.ClientIPv6Prefix.Contains(cfg.ServerIPv6Address) || cfg.ServerIPv6Address == cfg.ClientIPv6Prefix.Masked().Addr() ||
+  !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() < 16 || cfg.ClientPrefix.Bits() > 30 || !cfg.ClientPrefix.Addr().IsPrivate() || cfg.ClientPrefix != cfg.ClientPrefix.Masked() ||
+  !cfg.ServerAddress.Is4() || !cfg.ServerAddress.IsPrivate() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) || !usableHost(cfg.ClientPrefix, cfg.ServerAddress) ||
+  !cfg.ClientIPv6Prefix.IsValid() || !cfg.ClientIPv6Prefix.Addr().Is6() || cfg.ClientIPv6Prefix.Bits() != 64 || !cfg.ClientIPv6Prefix.Addr().IsPrivate() || cfg.ClientIPv6Prefix != cfg.ClientIPv6Prefix.Masked() ||
+  !cfg.ServerIPv6Address.Is6() || cfg.ServerIPv6Address.Is4In6() || !cfg.ServerIPv6Address.IsPrivate() || cfg.ServerIPv6Address.IsUnspecified() || cfg.ServerIPv6Address.IsMulticast() || cfg.ServerIPv6Address.IsLinkLocalUnicast() || !cfg.ClientIPv6Prefix.Contains(cfg.ServerIPv6Address) || cfg.ServerIPv6Address == cfg.ClientIPv6Prefix.Masked().Addr() ||
   !validPublicKey(cfg.ServerPublicKey) || cfg.Endpoint == "" || len(cfg.AllowedIPs) == 0 || len(cfg.DNSServers) == 0 ||
   cfg.MTU < 1280 || cfg.MTU > 9000 || cfg.StateFile == "" || runner == nil {
   return nil, errors.New("invalid gateway configuration")
