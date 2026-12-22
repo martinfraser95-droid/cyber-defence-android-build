@@ -57,6 +57,8 @@ func run()error{
   AllowedIPs:splitCSV(allowedText),DNSServers:splitCSV(dnsText),MTU:mtu,StateFile:stateFile,
  }
  manager,err:=gateway.NewManager(cfg,execRunner{});if err!=nil{return err}
+ reconcileCtx,reconcileCancel:=context.WithTimeout(context.Background(),15*time.Second);defer reconcileCancel()
+ if err:=manager.Reconcile(reconcileCtx);err!=nil{return fmt.Errorf("could not restore gateway peers: %w",err)}
  api,err:=gateway.NewAPI(manager,controlToken);if err!=nil{return err}
  listen:=strings.TrimSpace(os.Getenv("WG_CONTROL_LISTEN"));if listen==""{listen="127.0.0.1:8787"}
  host,_,err:=net.SplitHostPort(listen);if err!=nil{return err}
