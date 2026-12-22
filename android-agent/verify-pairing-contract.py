@@ -19,7 +19,7 @@ checks = {
     "phone app explains the limited scope in plain language": "Phone security check" in main and "up to 40 apps shown in your launcher" in main,
     "background scheduling failure cannot crash the foreground phone check": "catch (RuntimeException e)" in main and "A scheduler failure must not crash the foreground device check" in main,
     "phone app explains it does not read personal content": "does not read your messages, photos, personal files or passwords" in main,
-    "new users can open the dashboard from the phone app": "openDashboard.setOnClickListener" in main and "https://cyber-defence-console.vercel.app" in main,
+    "new users can open the verified dashboard domain from the phone app": "openDashboard.setOnClickListener" in main and "https://cyberdefenceai.shop" in main,
     "expired pairing links show a dashboard recovery path": "This connection link has expired or could not be used" in main and "openDashboard.setVisibility(View.VISIBLE)" in main,
 
     "pairing code is validated before redemption": 'pair_[a-f0-9]{64}' in main,
@@ -41,7 +41,7 @@ checks = {
     "findings use actionable security setting guidance": "DEVICE_LOCK_MISSING" in worker and "ANDROID_ADB_ENABLED" in worker and "ANDROID_SECURITY_PATCH_OLD" in worker,
     "app inventory is limited to launcher-visible apps": "Intent.CATEGORY_LAUNCHER" in worker and "QUERY_ALL_PACKAGES" not in manifest,
     "Android declares launcher app visibility for modern package-visibility rules": "<queries>" in manifest and '<category android:name="android.intent.category.LAUNCHER" />' in manifest,
-    "inventory certificate fingerprints are SHA-256": "signingCertificateSha256" in worker and "MessageDigest.getInstance(\"SHA-256\")" in worker,
+    "inventory certificate fingerprints are SHA-256": "signingCertificateSha256" in worker and 'MessageDigest.getInstance("SHA-256")' in worker,
     "release version is the expected preview build": "versionCode 16" in gradle and "versionName '0.3.15'" in gradle,
 }
 failed = [name for name, passed in checks.items() if not passed]
