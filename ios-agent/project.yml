@@ -15,6 +15,7 @@ targets:
       - path: App
     dependencies:
       - package: CyberDefenceCore
+        product: CyberDefenceCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: shop.cyberdefenceai.ios
