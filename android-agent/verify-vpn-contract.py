@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parent
 GRADLE = (ROOT / "app/build.gradle").read_text()
 MANIFEST = (ROOT / "app/src/main/AndroidManifest.xml").read_text()
 MAIN = (ROOT / "app/src/main/java/shop/cyberdefence/agent/MainActivity.java").read_text()
+SECURITY = (ROOT / "app/src/main/java/shop/cyberdefence/agent/SecurityWorker.java").read_text()
 CONTROLLER = (ROOT / "app/src/main/java/shop/cyberdefence/agent/VPNController.java").read_text()
 CLIENT = (ROOT / "app/src/main/java/shop/cyberdefence/agent/VPNPeerClient.java").read_text()
 KEYSTORE = (ROOT / "app/src/main/java/shop/cyberdefence/agent/WireGuardKeyStore.java").read_text()
@@ -13,6 +14,11 @@ SENSOR_KEYSTORE = (ROOT / "app/src/main/java/shop/cyberdefence/agent/SensorKeySt
 WORKFLOW = (ROOT.parent / ".github/workflows/android-agent.yml").read_text()
 
 checks = {
+    "Android fails closed when the server rejects a device credential": "code == 401" in SECURITY and "VPNController.disconnect(ctx)" in SECURITY and "VPNPeerClient.revoke(token)" in SECURITY,
+    "Android retries server peer cleanup before deleting saved credentials": "if (!peerRemoved)" in SECURITY and "WireGuardKeyStore.delete(ctx)" in SECURITY and "SensorKeyStore.delete(ctx)" in SECURITY,
+    "Android persists revoked-device state for the recovery screen": '"credential_revoked", true' in SECURITY and "wasCredentialRejected()" in MAIN and "isVpnPeerRemovalPending()" in MAIN,
+    "Android keeps a manual cleanup path when gateway revocation is pending": "removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE)" in MAIN and "VPNPeerClient.revoke(sensorKey)" in MAIN,
+    "Android clears revoked state after a fresh device pairing": 'remove("credential_revoked")' in MAIN,
     "Android agent uses the pinned official WireGuard tunnel engine": 'com.wireguard.android:tunnel:1.0.20260102' in GRADLE,
     "Android Java 17 desugaring is enabled for WireGuard": "coreLibraryDesugaringEnabled true" in GRADLE and "desugar_jdk_libs" in GRADLE,
     "Android VPN uses the official GoBackend": "new GoBackend(context.getApplicationContext())" in CONTROLLER,
