@@ -33,6 +33,8 @@ checks = {
     "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
+    "cloud build raises WireGuard package manifest to supported tools version": "swift-tools-version:5.5" in WORKFLOW,
+    "cloud build imports Darwin system types in WireGuard C module": "WireGuardKitC.h" in WORKFLOW and "sys/types.h" in WORKFLOW,
     "cloud build compiles iPhone WireGuard backend": "PLATFORM_NAME=iphoneos ARCHS=arm64" in WORKFLOW,
     "cloud build compiles simulator WireGuard backend": "PLATFORM_NAME=iphonesimulator ARCHS=arm64" in WORKFLOW,
     "extension has a local WireGuard library search path": "Vendor/WireGuardKit/lib/$(PLATFORM_NAME)" in PROJECT,
