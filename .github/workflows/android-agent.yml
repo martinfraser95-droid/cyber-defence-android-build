@@ -1,4 +1,4 @@
-name: Build Android agent APK 0.3.11
+name: Build Android agent APK 0.3.12
 
 on:
   pull_request:
@@ -36,6 +36,9 @@ jobs:
 
       - name: Verify one-tap pairing and heartbeat contract
         run: python3 verify-pairing-contract.py
+
+      - name: Verify app permission transparency contract
+        run: python3 verify-permission-transparency.py
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
