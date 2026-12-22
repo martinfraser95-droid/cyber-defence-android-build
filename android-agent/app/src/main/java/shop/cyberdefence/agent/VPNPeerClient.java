@@ -90,6 +90,7 @@ final class VPNPeerClient {
                 BuildConfig.SUPABASE_URL + "/functions/v1" + function).openConnection();
         try {
             connection.setRequestMethod("POST");
+            connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(10000);
             connection.setReadTimeout(12000);
             connection.setUseCaches(false);
