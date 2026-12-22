@@ -119,6 +119,7 @@ final class VPNConnectionController: NSObject, ObservableObject {
             ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
         }) else {
             isConnected = false
+            isKillSwitchEnabled = false
             return
         }
         try await stopAndWait(manager.connection)
@@ -131,6 +132,7 @@ final class VPNConnectionController: NSObject, ObservableObject {
             ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
         }) else {
             isConnected = false
+            isKillSwitchEnabled = false
             return
         }
         try await stopAndWait(manager.connection)
