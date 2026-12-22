@@ -34,3 +34,22 @@ jobs:
 
       - name: Run complete security regression suite and production build
         run: npm run build
+
+      - name: Smoke-test public website and secure dashboard output
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/cyberdefence-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ -o /tmp/cyberdefence-home.html; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/dashboard/ -o /tmp/cyberdefence-dashboard.html
+          curl -fsS http://127.0.0.1:4173/redirect-auth.js | grep -q 'token_hash'
+          curl -fsS http://127.0.0.1:4173/privacy.html | grep -qi 'working draft'
+          curl -fsS http://127.0.0.1:4173/terms.html | grep -qi 'working draft'
+          grep -q 'Clearer digital security' /tmp/cyberdefence-home.html
+          grep -q 'id="root"' /tmp/cyberdefence-dashboard.html
+          echo "Public homepage, dashboard entry, auth callback script and draft legal routes returned successfully."
