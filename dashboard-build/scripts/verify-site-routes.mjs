@@ -62,7 +62,7 @@ test("magic-link redirects preserve hash tokens and PKCE query codes", async () 
 
 test("dashboard sign-in accepts both slash and no-slash routes", async () => {
   const app = await read("../src/main.jsx");
-  assert.ok(app.includes("const dashboardPath=window.location.pathname.replace(/\\\\/+$/,'')==='/dashboard';"));
+  assert.ok(app.includes(String.raw`const dashboardPath=window.location.pathname.replace(/\/+$/,'')==='/dashboard';`));
 });
 
 test("Vercel routes dashboard paths to the React dashboard entry", async () => {
