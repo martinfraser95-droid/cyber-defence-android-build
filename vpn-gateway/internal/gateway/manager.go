@@ -13,6 +13,7 @@ import (
  "sort"
  "strings"
  "sync"
+ "time"
 )
 
 type Runner interface { Run(context.Context, string, ...string) ([]byte, error) }
@@ -34,6 +35,7 @@ type Peer struct {
  PublicKey string `json:"public_key"`
  Address string `json:"address"`
  AddressIPv6 string `json:"address_ipv6"`
+ ExpiresAt time.Time `json:"expires_at"`
 }
 type Provisioning struct {
  ServerPublicKey string `json:"server_public_key"`
@@ -64,6 +66,7 @@ func NewManager(cfg Config, runner Runner) (*Manager, error) {
 
 func (m *Manager) Reconcile(ctx context.Context) error {
  m.mu.Lock(); defer m.mu.Unlock()
+ if err := m.expirePeersLocked(ctx, time.Now()); err != nil { return err }
  for _, peer := range m.peers {
   if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "allowed-ips", peerAllowedIPs(peer), "persistent-keepalive", "25"); err != nil {
    return fmt.Errorf("could not restore persisted WireGuard peer: %w", err)
@@ -72,19 +75,26 @@ func (m *Manager) Reconcile(ctx context.Context) error {
  return nil
 }
 
-func (m *Manager) Create(ctx context.Context, deviceID, publicKey string) (Provisioning, error) {
- if !validDeviceID(deviceID) || !validPublicKey(publicKey) { return Provisioning{}, errors.New("invalid device or WireGuard public key") }
+func (m *Manager) Create(ctx context.Context, deviceID, publicKey string, expiresAt time.Time) (Provisioning, error) {
+ now := time.Now()
+ if !validDeviceID(deviceID) || !validPublicKey(publicKey) || !expiresAt.After(now) || expiresAt.After(now.Add(90*24*time.Hour+5*time.Minute)) { return Provisioning{}, errors.New("invalid device, public key or peer expiry") }
+ expiresAt = expiresAt.UTC()
  m.mu.Lock(); defer m.mu.Unlock()
+ if err := m.expirePeersLocked(ctx, now); err != nil { return Provisioning{}, err }
  for _, peer := range m.peers {
   if peer.DeviceID == deviceID {
    if peer.PublicKey != publicKey { return Provisioning{}, errors.New("device already has a different active VPN key") }
+   previousExpiry := peer.ExpiresAt
+   peer.ExpiresAt = expiresAt
+   m.peers[deviceID] = peer
+   if err := savePeers(m.cfg.StateFile, m.peers); err != nil { peer.ExpiresAt = previousExpiry; m.peers[deviceID] = peer; return Provisioning{}, fmt.Errorf("peer expiry update failed: %w", err) }
    return m.provisioning(peer), nil
   }
   if peer.PublicKey == publicKey { return Provisioning{}, errors.New("WireGuard public key is already assigned") }
  }
  address, err := m.allocateAddress(); if err != nil { return Provisioning{}, err }
  addressIPv6, err := m.allocateIPv6Address(); if err != nil { return Provisioning{}, err }
- peer := Peer{DeviceID:deviceID, PublicKey:publicKey, Address:address.String(), AddressIPv6:addressIPv6.String()}
+ peer := Peer{DeviceID:deviceID, PublicKey:publicKey, Address:address.String(), AddressIPv6:addressIPv6.String(), ExpiresAt:expiresAt}
  if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", publicKey, "allowed-ips", peerAllowedIPs(peer), "persistent-keepalive", "25"); err != nil {
   return Provisioning{}, fmt.Errorf("gateway peer configuration failed: %w", err)
  }
@@ -96,6 +106,27 @@ func (m *Manager) Create(ctx context.Context, deviceID, publicKey string) (Provi
   return Provisioning{}, fmt.Errorf("peer state save failed: %w", err)
  }
  return m.provisioning(peer), nil
+}
+
+func (m *Manager) ExpirePeers(ctx context.Context) error {
+ m.mu.Lock(); defer m.mu.Unlock()
+ return m.expirePeersLocked(ctx, time.Now())
+}
+
+func (m *Manager) expirePeersLocked(ctx context.Context, now time.Time) error {
+ changed := false
+ for deviceID, peer := range m.peers {
+  if peer.ExpiresAt.After(now) { continue }
+  if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "remove"); err != nil {
+   return fmt.Errorf("could not remove expired VPN peer: %w", err)
+  }
+  delete(m.peers, deviceID)
+  changed = true
+ }
+ if changed {
+  if err := savePeers(m.cfg.StateFile, m.peers); err != nil { return fmt.Errorf("could not persist expired VPN peer cleanup: %w", err) }
+ }
+ return nil
 }
 
 func (m *Manager) Delete(ctx context.Context, deviceID string) error {
@@ -154,7 +185,7 @@ func loadPeers(path string, prefix netip.Prefix, server netip.Addr, prefix6 neti
  for _,peer:=range rows {
   address,parseErr:=netip.ParseAddr(peer.Address)
   address6,parseErr6:=netip.ParseAddr(peer.AddressIPv6)
-  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||!usableHost(prefix,address)||address==server||parseErr6!=nil||!address6.Is6()||address6.Is4In6()||!prefix6.Contains(address6)||address6==server6||address6==prefix6.Masked().Addr()||keys[peer.PublicKey]||addresses[peer.Address]||addresses6[peer.AddressIPv6]||devices[peer.DeviceID] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
+  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||peer.ExpiresAt.IsZero()||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||!usableHost(prefix,address)||address==server||parseErr6!=nil||!address6.Is6()||address6.Is4In6()||!prefix6.Contains(address6)||address6==server6||address6==prefix6.Masked().Addr()||keys[peer.PublicKey]||addresses[peer.Address]||addresses6[peer.AddressIPv6]||devices[peer.DeviceID] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
   peers[peer.DeviceID]=peer; keys[peer.PublicKey]=true; addresses[peer.Address]=true; addresses6[peer.AddressIPv6]=true; devices[peer.DeviceID]=true
  }
  return peers,nil
