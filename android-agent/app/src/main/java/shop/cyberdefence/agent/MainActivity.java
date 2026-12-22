@@ -154,6 +154,11 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (hasSensorKeyCredential()) refreshVpnStatus();
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
@@ -397,6 +402,8 @@ public class MainActivity extends Activity {
                 if (credentialRevoked) {
                     openDashboard.setVisibility(View.VISIBLE);
                     changeKey.setVisibility(View.GONE);
+                    lockdownStatus.setVisibility(View.GONE);
+                    lockdownSettings.setVisibility(View.GONE);
                 }
                 disconnectVpn.setVisibility(View.GONE);
                 connectVpn.setVisibility(credentialRevoked ? View.GONE : View.VISIBLE);
@@ -428,7 +435,7 @@ public class MainActivity extends Activity {
                     connectVpn.setVisibility(connected ? View.GONE : View.VISIBLE);
                     disconnectVpn.setVisibility(connected ? View.VISIBLE : View.GONE);
                     removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
-                    lockdownSettings.setVisibility(SensorKeyStoreHasCredential() ? View.VISIBLE : View.GONE);
+                    lockdownSettings.setVisibility(hasSensorKeyCredential() ? View.VISIBLE : View.GONE);
                     lockdownStatus.setVisibility(SensorKeyStoreHasCredential() ? View.VISIBLE : View.GONE);
                 });
             } catch (Exception e) {
@@ -437,7 +444,7 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private boolean SensorKeyStoreHasCredential() {
+    private boolean hasSensorKeyCredential() {
         try {
             String token = SensorKeyStore.load(this);
             return token != null && !token.isEmpty();
@@ -487,6 +494,8 @@ public class MainActivity extends Activity {
                         connectVpn.setVisibility(View.GONE);
                         disconnectVpn.setVisibility(View.GONE);
                         removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
+                        lockdownStatus.setVisibility(View.GONE);
+                        lockdownSettings.setVisibility(View.GONE);
                     } else {
                         status.setText("This phone's account access was revoked. Its VPN peer and saved keys were removed. Open your dashboard to connect it again.");
                         showVpnControls(false);
