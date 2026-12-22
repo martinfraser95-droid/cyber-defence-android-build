@@ -22,7 +22,22 @@ permissions:
   contents: read
 
 jobs:
+  source-contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Verify Packet Tunnel, Keychain and kill-switch contract
+        run: python ios-agent/verify-packet-tunnel-contract.py
+
   swift-core:
+    needs: source-contract
     runs-on: macos-26
     steps:
       - name: Check out source
