@@ -20,6 +20,7 @@ struct WireGuardPeerConfigurationTests {
         #expect(config.allowedIPs == ["0.0.0.0/0", "::/0"])
         #expect(config.dnsServers.count == 2)
         #expect(config.persistentKeepalive == 25)
+        #expect(config.mtu == 1380)
     }
 
     @Test func acceptsLiteralIpv4AndIpv6Endpoints() {
@@ -99,4 +100,16 @@ struct WireGuardPeerConfigurationTests {
             dnsServers: ["not-an-ip"]
         ) == nil)
     }
+    @Test func rejectsOutOfRangeTunnelMtu() {
+        for mtu in [1279, 9001] {
+            #expect(WireGuardPeerConfiguration(
+                serverPublicKeyBase64: serverKey,
+                endpointHost: "vpn.example.com",
+                endpointPort: 51820,
+                allowedIPs: ["0.0.0.0/0"],
+                mtu: mtu
+            ) == nil)
+        }
+    }
+
 }
