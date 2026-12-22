@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent
+PROJECT = (ROOT / "project.yml").read_text()
+PROVIDER = (ROOT / "PacketTunnel/PacketTunnelProvider.swift").read_text()
+APP_ENTITLEMENTS = (ROOT / "App/CyberDefenceAI.entitlements").read_text()
+TUNNEL_ENTITLEMENTS = (ROOT / "PacketTunnel/PacketTunnel.entitlements").read_text()
+WORKFLOW = (ROOT.parent / ".github/workflows/ios-core-tests.yml").read_text()
+
+checks = {
+    "Xcode project declares a Packet Tunnel app extension": "CyberDefencePacketTunnel:" in PROJECT and "type: app-extension" in PROJECT,
+    "extension links the upstream WireGuardKit product": "product: WireGuardKit" in PROJECT,
+    "extension uses Apple's packet-tunnel entitlement": "packet-tunnel-provider" in TUNNEL_ENTITLEMENTS,
+    "app and extension share the same Keychain access group": "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in APP_ENTITLEMENTS and "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in TUNNEL_ENTITLEMENTS,
+    "provider loads private key from Keychain": "SecItemCopyMatching" in PROVIDER and "shop.cyberdefenceai.ios.wireguard" in PROVIDER,
+    "private key is not accepted from provider configuration": 'values["privateKey"]' not in PROVIDER,
+    "provider validates and builds a WireGuard tunnel configuration": "makeTunnelConfiguration" in PROVIDER and "TunnelConfiguration(name:" in PROVIDER,
+    "provider starts the WireGuard adapter": "start(tunnelConfiguration: tunnel)" in PROVIDER,
+    "provider stops the WireGuard adapter": "adapter.stop" in PROVIDER,
+    "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
+    "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
+    "cloud build compiles iPhone WireGuard backend": "PLATFORM_NAME=iphoneos ARCHS=arm64" in WORKFLOW,
+    "cloud build compiles simulator WireGuard backend": "PLATFORM_NAME=iphonesimulator ARCHS=arm64" in WORKFLOW,
+    "extension has a local WireGuard library search path": "Vendor/WireGuardKit/lib/$(PLATFORM_NAME)" in PROJECT,
+}
+
+failed = [name for name, ok in checks.items() if not ok]
+for name, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + " " + name)
+if failed:
+    print(f"{len(failed)} packet tunnel contract check(s) failed", file=sys.stderr)
+    raise SystemExit(1)
+print(f"All {len(checks)} packet tunnel contract checks passed")
