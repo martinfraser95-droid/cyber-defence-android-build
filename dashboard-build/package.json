@@ -1,0 +1,31 @@
+{
+  "name": "cyber-defence-dashboard",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "npm run test:capabilities && npm run test:device-status && npm run test:scan-status && npm run test:security-classifier && npm run test:security-headers && npm run test:password-security && npm run test:heartbeat-contract && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test:capabilities": "node scripts/verify-capability-catalog.mjs",
+    "test:device-status": "node scripts/verify-device-status.mjs",
+    "test:scan-status": "node scripts/verify-scan-status.mjs",
+    "test:security-classifier": "node --experimental-strip-types scripts/verify-security-classifier.mjs",
+    "test:security-headers": "node scripts/verify-security-headers.mjs",
+    "test:password-security": "node scripts/verify-password-security.mjs",
+    "prebuild": "npm audit --audit-level=high",
+    "test:heartbeat-contract": "node --experimental-strip-types scripts/verify-heartbeat-contract.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.5"
+  },
+  "engines": {
+    "node": "26.x"
+  }
+}
