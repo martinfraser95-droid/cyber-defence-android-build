@@ -1,0 +1,152 @@
+package gateway
+
+import (
+ "context"
+ "crypto/subtle"
+ "encoding/base64"
+ "encoding/json"
+ "errors"
+ "fmt"
+ "net/netip"
+ "os"
+ "path/filepath"
+ "sort"
+ "strings"
+ "sync"
+)
+
+type Runner interface { Run(context.Context, string, ...string) ([]byte, error) }
+type Config struct {
+ Interface string
+ ClientPrefix netip.Prefix
+ ServerAddress netip.Addr
+ ServerPublicKey string
+ Endpoint string
+ AllowedIPs []string
+ DNSServers []string
+ MTU int
+ StateFile string
+}
+type Peer struct {
+ DeviceID string `json:"device_id"`
+ PublicKey string `json:"public_key"`
+ Address string `json:"address"`
+}
+type Provisioning struct {
+ ServerPublicKey string `json:"server_public_key"`
+ Endpoint string `json:"endpoint"`
+ Addresses []string `json:"addresses"`
+ AllowedIPs []string `json:"allowed_ips"`
+ DNSServers []string `json:"dns_servers"`
+ MTU int `json:"mtu"`
+}
+type Manager struct { cfg Config; runner Runner; mu sync.Mutex; peers map[string]Peer }
+
+func NewManager(cfg Config, runner Runner) (*Manager, error) {
+ if cfg.Interface == "" || strings.ContainsAny(cfg.Interface, " /\t\n") ||
+  !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() > 29 || cfg.ClientPrefix.Bits() < 16 ||
+  !cfg.ServerAddress.Is4() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) ||
+  len(cfg.ServerPublicKey) == 0 || cfg.Endpoint == "" || len(cfg.AllowedIPs) == 0 || len(cfg.DNSServers) == 0 ||
+  cfg.MTU < 1280 || cfg.MTU > 9000 || cfg.StateFile == "" || runner == nil {
+  return nil, errors.New("invalid gateway configuration")
+ }
+ for _, value := range cfg.AllowedIPs { if _, err := netip.ParsePrefix(value); err != nil { return nil, fmt.Errorf("invalid allowed route: %w", err) } }
+ for _, value := range cfg.DNSServers { if _, err := netip.ParseAddr(value); err != nil { return nil, fmt.Errorf("invalid DNS server: %w", err) } }
+ peers, err := loadPeers(cfg.StateFile, cfg.ClientPrefix, cfg.ServerAddress)
+ if err != nil { return nil, err }
+ return &Manager{cfg:cfg, runner:runner, peers:peers}, nil
+}
+
+func (m *Manager) Create(ctx context.Context, deviceID, publicKey string) (Provisioning, error) {
+ if !validDeviceID(deviceID) || !validPublicKey(publicKey) { return Provisioning{}, errors.New("invalid device or WireGuard public key") }
+ m.mu.Lock(); defer m.mu.Unlock()
+ for _, peer := range m.peers {
+  if peer.DeviceID == deviceID {
+   if peer.PublicKey != publicKey { return Provisioning{}, errors.New("device already has a different active VPN key") }
+   return m.provisioning(peer), nil
+  }
+  if peer.PublicKey == publicKey { return Provisioning{}, errors.New("WireGuard public key is already assigned") }
+ }
+ address, err := m.allocateAddress(); if err != nil { return Provisioning{}, err }
+ peer := Peer{DeviceID:deviceID, PublicKey:publicKey, Address:address.String()}
+ if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", publicKey, "allowed-ips", address.String()+"/32", "persistent-keepalive", "25"); err != nil {
+  return Provisioning{}, fmt.Errorf("gateway peer configuration failed: %w", err)
+ }
+ m.peers[deviceID] = peer
+ if err := savePeers(m.cfg.StateFile, m.peers); err != nil {
+  delete(m.peers, deviceID)
+  _, rollbackErr := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", publicKey, "remove")
+  if rollbackErr != nil { return Provisioning{}, fmt.Errorf("peer state save failed and gateway rollback failed: %v; %w", rollbackErr, err) }
+  return Provisioning{}, fmt.Errorf("peer state save failed: %w", err)
+ }
+ return m.provisioning(peer), nil
+}
+
+func (m *Manager) Delete(ctx context.Context, deviceID string) error {
+ if !validDeviceID(deviceID) { return errors.New("invalid device identifier") }
+ m.mu.Lock(); defer m.mu.Unlock()
+ peer, ok := m.peers[deviceID]; if !ok { return errors.New("VPN peer not found") }
+ if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "remove"); err != nil { return fmt.Errorf("gateway peer removal failed: %w", err) }
+ delete(m.peers, deviceID)
+ if err := savePeers(m.cfg.StateFile, m.peers); err != nil {
+  m.peers[deviceID] = peer
+  _, rollbackErr := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "allowed-ips", peer.Address+"/32", "persistent-keepalive", "25")
+  if rollbackErr != nil { return fmt.Errorf("peer state save failed and gateway rollback failed: %v; %w", rollbackErr, err) }
+  return fmt.Errorf("peer state save failed: %w", err)
+ }
+ return nil
+}
+
+func (m *Manager) provisioning(peer Peer) Provisioning {
+ return Provisioning{ServerPublicKey:m.cfg.ServerPublicKey, Endpoint:m.cfg.Endpoint, Addresses:[]string{peer.Address+"/32"}, AllowedIPs:append([]string(nil),m.cfg.AllowedIPs...), DNSServers:append([]string(nil),m.cfg.DNSServers...), MTU:m.cfg.MTU}
+}
+
+func (m *Manager) allocateAddress() (netip.Addr, error) {
+ base := m.cfg.ClientPrefix.Masked().Addr().As4()
+ server := m.cfg.ServerAddress.As4()
+ total := uint32(1) << (32-m.cfg.ClientPrefix.Bits())
+ baseNumber := uint32(base[0])<<24 | uint32(base[1])<<16 | uint32(base[2])<<8 | uint32(base[3])
+ serverNumber := uint32(server[0])<<24 | uint32(server[1])<<16 | uint32(server[2])<<8 | uint32(server[3])
+ used := map[string]bool{}; for _, peer := range m.peers { used[peer.Address] = true }
+ for offset:=uint32(1); offset<total-1; offset++ {
+  candidate:=baseNumber+offset; if candidate==serverNumber { continue }
+  address:=netip.AddrFrom4([4]byte{byte(candidate>>24),byte(candidate>>16),byte(candidate>>8),byte(candidate)})
+  if !used[address.String()] { return address,nil }
+ }
+ return netip.Addr{}, errors.New("VPN address pool is full")
+}
+
+func loadPeers(path string, prefix netip.Prefix, server netip.Addr) (map[string]Peer,error) {
+ peers:=map[string]Peer{}; data,err:=os.ReadFile(path)
+ if errors.Is(err,os.ErrNotExist) { return peers,nil }; if err!=nil { return nil,err }
+ if len(data)>1<<20 { return nil,errors.New("VPN peer state exceeds size limit") }
+ var rows []Peer; if err:=json.Unmarshal(data,&rows); err!=nil { return nil,fmt.Errorf("invalid VPN peer state: %w",err) }
+ keys:=map[string]bool{}; addresses:=map[string]bool{}
+ for _,peer:=range rows {
+  address,parseErr:=netip.ParseAddr(peer.Address)
+  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||address==server||keys[peer.PublicKey]||addresses[peer.Address] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
+  peers[peer.DeviceID]=peer; keys[peer.PublicKey]=true; addresses[peer.Address]=true
+ }
+ return peers,nil
+}
+
+func savePeers(path string, peers map[string]Peer) error {
+ rows:=make([]Peer,0,len(peers)); for _,peer:=range peers { rows=append(rows,peer) }
+ sort.Slice(rows,func(i,j int)bool{return rows[i].DeviceID<rows[j].DeviceID})
+ data,err:=json.Marshal(rows); if err!=nil{return err}
+ if err:=os.MkdirAll(filepath.Dir(path),0700);err!=nil{return err}
+ file,err:=os.CreateTemp(filepath.Dir(path),".vpn-peers-*");if err!=nil{return err}
+ temp:=file.Name();defer os.Remove(temp)
+ if err:=file.Chmod(0600);err!=nil{file.Close();return err}
+ if _,err:=file.Write(data);err!=nil{file.Close();return err}
+ if err:=file.Sync();err!=nil{file.Close();return err}
+ if err:=file.Close();err!=nil{return err}
+ return os.Rename(temp,path)
+}
+func validPublicKey(value string) bool { decoded,err:=base64.StdEncoding.DecodeString(value);return err==nil&&len(decoded)==32&&base64.StdEncoding.EncodeToString(decoded)==value }
+func validDeviceID(value string) bool {
+ if len(value)!=36{return false}
+ for i,char:=range value { if i==8||i==13||i==18||i==23 { if char!='-' {return false} } else if !((char>='0'&&char<='9')||(char>='a'&&char<='f')) {return false} }
+ return true
+}
+func ConstantTimeTokenEqual(expected,supplied string) bool { if len(expected)!=len(supplied)||len(expected)==0{return false};return subtle.ConstantTimeCompare([]byte(expected),[]byte(supplied))==1 }
