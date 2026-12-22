@@ -43,7 +43,8 @@ struct KeychainWireGuardKeyStoreTests {
         #expect(try store.load() == nil)
 
         try store.save(pair)
-        let loaded = try #require(store.load())
+        let loadedValue = try store.load()
+        let loaded = try #require(loadedValue)
         #expect(loaded == pair)
         #expect(loaded.publicKeyBase64 == pair.publicKeyBase64)
 
