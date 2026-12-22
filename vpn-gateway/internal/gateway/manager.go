@@ -44,7 +44,7 @@ type Manager struct { cfg Config; runner Runner; mu sync.Mutex; peers map[string
 
 func NewManager(cfg Config, runner Runner) (*Manager, error) {
  if cfg.Interface == "" || strings.ContainsAny(cfg.Interface, " /\t\n") ||
-  !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() > 29 || cfg.ClientPrefix.Bits() < 16 ||
+  !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() > 29 || cfg.ClientPrefix.Bits() > 30 ||
   !cfg.ServerAddress.Is4() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) || !usableHost(cfg.ClientPrefix, cfg.ServerAddress) ||
   !validPublicKey(cfg.ServerPublicKey) || cfg.Endpoint == "" || len(cfg.AllowedIPs) == 0 || len(cfg.DNSServers) == 0 ||
   cfg.MTU < 1280 || cfg.MTU > 9000 || cfg.StateFile == "" || runner == nil {
