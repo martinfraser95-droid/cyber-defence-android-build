@@ -45,7 +45,7 @@ jobs:
 
       - name: Verify Android preview version metadata
         run: |
-          grep -Fq "versionCode 19" app/build.gradle
+          grep -Fq "versionCode 20" app/build.gradle
           grep -Fq "versionName '0.4.3-preview'" app/build.gradle
 
       - name: Set up Java 17
