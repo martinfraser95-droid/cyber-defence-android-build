@@ -36,13 +36,14 @@ The macOS 26 cloud workflow run [51040984289](https://github.com/martinfraser95-
 
 ## WireGuard packet tunnel integration status
 
-The iOS project now contains a dedicated Network Extension target (`CyberDefencePacketTunnel`) and a provider implementation that calls the pinned upstream WireGuardKit adapter. The provider accepts a narrowly defined configuration dictionary (client private key, assigned tunnel addresses, server public key, endpoint, allowed routes and DNS servers), validates the fields, and starts/stops the WireGuard adapter inside the packet-tunnel process.
+The iOS project now contains a dedicated Network Extension target (`CyberDefencePacketTunnel`) and a provider implementation that calls the pinned upstream WireGuardKit adapter. The provider accepts a narrowly defined configuration dictionary containing only the server public key, endpoint, assigned tunnel addresses, allowed routes, DNS servers, MTU and keepalive settings. It reads the client private key from the shared device-only Keychain group, validates the tunnel configuration, and starts/stops the WireGuard adapter inside the packet-tunnel process. The app profile sets `includeAllNetworks = true` so iOS routes most network traffic through the tunnel and drops traffic when the tunnel transitions away from connected; some system and local-network traffic remains excluded by iOS.
 
 The cloud iOS workflow prepares the upstream WireGuardKit Swift/C sources and builds its Go backend for iPhone arm64 and Apple Silicon simulator arm64 before generating the Xcode project. This is being validated in CI; do not treat the iOS VPN as available until that build and subsequent device/gateway traffic tests pass.
 
 Still required before a production VPN can be enabled:
-- Cloud-compile and simulator-test the new one-tap VPN UI, `VPNConnectionController`, and `VPNPeerProvisioningClient`. The app now requests a server-issued dual-stack peer using only its public key, then installs the iOS profile and observes system status. The matching Supabase provisioning/revocation functions are committed but not deployed, and no gateway endpoint/secrets are configured yet.
-- Secure provisioning of tunnel configuration from a deployed gateway, including shared Keychain/access-group handling for private key material.
+- Complete cloud compilation and Simulator testing of the one-tap VPN UI, `VPNConnectionController`, and `VPNPeerProvisioningClient`. The source now requests a server-issued dual-stack peer using only its public key, installs the iOS profile, observes system status, and displays the configured full-tunnel protection state. The latest full app/extension build is still pending validation.
+- Deploy the matching Supabase provisioning/revocation functions and configure the gateway endpoint/control secret. The functions are committed but not deployed, and no live gateway endpoint/secrets are configured yet.
+- Verify shared Keychain/access-group handling in signed builds; the app and extension source now declare the same access group, and the provider reads the private key from that group.
 - A real WireGuard gateway with per-device peer registration, routing, DNS and egress.
 - Signed builds with Apple Network Extension entitlement approval and provisioning profiles.
 - Real iPhone tests covering connect, disconnect, reconnect, DNS, IPv4/IPv6 leak protection, route coverage, and failure/kill-switch behaviour.
