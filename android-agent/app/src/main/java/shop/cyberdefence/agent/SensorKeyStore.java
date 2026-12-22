@@ -32,8 +32,9 @@ final class SensorKeyStore {
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
         byte[] encrypted = cipher.doFinal(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        prefs.edit().putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
-                .putString("ciphertext", Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply();
+        boolean saved = prefs.edit().putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
+                .putString("ciphertext", Base64.encodeToString(encrypted, Base64.NO_WRAP)).commit();
+        if (!saved) throw new java.io.IOException("Could not securely save the device credential.");
     }
 
     static String load(Context context) throws Exception {
