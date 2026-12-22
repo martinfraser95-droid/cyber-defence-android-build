@@ -115,21 +115,39 @@ func (m *Manager) ExpirePeers(ctx context.Context) error {
 }
 
 func (m *Manager) expirePeersLocked(ctx context.Context, now time.Time) error {
- removed := make(map[string]Peer)
+ type expiredPeer struct {
+  deviceID string
+  peer Peer
+ }
+ expired := make([]expiredPeer, 0)
  for deviceID, peer := range m.peers {
   if peer.ExpiresAt.After(now) { continue }
   if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "remove"); err != nil {
+   for i := len(expired)-1; i >= 0; i-- {
+    previous := expired[i].peer
+    _, rollbackErr := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", previous.PublicKey, "allowed-ips", peerAllowedIPs(previous), "persistent-keepalive", "25")
+    if rollbackErr != nil { return fmt.Errorf("expired peer cleanup failed and rollback failed: %v; %w", rollbackErr, err) }
+   }
    return fmt.Errorf("could not remove expired VPN peer: %w", err)
   }
-  delete(m.peers, deviceID)
-  removed[deviceID] = peer
+  expired = append(expired, expiredPeer{deviceID: deviceID, peer: peer})
  }
- if len(removed) > 0 {
-  if err := savePeers(m.cfg.StateFile, m.peers); err != nil {
-   for deviceID, peer := range removed { m.peers[deviceID] = peer }
-   return fmt.Errorf("could not persist expired VPN peer cleanup: %w", err)
+ if len(expired) == 0 { return nil }
+
+ next := make(map[string]Peer, len(m.peers)-len(expired))
+ for deviceID, peer := range m.peers {
+  next[deviceID] = peer
+ }
+ for _, item := range expired { delete(next, item.deviceID) }
+ if err := savePeers(m.cfg.StateFile, next); err != nil {
+  for i := len(expired)-1; i >= 0; i-- {
+   previous := expired[i].peer
+   _, rollbackErr := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", previous.PublicKey, "allowed-ips", peerAllowedIPs(previous), "persistent-keepalive", "25")
+   if rollbackErr != nil { return fmt.Errorf("expired peer state save failed and gateway rollback failed: %v; %w", rollbackErr, err) }
   }
+  return fmt.Errorf("could not persist expired VPN peer cleanup: %w", err)
  }
+ m.peers = next
  return nil
 }
 
