@@ -36,8 +36,6 @@ jobs:
       - name: Run static analysis
         working-directory: vpn-gateway
         run: go vet ./...
-      - name: Validate systemd service unit
-        run: systemd-analyze verify vpn-gateway/deploy/systemd/cyberdefence-vpn-gateway.service
       - name: Validate Nginx reverse-proxy configuration
         run: |
           set -euo pipefail
@@ -52,6 +50,12 @@ jobs:
         run: |
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /tmp/cyberdefence-vpn-gateway ./cmd/gateway
           sha256sum /tmp/cyberdefence-vpn-gateway > /tmp/cyberdefence-vpn-gateway.sha256
+      - name: Validate systemd service unit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wireguard-tools
+          sudo install -m 0755 /tmp/cyberdefence-vpn-gateway /usr/local/bin/cyberdefence-vpn-gateway
+          systemd-analyze verify vpn-gateway/deploy/systemd/cyberdefence-vpn-gateway.service
       - name: Upload Linux gateway binary and checksum
         uses: actions/upload-artifact@v7
         with:
