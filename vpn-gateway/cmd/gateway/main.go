@@ -50,7 +50,7 @@ func run()error{
  if len(privateKey)==0{return errors.New("WireGuard server private key file is empty")}
  ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel()
  cmd:=exec.CommandContext(ctx,"wg","pubkey");cmd.Stdin=bytes.NewReader(privateKey)
- pub,err=cmd.Output();if err!=nil{return fmt.Errorf("could not derive WireGuard server public key: %w",err)}
+ pub,err:=cmd.Output();if err!=nil{return fmt.Errorf("could not derive WireGuard server public key: %w",err)}
  cfg:=gateway.Config{
   Interface:iface,ClientPrefix:prefix,ServerAddress:serverAddress,
   ServerPublicKey:strings.TrimSpace(string(pub)),Endpoint:endpoint,
