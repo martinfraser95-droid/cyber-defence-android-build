@@ -79,7 +79,8 @@ final class SecurityWorker {
             if (e.statusCode == 401) {
                 lastCredentialRejected = true;
                 ctx.getSharedPreferences("agent_event_state", Context.MODE_PRIVATE).edit()
-                        .putBoolean("credential_revoked", true).commit();
+                        .putBoolean("credential_revoked", true)
+                        .putBoolean("vpn_peer_removal_pending", true).commit();
                 // A revoked credential must not leave a stale local VPN tunnel running.
                 try { VPNController.disconnect(ctx); } catch (Exception ignored) { }
                 try {
@@ -93,6 +94,9 @@ final class SecurityWorker {
                     boolean stateSaved = ctx.getSharedPreferences("vpn_secure_config", Context.MODE_PRIVATE)
                             .edit().putBoolean("peer_registered", false).commit();
                     if (!stateSaved) throw new java.io.IOException("Could not save VPN cleanup status.");
+                    boolean cleanupSaved = ctx.getSharedPreferences("agent_event_state", Context.MODE_PRIVATE).edit()
+                            .putBoolean("vpn_peer_removal_pending", false).commit();
+                    if (!cleanupSaved) throw new java.io.IOException("Could not save VPN cleanup status.");
                 } catch (Exception cleanupError) {
                     lastVpnPeerRemovalPending = true;
                 }
