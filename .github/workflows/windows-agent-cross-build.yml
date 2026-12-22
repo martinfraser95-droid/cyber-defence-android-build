@@ -32,16 +32,11 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Decode and extract Windows source
+      - name: Prepare canonical Windows source
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path windows, artifacts | Out-Null
-          $encoded = (Get-Content "windows-agent-source/windows-source.tar.gz.base64" -Raw).Trim()
-          [System.IO.File]::WriteAllBytes("windows-source.tar.gz", [Convert]::FromBase64String($encoded))
-          tar -xzf windows-source.tar.gz -C windows
-          if (!(Test-Path "windows/CyberDefence.WindowsAgent.csproj")) { throw "Windows agent project missing from source archive." }
-          Copy-Item "windows-agent-source/AgentConfiguration.cs", "windows-agent-source/WindowsPairing.cs", "windows-agent-source/Program.cs", "windows-agent-source/AgentWorker.cs", "windows-agent-source/ScanTaskClient.cs", "windows-agent-source/WindowsDefenderStatus.cs", "windows-agent-source/Install-Agent.ps1", "windows-agent-source/Pair-Agent.ps1", "windows-agent-source/Uninstall-Agent.ps1", "windows-agent-source/README.md" -Destination "windows/"
-          Copy-Item "windows-agent-source/CyberDefence.WindowsAgent.csproj" -Destination "windows/CyberDefence.WindowsAgent.csproj" -Force
+          Copy-Item "windows-agent-source/AgentConfiguration.cs", "windows-agent-source/WindowsPairing.cs", "windows-agent-source/Program.cs", "windows-agent-source/AgentWorker.cs", "windows-agent-source/ScanTaskClient.cs", "windows-agent-source/WindowsDefenderStatus.cs", "windows-agent-source/Install-Agent.ps1", "windows-agent-source/Pair-Agent.ps1", "windows-agent-source/Uninstall-Agent.ps1", "windows-agent-source/CyberDefence.WindowsAgent.csproj", "windows-agent-source/README.md" -Destination "windows/" -Force
 
       - name: Validate PowerShell installer syntax
         shell: pwsh
@@ -157,18 +152,17 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Decode and inspect Windows source archive
+      - name: Prepare canonical Windows source
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p windows artifacts
-          base64 --decode windows-agent-source/windows-source.tar.gz.base64 > windows-source.tar.gz
-          gzip -t windows-source.tar.gz
-          tar -tzf windows-source.tar.gz | tee artifacts/windows-source-files.txt
-          tar -xzf windows-source.tar.gz -C windows
+          cp windows-agent-source/*.cs windows/
+          cp windows-agent-source/*.ps1 windows/
+          cp windows-agent-source/CyberDefence.WindowsAgent.csproj windows/
+          cp windows-agent-source/README.md windows/
+          find windows -maxdepth 1 -type f -printf '%f\\n' | sort | tee artifacts/windows-source-files.txt
           test -s windows/CyberDefence.WindowsAgent.csproj
-          cp windows-agent-source/AgentConfiguration.cs windows-agent-source/WindowsPairing.cs windows-agent-source/Program.cs windows-agent-source/AgentWorker.cs windows-agent-source/ScanTaskClient.cs windows-agent-source/WindowsDefenderStatus.cs windows-agent-source/Install-Agent.ps1 windows-agent-source/Pair-Agent.ps1 windows-agent-source/Uninstall-Agent.ps1 windows-agent-source/README.md windows/
-          cp windows-agent-source/CyberDefence.WindowsAgent.csproj windows/CyberDefence.WindowsAgent.csproj
 
       - name: Verify one-use Windows pairing contract
         shell: bash
