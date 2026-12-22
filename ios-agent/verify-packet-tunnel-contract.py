@@ -28,7 +28,7 @@ checks = {
     "Xcode project declares a Packet Tunnel app extension": "CyberDefencePacketTunnel:" in PROJECT and "type: app-extension" in PROJECT,
     "extension links the upstream WireGuardKit product": "product: WireGuardKit" in PROJECT,
     "extension uses Apple's packet-tunnel entitlement": "packet-tunnel-provider" in TUNNEL_ENTITLEMENTS,
-    "Packet Tunnel Info.plist declares the Keychain group exactly once": PACKET_INFO.count("CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP") == 1,
+    "Packet Tunnel Info.plist declares the Keychain group exactly once": TUNNEL_INFO.count("CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP") == 1,
     "app and extension share the same Keychain access group": "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in APP_ENTITLEMENTS and "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in TUNNEL_ENTITLEMENTS,
     "provider loads private key from Keychain": "SecItemCopyMatching" in PROVIDER and "shop.cyberdefenceai.ios.wireguard" in PROVIDER,
     "private key is not accepted from provider configuration": 'values["privateKey"]' not in PROVIDER,
