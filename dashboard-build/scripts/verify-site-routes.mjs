@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
@@ -58,6 +59,39 @@ test("magic-link redirects preserve hash tokens and PKCE query codes", async () 
     "https://cyberdefenceai.shop/dashboard/?token_hash=one-time&type=magiclink"
   );
   assert.equal(runRedirect("", ""), undefined);
+});
+
+test("magic-link callback redirect preserves PKCE query and token hash at runtime", async () => {
+  const script = await read("../public/redirect-auth.js");
+  let navigated = "";
+  const window = {
+    location: {
+      origin: "https://cyberdefenceai.shop",
+      search: "?code=pkce-code",
+      hash: "#access_token=access&refresh_token=refresh",
+      replace(url) { navigated = url; }
+    }
+  };
+  runInNewContext(script, { window, URL, URLSearchParams });
+  const destination = new URL(navigated);
+  assert.equal(destination.pathname, "/dashboard/");
+  assert.equal(destination.search, "?code=pkce-code");
+  assert.equal(destination.hash, "#access_token=access&refresh_token=refresh");
+});
+
+test("ordinary homepage visits are not redirected", async () => {
+  const script = await read("../public/redirect-auth.js");
+  let navigated = false;
+  const window = {
+    location: {
+      origin: "https://cyberdefenceai.shop",
+      search: "",
+      hash: "",
+      replace() { navigated = true; }
+    }
+  };
+  runInNewContext(script, { window, URL, URLSearchParams });
+  assert.equal(navigated, false);
 });
 
 test("dashboard sign-in accepts both slash and no-slash routes", async () => {
