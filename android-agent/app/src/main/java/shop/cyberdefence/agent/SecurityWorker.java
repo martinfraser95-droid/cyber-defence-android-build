@@ -225,6 +225,8 @@ final class SecurityWorker {
                         .put("signer_sha256", signingCertificateSha256(pi))
                         .put("installer_package", installerPackage(pm, packageName))
                         .put("system_app", (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0)
+                        // A debuggable build is a review signal, not proof of compromise.
+                        .put("debuggable", (ai.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0)
                         // Permission transparency only: a requested permission is not proof
                         // that the app is malicious or that the permission is currently granted.
                         .put("sensitive_permissions", collectSensitivePermissions(pi));
