@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - 'ios-agent/**'
+      - '.github/workflows/ios-core-tests.yml'
   push:
     branches: [main]
     paths:
