@@ -4,6 +4,8 @@ This package is the shared, platform-neutral foundation for the future CyberDefe
 
 Current scope:
 - Strictly validate the one-use `cyberdefenceai://pair?code=...` deep link format used by the Android agent and backend.
+- Redeem one-use pairing codes through the existing Supabase pairing function, validate the returned sensor-key format and hide transport details from customer-facing errors.
+- Store the sensor credential in Apple Keychain; on iOS the item is device-only and available after the first unlock for background work.
 - Reject wrong schemes/hosts, duplicate parameters, unexpected query parameters, malformed credentials and URL fragments.
 - No secret or pairing credential logging.
 
