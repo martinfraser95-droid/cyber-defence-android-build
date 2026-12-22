@@ -23,6 +23,17 @@ final class AppModel: ObservableObject {
     init() {
         credentialStore = try? KeychainSensorCredentialStore()
         configuration = SupabaseConfiguration.fromBundle()
+        vpnController = try? VPNConnectionController()
+        vpnController?.$isConnected.sink { [weak self] connected in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isVPNConnected = connected
+                self.vpnStatusTitle = connected ? "VPN connected" : "VPN disconnected"
+                self.vpnStatusMessage = connected
+                    ? "iOS confirms the WireGuard tunnel is connected."
+                    : "The iOS VPN tunnel is not currently connected."
+            }
+        }.store(in: &cancellables)
         statusMessage = "Open the one-time setup link from your dashboard on this \(deviceLabel)."
     }
 
