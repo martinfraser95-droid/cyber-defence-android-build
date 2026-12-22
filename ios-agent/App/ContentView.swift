@@ -1,0 +1,127 @@
+import SwiftUI
+
+struct ContentView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.025, green: 0.055, blue: 0.095).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    HStack(spacing: 12) {
+                        Text("CD")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundStyle(Color(red: 0.48, green: 0.92, blue: 0.87))
+                            .frame(width: 48, height: 48)
+                            .background(Color(red: 0.07, green: 0.22, blue: 0.30))
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("CYBERDEFENCE AI")
+                                .font(.caption.weight(.bold))
+                                .tracking(1.6)
+                                .foregroundStyle(.white.opacity(0.65))
+                            Text("Device security")
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(.white)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("DEVICE CONNECTION")
+                                .font(.caption.weight(.bold))
+                                .tracking(1.3)
+                                .foregroundStyle(.white.opacity(0.62))
+                            Spacer()
+                            Circle()
+                                .fill(model.isConnected ? Color.green : Color.orange)
+                                .frame(width: 9, height: 9)
+                            Text(model.isConnected ? "Connected" : "Not connected")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
+                        Text(model.statusTitle)
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(.white)
+                        Text(model.statusMessage)
+                            .font(.body)
+                            .foregroundStyle(.white.opacity(0.72))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            Task { await model.refreshConnection() }
+                        } label: {
+                            HStack {
+                                if model.isBusy { ProgressView().tint(Color.black) }
+                                Text(model.isBusy ? "Checking…" : "Check connection")
+                                    .fontWeight(.bold)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Color(red: 0.48, green: 0.92, blue: 0.87))
+                            .foregroundStyle(Color(red: 0.02, green: 0.08, blue: 0.11))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        .disabled(model.isBusy)
+                    }
+                    .padding(20)
+                    .background(Color(red: 0.06, green: 0.12, blue: 0.19))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.10)))
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("CONNECT THIS IPHONE")
+                            .font(.caption.weight(.bold))
+                            .tracking(1.3)
+                            .foregroundStyle(.white.opacity(0.62))
+                        Text("Open the one-time connection link from your CyberDefence AI dashboard on this iPhone. The app will verify it and securely save the device credential.")
+                            .font(.body)
+                            .foregroundStyle(.white.opacity(0.72))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(20)
+                    .background(Color(red: 0.06, green: 0.12, blue: 0.19))
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("PROTECTION AVAILABILITY")
+                            .font(.caption.weight(.bold))
+                            .tracking(1.3)
+                            .foregroundStyle(.white.opacity(0.62))
+                        protectionRow("Device check-in", status: "Basic", detail: "Reports iOS version and device model after a verified check-in.")
+                        Divider().overlay(.white.opacity(0.12))
+                        protectionRow("VPN protection", status: "Not active", detail: "The iOS VPN tunnel and production gateways are not deployed.")
+                        Divider().overlay(.white.opacity(0.12))
+                        protectionRow("Antivirus and malware removal", status: "Not active", detail: "This iOS preview does not scan apps or remove malware.")
+                    }
+                    .padding(20)
+                    .background(Color(red: 0.06, green: 0.12, blue: 0.19))
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    Text("Connection status is confirmed by the CyberDefence AI server. A successful check-in does not mean the device has full antivirus or VPN protection.")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.48))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(20)
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func protectionRow(_ title: String, status: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(title).font(.headline).foregroundStyle(.white)
+                Spacer()
+                Text(status)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+            Text(detail)
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.62))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 4)
+    }
+}
