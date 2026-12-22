@@ -102,11 +102,11 @@ jobs:
           import re
           p = Path("ios-agent/Vendor/WireGuardKit/Sources/WireGuardKit/Array+ConcurrentMap.swift")
           s = p.read_text()
-          pattern = r"        let execute = queue\\?\\.sync \\?\\? \\{ \\$0\\(\\) \\}\\n\\n        execute \\{\\n(.*?)\\n        \\}"
+          pattern = r"        let execute = queue\?\.sync \?\? \{ \$0\(\) \}\n\n        execute \{\n(.*?)\n        \}"
           match = re.search(pattern, s, re.S)
           if not match:
               raise SystemExit("Expected upstream concurrentMap implementation was not found")
-          replacement = "        let work = {\\n" + match.group(1) + "\\n        }\\n        if let queue {\\n            queue.sync(execute: work)\\n        } else {\\n            work()\\n        }"
+          replacement = "        let work = {\n" + match.group(1) + "\n        }\n        if let queue {\n            queue.sync(execute: work)\n        } else {\n            work()\n        }"
           p.write_text(s[:match.start()] + replacement + s[match.end():])
           PY
           mkdir -p ios-agent/Vendor/WireGuardKit/lib/iphoneos ios-agent/Vendor/WireGuardKit/lib/iphonesimulator
