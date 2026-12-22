@@ -73,7 +73,7 @@ final class AppModel: ObservableObject {
             try? await vpnController?.refreshStatus()
             isConnected = true
             statusTitle = "Connected"
-            statusMessage = "This \(deviceLabel) has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
+            statusMessage = "This \(deviceLabel) has checked in. Basic device check-in is active. VPN and antivirus protection have separate status controls below."
         } catch {
             isConnected = false
             statusTitle = "Device linked; check-in pending"
@@ -108,7 +108,7 @@ final class AppModel: ObservableObject {
             try? await vpnController?.refreshStatus()
             isConnected = true
             statusTitle = "Connected"
-            statusMessage = "This \(deviceLabel) has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
+            statusMessage = "This \(deviceLabel) has checked in. Basic device check-in is active. VPN and antivirus protection have separate status controls below."
         } catch {
             isConnected = false
             statusTitle = "Connection needs attention"
