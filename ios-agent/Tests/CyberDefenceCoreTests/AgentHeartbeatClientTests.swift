@@ -79,7 +79,8 @@ struct AgentHeartbeatClientTests {
             posture: posture
         )
 
-        let captured = try #require(await recorder.value())
+        let capturedValue = await recorder.value()
+        let captured = try #require(capturedValue)
         #expect(captured.url.absoluteString == "https://example.supabase.co/functions/v1/agent-heartbeat")
         #expect(captured.method == "POST")
         #expect(captured.apiKey == "public-test-key")
