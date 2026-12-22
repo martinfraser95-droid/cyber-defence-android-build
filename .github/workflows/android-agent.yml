@@ -90,11 +90,13 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            timeout 60s adb install app/build/outputs/apk/debug/app-debug.apk || { adb logcat -d -t 300 | tail -n 200; exit 1; }
-            timeout 60s adb shell am start -n shop.cyberdefence.agent/.MainActivity || { adb logcat -d -t 300 | tail -n 200; exit 1; }
-            timeout 30s adb shell pidof shop.cyberdefence.agent >/dev/null || { echo "Main activity process did not remain running."; adb logcat -d -t 300 | tail -n 200; exit 1; }
-            timeout 60s adb shell am start -a android.intent.action.VIEW -d "cyberdefenceai://pair?code=00000000-0000-4000-8000-000000000000" shop.cyberdefence.agent || { adb logcat -d -t 300 | tail -n 200; exit 1; }
-            timeout 30s adb shell pidof shop.cyberdefence.agent >/dev/null || { echo "App process did not remain running after the pairing deep link."; adb logcat -d -t 300 | tail -n 200; exit 1; }
+            timeout 60s adb install app/build/outputs/apk/debug/app-debug.apk
+            timeout 30s adb shell am start -n shop.cyberdefence.agent/.MainActivity
+            sleep 3
+            timeout 30s adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'shop.cyberdefence.agent'
+            timeout 30s adb shell am start -a android.intent.action.VIEW -d "cyberdefenceai://pair?code=pair_0000000000000000000000000000000000000000000000000000000000000000" shop.cyberdefence.agent
+            sleep 3
+            timeout 30s adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'shop.cyberdefence.agent'
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v7
