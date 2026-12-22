@@ -49,7 +49,7 @@ func TestCreateIsIdempotentAndPersistsPeer(t *testing.T){
 func TestCreateRejectsKeyConflictForSameDevice(t *testing.T){
  manager,err:=NewManager(testConfig(filepath.Join(t.TempDir(),"peers.json")),&fakeRunner{});if err!=nil{t.Fatal(err)}
  if _,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));err!=nil{t.Fatal(err)}
- if _,err:=manager.Create(context.Background(),deviceA,key(2),time.Now().Add(24*time.Hour));err==nil{t.Fatal("expected key conflict")}
+ if _,err:=manager.Create(context.Background(),deviceA,key(2),time.Now().Add(24*time.Hour));!errors.Is(err,ErrPeerConflict){t.Fatalf("expected typed key conflict, got %v",err)}
 }
 
 func TestDeleteRemovesPeerAndFreesAddress(t *testing.T){
@@ -101,8 +101,8 @@ func TestRejectsInvalidConfigurationAndKeys(t *testing.T){
  cfg:=testConfig(filepath.Join(t.TempDir(),"peers.json"));cfg.ServerPublicKey="not-a-key"
  if _,err:=NewManager(cfg,&fakeRunner{});err==nil{t.Fatal("expected invalid server public key rejection")}
  cfg=testConfig(filepath.Join(t.TempDir(),"peers.json"));manager,err:=NewManager(cfg,&fakeRunner{});if err!=nil{t.Fatal(err)}
- if _,err:=manager.Create(context.Background(),"bad-device-id",key(1),time.Now().Add(24*time.Hour));err==nil{t.Fatal("expected invalid device id rejection")}
- if _,err:=manager.Create(context.Background(),deviceA,"bad-key",time.Now().Add(24*time.Hour));err==nil{t.Fatal("expected invalid public key rejection")}
+ if _,err:=manager.Create(context.Background(),"bad-device-id",key(1),time.Now().Add(24*time.Hour));!errors.Is(err,ErrInvalidPeerRequest){t.Fatalf("expected typed invalid device id rejection, got %v",err)}
+ if _,err:=manager.Create(context.Background(),deviceA,"bad-key",time.Now().Add(24*time.Hour));!errors.Is(err,ErrInvalidPeerRequest){t.Fatalf("expected typed invalid public key rejection, got %v",err)}
 }
 
 func TestExpiredPeersAreRemovedAndAddressesReused(t *testing.T) {
