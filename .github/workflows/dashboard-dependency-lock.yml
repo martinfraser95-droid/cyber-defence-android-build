@@ -1,0 +1,41 @@
+name: Dashboard dependency lock and audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard-ci/package.json'
+      - '.github/workflows/dashboard-dependency-lock.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lock-and-audit:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: dashboard-ci
+    steps:
+      - name: Check out dependency manifest
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
+      - name: Generate reproducible npm lockfile
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Audit all production and development dependencies
+        run: npm audit --audit-level=high
+
+      - name: Upload audited package lock
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-package-lock
+          path: dashboard-ci/package-lock.json
+          if-no-files-found: error
+          retention-days: 90
