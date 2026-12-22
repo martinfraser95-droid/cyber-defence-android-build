@@ -33,3 +33,35 @@ jobs:
 
       - name: Compile shared core for iPhone device architecture
         run: swift build --package-path ios-agent --triple arm64-apple-ios17.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the iOS application project
+        working-directory: ios-agent
+        run: xcodegen generate --spec project.yml
+
+      - name: Build iOS app for Simulator
+        working-directory: ios-agent
+        run: |
+          xcodebuild -project CyberDefenceAI.xcodeproj \
+            -scheme CyberDefenceAI \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath /tmp/cyberdefence-ios-derived \
+            CODE_SIGNING_ALLOWED=NO \
+            SUPABASE_URL=https://example.supabase.co \
+            SUPABASE_PUBLISHABLE_KEY=public-test-key \
+            build
+
+      - name: Install, launch and open a pairing link in cloud iPhone Simulator
+        working-directory: ios-agent
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F'[()]' '/iPhone/ { print $2; exit }')"
+          test -n "$DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          APP_PATH="/tmp/cyberdefence-ios-derived/Build/Products/Debug-iphonesimulator/CyberDefenceAI.app"
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+          xcrun simctl launch "$DEVICE_ID" shop.cyberdefenceai.ios
+          xcrun simctl openurl "$DEVICE_ID" "cyberdefenceai://pair?code=malformed"
+          xcrun simctl launch "$DEVICE_ID" shop.cyberdefenceai.ios
