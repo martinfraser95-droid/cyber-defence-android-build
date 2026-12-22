@@ -56,6 +56,16 @@ jobs:
         shell: pwsh
         run: dotnet restore windows/CyberDefence.WindowsAgent.csproj --runtime win-x64
 
+      - name: Audit Windows dependencies for known vulnerabilities
+        shell: pwsh
+        run: |
+          $report = dotnet list windows/CyberDefence.WindowsAgent.csproj package --vulnerable --include-transitive 2>&1
+          $report | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "NuGet vulnerability audit could not complete." }
+          if (($report -join "`n") -match "has the following vulnerable packages") {
+            throw "Known vulnerable NuGet packages were found. Review the audit output before release."
+          }
+
       - name: Publish Windows x64 executable
         shell: pwsh
         run: |
@@ -186,6 +196,17 @@ jobs:
       - name: Restore Windows x64 dependencies
         shell: bash
         run: dotnet restore windows/CyberDefence.WindowsAgent.csproj --runtime win-x64
+
+      - name: Audit Windows dependencies for known vulnerabilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$(dotnet list windows/CyberDefence.WindowsAgent.csproj package --vulnerable --include-transitive 2>&1)"
+          printf '%s\n' "$report"
+          if printf '%s\n' "$report" | grep -q "has the following vulnerable packages"; then
+            echo "Known vulnerable NuGet packages were found. Review the audit output before release."
+            exit 1
+          fi
 
       - name: Publish Windows x64 executable
         shell: bash
