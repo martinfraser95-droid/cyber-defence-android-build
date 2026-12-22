@@ -83,6 +83,8 @@ final class AppModel: ObservableObject {
             isConnected = true
             statusTitle = "Connected"
             statusMessage = "This \(deviceLabel) has checked in. Basic device check-in is active. VPN and antivirus protection have separate status controls below."
+        } catch AgentHeartbeatError.unauthorized {
+            showRevokedDeviceCredential()
         } catch {
             isConnected = false
             statusTitle = "Device linked; check-in pending"
@@ -120,6 +122,8 @@ final class AppModel: ObservableObject {
             isConnected = true
             statusTitle = "Connected"
             statusMessage = "This \(deviceLabel) has checked in. Basic device check-in is active. VPN and antivirus protection have separate status controls below."
+        } catch AgentHeartbeatError.unauthorized {
+            showRevokedDeviceCredential()
         } catch {
             isConnected = false
             statusTitle = "Connection needs attention"
@@ -127,6 +131,13 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private func showRevokedDeviceCredential() {
+        isConnected = false
+        statusTitle = "Device access revoked"
+        statusMessage = "The server no longer accepts this device credential. Remove the VPN profile to revoke any remaining gateway peer and clear the local VPN configuration."
+        vpnStatusTitle = "VPN cleanup needed"
+        vpnStatusMessage = "The local tunnel may still appear connected until you remove the VPN profile."
+    }
 
     func connectVPN() async {
         guard !isVPNBusy else { return }
