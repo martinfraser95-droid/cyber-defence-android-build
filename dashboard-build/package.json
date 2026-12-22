@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "npm run test:capabilities && npm run test:device-status && npm run test:scan-status && npm run test:security-classifier && npm run test:security-headers && npm run test:password-security && npm run test:heartbeat-contract && vite build",
+    "build": "npm run test:capabilities && npm run test:device-status && npm run test:scan-status && npm run test:security-classifier && npm run test:security-headers && npm run test:password-security && npm run test:heartbeat-contract && npm run test:site-routes && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test:capabilities": "node scripts/verify-capability-catalog.mjs",
     "test:device-status": "node scripts/verify-device-status.mjs",
@@ -14,7 +14,8 @@
     "test:security-headers": "node scripts/verify-security-headers.mjs",
     "test:password-security": "node scripts/verify-password-security.mjs",
     "prebuild": "npm audit --audit-level=high",
-    "test:heartbeat-contract": "node --experimental-strip-types scripts/verify-heartbeat-contract.mjs"
+    "test:heartbeat-contract": "node --experimental-strip-types scripts/verify-heartbeat-contract.mjs",
+    "test:site-routes": "node scripts/verify-site-routes.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
