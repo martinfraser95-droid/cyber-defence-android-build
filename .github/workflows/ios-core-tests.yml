@@ -66,7 +66,19 @@ jobs:
           cp -R /tmp/wireguard-apple/Sources/WireGuardKitGo ios-agent/Vendor/WireGuardKit/Sources/
           python3 -c 'from pathlib import Path; p=Path("ios-agent/Vendor/WireGuardKit/Sources/WireGuardKitC/WireGuardKitC.h"); s=p.read_text(); needle="#include " + chr(34) + "key.h" + chr(34); assert needle in s; p.write_text(s.replace(needle, "#include <sys/types.h>\n" + needle, 1))'
           cp /tmp/wireguard-apple/Package.swift ios-agent/Vendor/WireGuardKit/Package.swift
-          python3 -c 'from pathlib import Path; p=Path("ios-agent/Vendor/WireGuardKit/Package.swift"); s=p.read_text(); assert s.startswith("// swift-tools-version:5.3"); p.write_text(s.replace("// swift-tools-version:5.3", "// swift-tools-version:5.5", 1))'
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("ios-agent/Vendor/WireGuardKit/Package.swift")
+          s = p.read_text()
+          assert s.startswith("// swift-tools-version:5.3"), repr(s.splitlines()[0])
+          s = s.replace("// swift-tools-version:5.3", "// swift-tools-version:5.5", 1)
+          s = s.replace(".macOS(.v12)", '.macOS("12.0")')
+          s = s.replace(".iOS(.v15)", '.iOS("15.0")')
+          p.write_text(s)
+          assert p.read_text().startswith("// swift-tools-version:5.5")
+          assert '.macOS("12.0")' in s and '.iOS("15.0")' in s
+          print("\\n".join(s.splitlines()[:12]))
+          PY
           mkdir -p ios-agent/Vendor/WireGuardKit/lib/iphoneos ios-agent/Vendor/WireGuardKit/lib/iphonesimulator
 
       - name: Build WireGuard Go backend for iPhone
