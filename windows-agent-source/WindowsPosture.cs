@@ -60,12 +60,23 @@ public static class WindowsPosture
 
     private static bool? ProfileEnabled(string output, string profile)
     {
-        var index = output.IndexOf(profile, StringComparison.OrdinalIgnoreCase);
-        if (index < 0) return null;
-        var section = output[index..Math.Min(output.Length, index + 500)];
-        var match = Regex.Match(section, @"(?im)^\s*State\s+(ON|OFF)\s*$");
-        if (!match.Success) return null;
-        return string.Equals(match.Groups[1].Value, "ON", StringComparison.OrdinalIgnoreCase);
+        var lines = output.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None);
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (!lines[i].Trim().StartsWith(profile, StringComparison.OrdinalIgnoreCase)) continue;
+            for (var j = i + 1; j < lines.Length; j++)
+            {
+                var line = lines[j].Trim();
+                if (line.EndsWith("Profile Settings:", StringComparison.OrdinalIgnoreCase)) break;
+                if (!line.StartsWith("State", StringComparison.OrdinalIgnoreCase)) continue;
+                var value = line["State".Length..].Trim();
+                if (string.Equals(value, "ON", StringComparison.OrdinalIgnoreCase)) return true;
+                if (string.Equals(value, "OFF", StringComparison.OrdinalIgnoreCase)) return false;
+                return null;
+            }
+            return null;
+        }
+        return null;
     }
 
     private static int? ReadRegistry(string key, string name)
