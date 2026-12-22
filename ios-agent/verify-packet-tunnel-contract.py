@@ -19,6 +19,9 @@ WORKFLOW = (ROOT.parent / ".github/workflows/ios-core-tests.yml").read_text()
 COMPAT_WORKFLOW = (ROOT.parent / ".github/workflows/ios-compatibility-build.yml").read_text()
 CORE_PACKAGE = (ROOT / "CyberDefenceCore/Package.swift").read_text()
 
+DISCONNECT_BLOCK = APP_VPN.split("func disconnect() async throws {", 1)[1].split("func removeProfile()", 1)[0]
+REMOVE_PROFILE_BLOCK = APP_VPN.split("func removeProfile() async throws {", 1)[1].split("func refreshStatus()", 1)[0]
+
 checks = {
     "Xcode project declares a Packet Tunnel app extension": "CyberDefencePacketTunnel:" in PROJECT and "type: app-extension" in PROJECT,
     "extension links the upstream WireGuardKit product": "product: WireGuardKit" in PROJECT,
@@ -35,6 +38,8 @@ checks = {
     "iOS kill-switch state is synchronized with the app UI": "Publishers.CombineLatest(vpnController.$isConnected, vpnController.$isKillSwitchEnabled)" in APP_MODEL and "isVPNKillSwitchEnabled" in APP_MODEL and "VPN leak protection" in CONTENT_VIEW,
     "iOS warns that stopping the tunnel can block network traffic": "may block internet traffic until you reconnect or remove the profile" in APP_MODEL,
     "iOS provides confirmed VPN profile removal and explains protection is disabled": "showingRemoveVPNConfirmation" in CONTENT_VIEW and "Remove VPN profile" in CONTENT_VIEW and "turns off VPN leak protection" in CONTENT_VIEW,
+    "iOS keeps full-tunnel routing configured when the tunnel is manually stopped": "isConnected = false" in DISCONNECT_BLOCK and "isKillSwitchEnabled = false" not in DISCONNECT_BLOCK,
+    "iOS clears full-tunnel routing only when the profile is removed": "isKillSwitchEnabled = false" in REMOVE_PROFILE_BLOCK,
     "iOS clears kill-switch state only after profile removal": "isKillSwitchEnabled = false" in APP_CONTROLLER,
     "provider stops the WireGuard adapter": "adapter.stop" in PROVIDER,
     "provider keeps upstream tunnel error logs free of peer details": "level, _ in" in PROVIDER and "Tunnel engine reported an error." in PROVIDER and "NSLog(\"[CyberDefenceAI VPN] %@\", message)" not in PROVIDER,
