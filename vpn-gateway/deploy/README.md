@@ -73,3 +73,17 @@ The service binds to `127.0.0.1:8787` by default and rejects non-loopback binds.
 ## 5. Production gates
 
 This host procedure does not configure a production gateway automatically. Before connecting customer devices, verify peer add/remove, restart reconciliation, route isolation, NAT, DNS, IPv4 and IPv6 leak behaviour, reconnects, throughput, abuse controls, logging redaction, firewall policy, and independent security review. The current gateway service allocates IPv4 client addresses only; IPv6 leak protection is not implemented by this component. Do not advertise full VPN protection until the client and gateway enforce IPv6 fail-closed behaviour and real traffic tests pass.
+
+## IPv6 fail-closed configuration
+
+The gateway control service now assigns both an IPv4 address and an IPv6 ULA address to each peer. Configure the WireGuard server interface with both gateway addresses, for example `10.77.0.1/24` and `fd77:77::1/64`. Set `WG_CLIENT_IPV6_CIDR=fd77:77::/64` and `WG_SERVER_IPV6_ADDRESS=fd77:77::1`. Configure Unbound to listen on both gateway addresses and permit the corresponding VPN client subnets.
+
+The recommended initial client routes are `0.0.0.0/0,::/0`. IPv6 is routed into the tunnel, but IPv6 internet egress is deliberately disabled until a dual-stack/NAT66 gateway is designed and tested. Add an explicit forward-chain drop for IPv6 arriving from `wg0` (integrate it into the existing firewall policy; do not replace that policy):
+
+```sh
+sudo nft add table inet cyberdefence_vpn
+sudo nft 'add chain inet cyberdefence_vpn forward { type filter hook forward priority filter; policy accept; }'
+sudo nft add rule inet cyberdefence_vpn forward iifname "wg0" meta nfproto ipv6 drop
+```
+
+This drops forwarded IPv6 traffic while still allowing IPv6 DNS requests addressed to the gateway itself. Confirm that the rule is active after reboot and that no other firewall path forwards tunnel IPv6 traffic. Real-device IPv6 leak tests are still required before describing the VPN as production protection.
