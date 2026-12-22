@@ -16,6 +16,7 @@ TUNNEL_INFO = (ROOT / "PacketTunnel/Info.plist").read_text()
 APP_ENTITLEMENTS = (ROOT / "App/CyberDefenceAI.entitlements").read_text()
 TUNNEL_ENTITLEMENTS = (ROOT / "PacketTunnel/PacketTunnel.entitlements").read_text()
 WORKFLOW = (ROOT.parent / ".github/workflows/ios-core-tests.yml").read_text()
+CORE_PACKAGE = (ROOT / "CyberDefenceCore/Package.swift").read_text()
 
 checks = {
     "Xcode project declares a Packet Tunnel app extension": "CyberDefencePacketTunnel:" in PROJECT and "type: app-extension" in PROJECT,
@@ -30,13 +31,14 @@ checks = {
     "packet tunnel requires validated DNS resolvers": 'dnsTexts.count <= 4' in PROVIDER and 'dns.count == dnsTexts.count' in PROVIDER,
     "provider starts the WireGuard adapter": "start(tunnelConfiguration: tunnel)" in PROVIDER,
     "provider stops the WireGuard adapter": "adapter.stop" in PROVIDER,
+    "provider keeps upstream tunnel error logs free of peer details": "level, _ in" in PROVIDER and "Tunnel engine reported an error." in PROVIDER and "NSLog(\"[CyberDefenceAI VPN] %@\", message)" not in PROVIDER,
     "peer config validates tunnel MTU": "(1280...9000).contains(mtu)" in PEER_CONFIG,
     "app passes validated MTU to tunnel extension": '"mtu": peer.mtu' in APP_VPN,
     "extension enforces tunnel MTU": "(1280...9000).contains(mtu)" in PROVIDER,
     "app passes validated persistent keepalive": '"persistentKeepalive": Int(peer.persistentKeepalive)' in APP_VPN,
     "extension validates and applies persistent keepalive": 'values["persistentKeepalive"]' in PROVIDER and "peer.persistentKeepAlive = UInt16(keepalive)" in PROVIDER,
     "app stores the private key in Keychain": "keyStore.save(keyPair)" in APP_VPN,
-    "app and extension resolve the same Keychain group at runtime": "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in APP_INFO and "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in TUNNEL_INFO,
+    "app and extension resolve the same Keychain group at runtime": "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in APP_INFO and "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in TUNNEL_INFO and "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in APP_INFO and "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in TUNNEL_INFO,
     "Keychain store applies the explicit access group": "kSecAttrAccessGroup" in KEY_STORE and "accessGroup: String? = nil" in KEY_STORE,
     "VPN app controller passes the configured access group": "KeychainWireGuardKeyStore(accessGroup: accessGroup)" in APP_VPN,
     "Packet Tunnel lookup applies the explicit access group": "kSecAttrAccessGroup as String: accessGroup" in PROVIDER,
@@ -52,6 +54,7 @@ checks = {
     "app distinguishes server revocation from local profile/key cleanup failures": "Gateway peer removed; profile cleanup pending" in APP_MODEL and "Gateway peer removed; key cleanup pending" in APP_MODEL and "Could not reach VPN server" in APP_MODEL,
     "app waits for iOS to confirm VPN stop before removal": "stopAndWait(manager.connection)" in APP_VPN and "disconnectTimedOut" in APP_VPN and "Task.sleep(nanoseconds: 100_000_000)" in APP_VPN,
     "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
+    "shared core supports Swift 6.1 compatibility": CORE_PACKAGE.startswith("// swift-tools-version: 6.1"),
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
     "cloud build raises WireGuard package manifest to supported tools version": "swift-tools-version:5.5" in WORKFLOW,
