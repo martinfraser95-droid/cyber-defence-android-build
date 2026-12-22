@@ -61,10 +61,11 @@ final class WireGuardKeyStore {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateEncryptionKey());
         byte[] encrypted = cipher.doFinal(privateKey.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        boolean saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
                 .putString("ciphertext", Base64.encodeToString(encrypted, Base64.NO_WRAP))
-                .apply();
+                .commit();
+        if (!saved) throw new java.io.IOException("Could not securely save the VPN key.");
     }
 
     static synchronized void delete(Context context) throws Exception {
