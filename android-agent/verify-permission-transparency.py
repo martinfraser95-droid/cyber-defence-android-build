@@ -12,6 +12,8 @@ checks = {
     "contacts and SMS permissions are covered": "android.permission.READ_CONTACTS" in source and "android.permission.READ_SMS" in source,
     "media access permissions are covered": "android.permission.READ_MEDIA_IMAGES" in source,
     "permission data is explicitly not a malware verdict": "never a malware verdict" in source,
+    "debuggable app metadata is included": '.put("debuggable", (ai.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0)' in source,
+    "debuggable metadata is explicitly not a compromise verdict": "not proof of compromise" in source,
 }
 for label, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + label)
