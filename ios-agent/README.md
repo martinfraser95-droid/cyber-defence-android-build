@@ -42,7 +42,7 @@ The iOS project now contains a dedicated Network Extension target (`CyberDefence
 The cloud iOS workflow prepares the upstream WireGuardKit Swift/C sources and builds its Go backend for iPhone arm64 and Apple Silicon simulator arm64 before generating the Xcode project. This is being validated in CI; do not treat the iOS VPN as available until that build and subsequent device/gateway traffic tests pass.
 
 Still required before a production VPN can be enabled:
-- Connect the app-side `VPNConnectionController` to the customer UI and a trusted peer-provisioning API. The controller can install the native profile, start/stop it, and observe system VPN status; it is not yet connected to server-issued peer configuration.
+- Cloud-compile and simulator-test the new one-tap VPN UI, `VPNConnectionController`, and `VPNPeerProvisioningClient`. The app now requests a server-issued dual-stack peer using only its public key, then installs the iOS profile and observes system status. The matching Supabase provisioning/revocation functions are committed but not deployed, and no gateway endpoint/secrets are configured yet.
 - Secure provisioning of tunnel configuration from a deployed gateway, including shared Keychain/access-group handling for private key material.
 - A real WireGuard gateway with per-device peer registration, routing, DNS and egress.
 - Signed builds with Apple Network Extension entitlement approval and provisioning profiles.
