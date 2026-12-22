@@ -8,6 +8,7 @@ on:
       - 'dashboard-ci/password-security.js'
       - 'dashboard-ci/scripts/**'
       - 'dashboard-ci/supabase/**'
+      - 'dashboard-ci/deno.json'
       - '.github/workflows/dashboard-dependency-lock.yml'
   workflow_dispatch:
 
