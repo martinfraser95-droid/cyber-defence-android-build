@@ -107,6 +107,19 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .disabled(model.isVPNBusy || !model.isLinked)
+                        if model.vpnStatusTitle == "VPN setup needs attention" {
+                            Button {
+                                Task { await model.revokeVPNProfile() }
+                            } label: {
+                                Text("Remove previous VPN profile")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .foregroundStyle(.white)
+                                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.24)))
+                            }
+                            .disabled(model.isVPNBusy)
+                        }
                     }
                     .padding(20)
                     .background(Color(red: 0.06, green: 0.12, blue: 0.19))
