@@ -16,6 +16,7 @@ final class PairingClient {
                 BuildConfig.SUPABASE_URL + "/functions/v1/redeem-device-pairing").openConnection();
         try {
             connection.setRequestMethod("POST");
+            connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(12000);
             connection.setUseCaches(false);
