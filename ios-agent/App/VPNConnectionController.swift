@@ -27,6 +27,7 @@ enum VPNConnectionError: LocalizedError {
 final class VPNConnectionController: NSObject, ObservableObject {
     @Published private(set) var isConnecting = false
     @Published private(set) var isConnected = false
+    @Published private(set) var isKillSwitchEnabled = false
 
     private let keyStore: KeychainWireGuardKeyStore
     private let providerBundleIdentifier = "shop.cyberdefenceai.ios.PacketTunnel"
@@ -80,6 +81,9 @@ final class VPNConnectionController: NSObject, ObservableObject {
         let tunnelProtocol = NETunnelProviderProtocol()
         tunnelProtocol.providerBundleIdentifier = providerBundleIdentifier
         tunnelProtocol.serverAddress = peer.endpointHost
+        // iOS routes most network traffic through this tunnel and drops traffic
+        // if the tunnel transitions away from the connected state.
+        tunnelProtocol.includeAllNetworks = true
         tunnelProtocol.providerConfiguration = [
             "serverPublicKey": peer.serverPublicKey.base64EncodedString(),
             "endpoint": Self.endpointString(host: peer.endpointHost, port: peer.endpointPort),
@@ -106,6 +110,7 @@ final class VPNConnectionController: NSObject, ObservableObject {
         try installed.connection.startVPNTunnel()
         // Starting the request is not proof that the tunnel is connected.
         isConnected = installed.connection.status == .connected
+        isKillSwitchEnabled = (installed.protocolConfiguration as? NETunnelProviderProtocol)?.includeAllNetworks == true
     }
 
     func disconnect() async throws {
@@ -139,14 +144,20 @@ final class VPNConnectionController: NSObject, ObservableObject {
             }
         }
         isConnected = false
+        isKillSwitchEnabled = false
     }
 
     func refreshStatus() async throws {
         let managers = try await loadAllManagers()
-        isConnected = managers.contains {
-            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier &&
-            $0.connection.status == .connected
+        guard let manager = managers.first(where: {
+            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
+        }), let tunnelProtocol = manager.protocolConfiguration as? NETunnelProviderProtocol else {
+            isConnected = false
+            isKillSwitchEnabled = false
+            return
         }
+        isConnected = manager.connection.status == .connected
+        isKillSwitchEnabled = tunnelProtocol.includeAllNetworks
     }
 
     private func stopAndWait(_ connection: NEVPNConnection) async throws {
