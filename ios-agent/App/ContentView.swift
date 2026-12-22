@@ -112,7 +112,7 @@ struct ContentView: View {
                             Button {
                                 showingRemoveVPNConfirmation = true
                             } label: {
-                                Text(model.vpnStatusTitle == "VPN setup needs attention" ? "Remove previous VPN profile" : "Remove VPN profile")
+                                Text(model.vpnStatusTitle.contains("pending") ? "Retry VPN cleanup" : (model.vpnStatusTitle == "VPN setup needs attention" ? "Remove previous VPN profile" : "Remove VPN profile"))
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
