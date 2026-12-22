@@ -46,7 +46,7 @@ func NewManager(cfg Config, runner Runner) (*Manager, error) {
  if cfg.Interface == "" || strings.ContainsAny(cfg.Interface, " /\t\n") ||
   !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() > 29 || cfg.ClientPrefix.Bits() < 16 ||
   !cfg.ServerAddress.Is4() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) ||
-  len(cfg.ServerPublicKey) == 0 || cfg.Endpoint == "" || len(cfg.AllowedIPs) == 0 || len(cfg.DNSServers) == 0 ||
+  !validPublicKey(cfg.ServerPublicKey) || cfg.Endpoint == "" || len(cfg.AllowedIPs) == 0 || len(cfg.DNSServers) == 0 ||
   cfg.MTU < 1280 || cfg.MTU > 9000 || cfg.StateFile == "" || runner == nil {
   return nil, errors.New("invalid gateway configuration")
  }
@@ -121,11 +121,11 @@ func loadPeers(path string, prefix netip.Prefix, server netip.Addr) (map[string]
  if errors.Is(err,os.ErrNotExist) { return peers,nil }; if err!=nil { return nil,err }
  if len(data)>1<<20 { return nil,errors.New("VPN peer state exceeds size limit") }
  var rows []Peer; if err:=json.Unmarshal(data,&rows); err!=nil { return nil,fmt.Errorf("invalid VPN peer state: %w",err) }
- keys:=map[string]bool{}; addresses:=map[string]bool{}
+ keys:=map[string]bool{}; addresses:=map[string]bool{}; devices:=map[string]bool{}
  for _,peer:=range rows {
   address,parseErr:=netip.ParseAddr(peer.Address)
-  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||address==server||keys[peer.PublicKey]||addresses[peer.Address] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
-  peers[peer.DeviceID]=peer; keys[peer.PublicKey]=true; addresses[peer.Address]=true
+  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||address==server||keys[peer.PublicKey]||addresses[peer.Address]||devices[peer.DeviceID] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
+  peers[peer.DeviceID]=peer; keys[peer.PublicKey]=true; addresses[peer.Address]=true; devices[peer.DeviceID]=true
  }
  return peers,nil
 }
