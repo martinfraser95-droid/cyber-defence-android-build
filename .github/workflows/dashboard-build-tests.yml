@@ -1,0 +1,36 @@
+name: CyberDefence dashboard production build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard-build/**'
+      - '.github/workflows/dashboard-build-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: dashboard-build
+    steps:
+      - name: Check out dashboard test workspace
+        uses: actions/checkout@v7
+
+      - name: Set up current Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: dashboard-build/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run complete security regression suite and production build
+        run: npm run build
