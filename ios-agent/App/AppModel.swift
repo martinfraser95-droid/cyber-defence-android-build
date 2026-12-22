@@ -9,9 +9,15 @@ final class AppModel: ObservableObject {
     @Published private(set) var isConnected = false
     @Published private(set) var isLinked = false
     @Published private(set) var isBusy = false
+    @Published private(set) var vpnStatusTitle = "VPN not connected"
+    @Published private(set) var vpnStatusMessage = "Connect this device to request its secure VPN profile."
+    @Published private(set) var isVPNConnected = false
+    @Published private(set) var isVPNBusy = false
 
     private let credentialStore: KeychainSensorCredentialStore?
     private let configuration: SupabaseConfiguration?
+    private let vpnController: VPNConnectionController?
+    private var cancellables = Set<AnyCancellable>()
     private var deviceLabel: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
     init() {
@@ -53,6 +59,7 @@ final class AppModel: ObservableObject {
 
         do {
             try await sendHeartbeat(using: credential, configuration: configuration)
+            try? await vpnController?.refreshStatus()
             isConnected = true
             statusTitle = "Connected"
             statusMessage = "This \(deviceLabel) has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
@@ -94,6 +101,96 @@ final class AppModel: ObservableObject {
             isConnected = false
             statusTitle = "Connection needs attention"
             statusMessage = "The dashboard has not confirmed a fresh check-in. Open the app again when your internet connection is available."
+        }
+    }
+
+
+    func connectVPN() async {
+        guard !isVPNBusy else { return }
+        guard let configuration, let credentialStore, let vpnController else {
+            vpnStatusTitle = "VPN setup unavailable"
+            vpnStatusMessage = "The secure VPN settings are not available in this app build."
+            return
+        }
+        isVPNBusy = true
+        defer { isVPNBusy = false }
+
+        do {
+            guard let credential = try credentialStore.load() else {
+                vpnStatusTitle = "Connect this device first"
+                vpnStatusMessage = "Open the one-time device setup link before connecting the VPN."
+                return
+            }
+            let keyPair = try vpnController.loadOrCreateKeyPair()
+            let client = try VPNPeerProvisioningClient(
+                supabaseURL: configuration.url,
+                publishableKey: configuration.publishableKey
+            )
+            let provisioned = try await client.provision(credential: credential, keyPair: keyPair)
+            try await vpnController.connect(
+                keyPair: keyPair,
+                peer: provisioned.peer,
+                clientAddresses: provisioned.clientAddresses
+            )
+            try await vpnController.refreshStatus()
+            if vpnController.isConnected {
+                vpnStatusTitle = "VPN connected"
+                vpnStatusMessage = "iOS confirms the WireGuard tunnel is connected."
+            } else {
+                vpnStatusTitle = "VPN starting"
+                vpnStatusMessage = "iOS has received the connection request. Waiting for the system to confirm the tunnel."
+            }
+        } catch VPNPeerProvisioningError.peerConflict {
+            vpnStatusTitle = "VPN setup needs attention"
+            vpnStatusMessage = "This device has a previous VPN key registered. Revoke the old VPN profile before setting up a new one."
+        } catch {
+            isVPNConnected = false
+            vpnStatusTitle = "VPN not ready"
+            vpnStatusMessage = "The VPN gateway is not configured or could not be reached. Device check-in still works, but VPN protection is not active."
+        }
+    }
+
+    func disconnectVPN() async {
+        guard !isVPNBusy else { return }
+        guard let vpnController else { return }
+        isVPNBusy = true
+        defer { isVPNBusy = false }
+        do {
+            try await vpnController.disconnect()
+            try await vpnController.refreshStatus()
+            isVPNConnected = vpnController.isConnected
+            if !isVPNConnected {
+                vpnStatusTitle = "VPN disconnected"
+                vpnStatusMessage = "This device's VPN tunnel is stopped. Other device check-ins are unchanged."
+            }
+        } catch {
+            vpnStatusTitle = "Could not stop VPN"
+            vpnStatusMessage = "iOS did not confirm that the VPN tunnel stopped. Check the device VPN settings."
+        }
+    }
+
+    func revokeVPNProfile() async {
+        guard !isVPNBusy else { return }
+        guard let configuration, let credentialStore, let vpnController else { return }
+        isVPNBusy = true
+        defer { isVPNBusy = false }
+        do {
+            guard let credential = try credentialStore.load() else {
+                throw VPNPeerProvisioningError.rejected
+            }
+            let client = try VPNPeerProvisioningClient(
+                supabaseURL: configuration.url,
+                publishableKey: configuration.publishableKey
+            )
+            _ = try await client.revoke(credential: credential)
+            try await vpnController.disconnect()
+            try vpnController.deleteKeyPair()
+            isVPNConnected = false
+            vpnStatusTitle = "VPN profile removed"
+            vpnStatusMessage = "The device's gateway peer was revoked and its local WireGuard key was deleted."
+        } catch {
+            vpnStatusTitle = "Could not remove VPN profile"
+            vpnStatusMessage = "The gateway did not confirm revocation. The saved VPN key has been kept so the profile can be retried safely."
         }
     }
 
