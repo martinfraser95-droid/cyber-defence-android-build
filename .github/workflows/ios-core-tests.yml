@@ -103,7 +103,12 @@ jobs:
           if not match:
               raise SystemExit("Expected upstream concurrentMap implementation was not found")
           replacement = "        let work = {\n" + match.group(1) + "\n        }\n        if let queue {\n            queue.sync(execute: work)\n        } else {\n            work()\n        }"
-          p.write_text(s[:match.start()] + replacement + s[match.end():])
+          s = s[:match.start()] + replacement + s[match.end():]
+          signature = "func concurrentMap<U>(queue: DispatchQueue?, _ transform: (Element) -> U) -> [U]"
+          assert signature in s, "Expected upstream concurrentMap signature was not found"
+          s = s.replace(signature, "func concurrentMap<U>(queue: DispatchQueue?, _ transform: @escaping (Element) -> U) -> [U]", 1)
+          p.write_text(s)
+          assert "@escaping (Element) -> U" in p.read_text()
           PY
           mkdir -p ios-agent/Vendor/WireGuardKit/lib/iphoneos ios-agent/Vendor/WireGuardKit/lib/iphonesimulator
 
