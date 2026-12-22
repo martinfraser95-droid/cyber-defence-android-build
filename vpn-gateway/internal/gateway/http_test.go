@@ -1,0 +1,44 @@
+package gateway
+
+import (
+ "context"
+ "encoding/json"
+ "net/http"
+ "net/http/httptest"
+ "strings"
+ "testing"
+)
+
+type stubPeerManager struct{ created int; deleted string }
+func(s *stubPeerManager)Create(_ context.Context,deviceID,publicKey string)(Provisioning,error){
+ s.created++;return Provisioning{ServerPublicKey:publicKey,Endpoint:"vpn.example.test:51820",Addresses:[]string{"10.77.0.2/32"},AllowedIPs:[]string{"0.0.0.0/0"},DNSServers:[]string{"10.77.0.1"},MTU:1380},nil
+}
+func(s *stubPeerManager)Delete(_ context.Context,deviceID string)error{s.deleted=deviceID;return nil}
+
+func TestAPIRequiresControlToken(t *testing.T){
+ manager:=&stubPeerManager{};api,err:=NewAPI(manager,strings.Repeat("x",32));if err!=nil{t.Fatal(err)}
+ req:=httptest.NewRequest(http.MethodPost,"/v1/peers",strings.NewReader("{}"));rec:=httptest.NewRecorder();api.Handler().ServeHTTP(rec,req)
+ if rec.Code!=http.StatusUnauthorized||manager.created!=0{t.Fatalf("unauthorized request was not rejected: %d",rec.Code)}
+}
+func TestAPIProvisionsPeerWithoutCachingResponse(t *testing.T){
+ manager:=&stubPeerManager{};token:=strings.Repeat("s",40);api,err:=NewAPI(manager,token);if err!=nil{t.Fatal(err)}
+ body:=`{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="}`
+ req:=httptest.NewRequest(http.MethodPost,"/v1/peers",strings.NewReader(body));req.Header.Set("Authorization","Bearer "+token)
+ rec:=httptest.NewRecorder();api.Handler().ServeHTTP(rec,req)
+ if rec.Code!=http.StatusCreated||manager.created!=1{t.Fatalf("peer provisioning failed: status=%d",rec.Code)}
+ if rec.Header().Get("Cache-Control")!="no-store"{t.Fatal("peer configuration must not be cached")}
+ var response Provisioning;if err:=json.Unmarshal(rec.Body.Bytes(),&response);err!=nil{t.Fatal(err)}
+ if response.Endpoint!="vpn.example.test:51820"||len(response.Addresses)!=1{t.Fatalf("unexpected peer config: %#v",response)}
+}
+func TestAPIDeletesPeer(t *testing.T){
+ manager:=&stubPeerManager{};token:=strings.Repeat("s",40);api,_:=NewAPI(manager,token)
+ req:=httptest.NewRequest(http.MethodDelete,"/v1/peers/8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101",nil);req.SetPathValue("deviceID","8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101");req.Header.Set("Authorization","Bearer "+token)
+ rec:=httptest.NewRecorder();api.Handler().ServeHTTP(rec,req)
+ if rec.Code!=http.StatusNoContent||manager.deleted==""{t.Fatalf("peer delete failed: status=%d",rec.Code)}
+}
+func TestAPIRejectsUnknownRequestFields(t *testing.T){
+ manager:=&stubPeerManager{};token:=strings.Repeat("s",40);api,_:=NewAPI(manager,token)
+ req:=httptest.NewRequest(http.MethodPost,"/v1/peers",strings.NewReader(`{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","private_key":"secret"}`));req.Header.Set("Authorization","Bearer "+token)
+ rec:=httptest.NewRecorder();api.Handler().ServeHTTP(rec,req)
+ if rec.Code!=http.StatusBadRequest||manager.created!=0{t.Fatalf("unknown field accepted: status=%d",rec.Code)}
+}
