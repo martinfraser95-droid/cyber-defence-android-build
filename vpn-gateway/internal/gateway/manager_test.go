@@ -12,10 +12,10 @@ import (
  "time"
 )
 
-type fakeRunner struct { calls [][]string; fail bool }
+type fakeRunner struct { calls [][]string; fail bool; failAt int }
 func(f *fakeRunner)Run(_ context.Context,name string,args ...string)([]byte,error){
  call:=append([]string{name},args...);f.calls=append(f.calls,call)
- if f.fail{return nil,errors.New("simulated wg failure")}
+ if f.fail || (f.failAt > 0 && len(f.calls) == f.failAt) { return nil,errors.New("simulated wg failure") }
  return nil,nil
 }
 func testConfig(path string)Config{
@@ -106,4 +106,21 @@ func TestConstantTimeTokenComparison(t *testing.T){
  if !ConstantTimeTokenEqual(strings.Repeat("a",32),strings.Repeat("a",32)){t.Fatal("matching token rejected")}
  if ConstantTimeTokenEqual(strings.Repeat("a",32),strings.Repeat("b",32)){t.Fatal("mismatched token accepted")}
  if ConstantTimeTokenEqual("",""){t.Fatal("empty token must be rejected")}
+}
+
+func TestExpiredPeerCleanupRollsBackWhenRemovalFails(t *testing.T) {
+ path:=filepath.Join(t.TempDir(),"peers.json")
+ runner:=&fakeRunner{}
+ manager,err:=NewManager(testConfig(path),runner);if err!=nil{t.Fatal(err)}
+ expiry:=time.Now().Add(30*time.Millisecond)
+ if _,err:=manager.Create(context.Background(),deviceA,key(1),expiry);err!=nil{t.Fatal(err)}
+ if _,err:=manager.Create(context.Background(),deviceB,key(2),expiry);err!=nil{t.Fatal(err)}
+ time.Sleep(60*time.Millisecond)
+ runner.failAt=4 // first expired peer is removed; second removal fails.
+ if err:=manager.ExpirePeers(context.Background());err==nil{t.Fatal("expected simulated removal failure")}
+ if len(runner.calls)!=5{t.Fatalf("expected two adds, two removal attempts and one rollback; calls=%d",len(runner.calls))}
+ if !strings.Contains(strings.Join(runner.calls[4]," "),"allowed-ips"){t.Fatalf("expected rollback to restore the first peer: %#v",runner.calls[4])}
+ data,err:=os.ReadFile(path);if err!=nil{t.Fatal(err)}
+ if !strings.Contains(string(data),deviceA)||!strings.Contains(string(data),deviceB){t.Fatalf("failed expiry cleanup must preserve both saved peers: %s",data)}
+ if _,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));err!=nil{t.Fatalf("manager lost peer after rollback: %v",err)}
 }
