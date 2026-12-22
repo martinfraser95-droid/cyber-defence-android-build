@@ -82,6 +82,26 @@ func TestRejectsInvalidConfigurationAndKeys(t *testing.T){
  if _,err:=manager.Create(context.Background(),deviceA,"bad-key",time.Now().Add(24*time.Hour));err==nil{t.Fatal("expected invalid public key rejection")}
 }
 
+func TestExpiredPeersAreRemovedAndAddressesReused(t *testing.T) {
+ path:=filepath.Join(t.TempDir(),"peers.json")
+ runner:=&fakeRunner{}
+ manager,err:=NewManager(testConfig(path),runner);if err!=nil{t.Fatal(err)}
+ first,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(30*time.Millisecond));if err!=nil{t.Fatal(err)}
+ time.Sleep(60*time.Millisecond)
+ if err:=manager.ExpirePeers(context.Background());err!=nil{t.Fatal(err)}
+ data,err:=os.ReadFile(path);if err!=nil{t.Fatal(err)}
+ if strings.TrimSpace(string(data))!="[]"{t.Fatalf("expired peer still persisted: %s",data)}
+ next,err:=manager.Create(context.Background(),deviceB,key(2),time.Now().Add(24*time.Hour));if err!=nil{t.Fatal(err)}
+ if first.Addresses[0]!=next.Addresses[0]||first.Addresses[1]!=next.Addresses[1]{t.Fatal("expired peer addresses were not reclaimed")}
+ if len(runner.calls)!=3{t.Fatalf("expected add, expiry removal and new add; calls=%d",len(runner.calls))}
+}
+
+func TestRejectsExpiredAndOverlongPeerExpiry(t *testing.T) {
+ manager,err:=NewManager(testConfig(filepath.Join(t.TempDir(),"peers.json")),&fakeRunner{});if err!=nil{t.Fatal(err)}
+ if _,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(-time.Minute));err==nil{t.Fatal("expired peer expiry should be rejected")}
+ if _,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(91*24*time.Hour));err==nil{t.Fatal("expiry beyond device credential lifetime should be rejected")}
+}
+
 func TestConstantTimeTokenComparison(t *testing.T){
  if !ConstantTimeTokenEqual(strings.Repeat("a",32),strings.Repeat("a",32)){t.Fatal("matching token rejected")}
  if ConstantTimeTokenEqual(strings.Repeat("a",32),strings.Repeat("b",32)){t.Fatal("mismatched token accepted")}
