@@ -1,4 +1,4 @@
-name: Build Android agent APK 0.3.12
+name: Build Android agent APK 0.3.13
 
 on:
   pull_request:
@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile Android agent 0.3.12
+    name: Compile Android agent 0.3.13
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -37,7 +37,7 @@ jobs:
       - name: Verify one-tap pairing and heartbeat contract
         run: python3 verify-pairing-contract.py
 
-      - name: Verify app permission transparency contract
+      - name: Verify app inventory transparency contract
         run: python3 verify-permission-transparency.py
 
       - name: Set up Java 17
