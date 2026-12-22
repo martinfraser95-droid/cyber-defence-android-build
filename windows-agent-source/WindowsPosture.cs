@@ -41,10 +41,11 @@ public static class WindowsPosture
             throw new InvalidOperationException("Unknown Defender state must remain unknown.");
 
         const string profiles = "Domain Profile Settings:\r\nState ON\r\nPrivate Profile Settings:\r\nState OFF\r\nPublic Profile Settings:\r\nState ON";
-        if (ProfileEnabled(profiles, "Domain Profile") != true ||
-            ProfileEnabled(profiles, "Private Profile") != false ||
-            ProfileEnabled(profiles, "Public Profile") != true)
-            throw new InvalidOperationException("Windows Firewall profile states were not parsed correctly.");
+        var domain = ProfileEnabled(profiles, "Domain Profile");
+        var privateProfile = ProfileEnabled(profiles, "Private Profile");
+        var publicProfile = ProfileEnabled(profiles, "Public Profile");
+        if (domain != true || privateProfile != false || publicProfile != true)
+            throw new InvalidOperationException($"Windows Firewall profile states were not parsed correctly: domain={domain?.ToString() ?? "unknown"}, private={privateProfile?.ToString() ?? "unknown"}, public={publicProfile?.ToString() ?? "unknown"}.");
         if (ProfileEnabled("firewall query failed", "Public Profile") is not null)
             throw new InvalidOperationException("Unknown firewall state must remain unknown.");
     }
