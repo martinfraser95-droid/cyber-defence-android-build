@@ -73,6 +73,7 @@ checks = {
     "app waits for iOS to confirm VPN stop before removal": "stopAndWait(manager.connection)" in APP_VPN and "disconnectTimedOut" in APP_VPN and "Task.sleep(nanoseconds: 100_000_000)" in APP_VPN,
     "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
     "shared core supports Swift 6.1 compatibility": CORE_PACKAGE.startswith("// swift-tools-version: 6.1"),
+    "app and Packet Tunnel use Swift 5 language mode for upstream WireGuard concurrency compatibility": PROJECT.count('SWIFT_VERSION: "5.0"') == 2 and "SWIFT_VERSION=5.0" in COMPAT_WORKFLOW,
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
     "cloud builds raise WireGuard package manifest to supported tools version": "swift-tools-version:5.5" in WORKFLOW and "swift-tools-version:5.5" in COMPAT_WORKFLOW,
