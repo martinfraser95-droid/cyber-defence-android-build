@@ -48,6 +48,17 @@ final class VPNConnectionController: NSObject, ObservableObject {
         }
     }
 
+    func loadOrCreateKeyPair() throws -> WireGuardKeyPair {
+        if let existing = try keyStore.load() { return existing }
+        let generated = WireGuardKeyPair.generate()
+        try keyStore.save(generated)
+        return generated
+    }
+
+    func deleteKeyPair() throws {
+        try keyStore.delete()
+    }
+
     func connect(
         keyPair: WireGuardKeyPair,
         peer: WireGuardPeerConfiguration,
