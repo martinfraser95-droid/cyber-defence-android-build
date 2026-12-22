@@ -36,6 +36,7 @@ checks = {
     "Android app distinguishes server revocation from local tunnel and key cleanup failures": "The VPN server removed this phone, but Android did not confirm the local tunnel stopped." in MAIN and "Android could not delete the saved private key" in MAIN,
     "Android app offers cleanup when the gateway reports a stale peer conflict": "peerConflict" in MAIN and "different VPN key" in MAIN,
     "Android device credentials are encrypted with Android Keystore": "AndroidKeyStore" in SENSOR_KEYSTORE and "AES/GCM/NoPadding" in SENSOR_KEYSTORE,
+    "Android device credential operations are serialized across background and foreground work": "static synchronized void save" in SENSOR_KEYSTORE and "static synchronized String load" in SENSOR_KEYSTORE and "static synchronized void delete" in SENSOR_KEYSTORE,
     "Android device credential save is confirmed before pairing succeeds": "boolean saved =" in SENSOR_KEYSTORE and "if (!saved) throw" in SENSOR_KEYSTORE and ".commit()" in SENSOR_KEYSTORE,
     "Android VPN key deletion verifies encrypted preference cleanup": "boolean cleared =" in KEYSTORE and "if (!cleared) throw" in KEYSTORE,
     "Android VPN credential requests do not follow redirects": "setInstanceFollowRedirects(false)" in CLIENT,
