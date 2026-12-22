@@ -67,37 +67,6 @@ jobs:
           cp -R /tmp/wireguard-apple/Sources/WireGuardKit ios-agent/Vendor/WireGuardKit/Sources/
           cp -R /tmp/wireguard-apple/Sources/WireGuardKitC ios-agent/Vendor/WireGuardKit/Sources/
           cp -R /tmp/wireguard-apple/Sources/WireGuardKitGo ios-agent/Vendor/WireGuardKit/Sources/
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("ios-agent/Vendor/WireGuardKit/Sources/WireGuardKit/Array+ConcurrentMap.swift")
-          s = p.read_text()
-          old = """        let execute = queue?.sync ?? { $0() }
-
-                  execute {
-                      DispatchQueue.concurrentPerform(iterations: self.count) { index in
-                          let value = transform(self[index])
-                          resultQueue.sync {
-                              result[index] = value
-                          }
-                      }
-                  }"""
-          new = """        let work = {
-            DispatchQueue.concurrentPerform(iterations: self.count) { index in
-                let value = transform(self[index])
-                resultQueue.sync {
-                    result[index] = value
-                }
-            }
-        }
-        if let queue {
-            queue.sync(execute: work)
-        } else {
-            work()
-        }"""
-          if old not in s:
-              raise SystemExit("Expected upstream concurrentMap implementation was not found")
-          p.write_text(s.replace(old, new, 1))
-          PY
           python3 -c 'from pathlib import Path; p=Path("ios-agent/Vendor/WireGuardKit/Sources/WireGuardKitC/WireGuardKitC.h"); s=p.read_text(); needle="#include " + chr(34) + "key.h" + chr(34); assert needle in s; p.write_text(s.replace(needle, "#include <sys/types.h>\n" + needle, 1))'
           cp /tmp/wireguard-apple/Package.swift ios-agent/Vendor/WireGuardKit/Package.swift
           python3 - <<'PY'
