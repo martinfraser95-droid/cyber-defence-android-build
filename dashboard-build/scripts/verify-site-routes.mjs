@@ -60,6 +60,12 @@ test("magic-link redirects preserve hash tokens and PKCE query codes", async () 
   assert.equal(runRedirect("", ""), undefined);
 });
 
+test("Supabase client flow matches the implicit-token callback handler", async () => {
+  const app = await read("../src/main.jsx");
+  assert.match(app, /flowType:'implicit'/);
+  assert.match(app, /detectSessionInUrl:true/);
+});
+
 test("magic-link callback redirect preserves PKCE query and token hash at runtime", async () => {
   const script = await read("../public/redirect-auth.js");
   let navigated = "";
