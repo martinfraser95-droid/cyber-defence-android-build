@@ -130,7 +130,7 @@ struct ContentView: View {
                                 }
                                 Button("Cancel", role: .cancel) { }
                             } message: {
-                                Text("This revokes the VPN gateway peer, removes the local profile and private key, and turns off VPN leak protection. Device check-in remains linked.")
+                                Text("CyberDefence AI will try to revoke the gateway peer, then remove this phone’s local VPN profile and private key. If the server cannot be reached, local removal can still finish and server cleanup will be shown as pending. Device check-in remains linked.")
                             }
                         }
                     }
