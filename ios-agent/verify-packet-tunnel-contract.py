@@ -41,7 +41,7 @@ checks = {
     "iOS provides confirmed VPN profile removal and explains protection is disabled": "showingRemoveVPNConfirmation" in CONTENT_VIEW and "Remove VPN profile" in CONTENT_VIEW and "turns off VPN leak protection" in CONTENT_VIEW,
     "iOS keeps full-tunnel routing configured when the tunnel is manually stopped": "isConnected = false" in DISCONNECT_AFTER_STOP and "isKillSwitchEnabled = false" not in DISCONNECT_AFTER_STOP,
     "iOS clears full-tunnel routing only when the profile is removed": "isKillSwitchEnabled = false" in REMOVE_PROFILE_BLOCK,
-    "iOS clears kill-switch state only after profile removal": "isKillSwitchEnabled = false" in APP_CONTROLLER,
+    "iOS clears kill-switch state only after profile removal": "isKillSwitchEnabled = false" in APP_VPN,
     "provider stops the WireGuard adapter": "adapter.stop" in PROVIDER,
     "provider keeps upstream tunnel error logs free of peer details": "level, _ in" in PROVIDER and "Tunnel engine reported an error." in PROVIDER and "NSLog(\"[CyberDefenceAI VPN] %@\", message)" not in PROVIDER,
     "peer config validates tunnel MTU": "(1280...9000).contains(mtu)" in PEER_CONFIG,
