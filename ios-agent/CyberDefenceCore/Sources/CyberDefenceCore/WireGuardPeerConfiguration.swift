@@ -9,6 +9,7 @@ public struct WireGuardPeerConfiguration: Equatable, Sendable {
     public let allowedIPs: [String]
     public let dnsServers: [String]
     public let persistentKeepalive: UInt16
+    public let mtu: Int
 
     public init?(
         serverPublicKeyBase64: String,
@@ -16,7 +17,8 @@ public struct WireGuardPeerConfiguration: Equatable, Sendable {
         endpointPort: Int,
         allowedIPs: [String],
         dnsServers: [String] = [],
-        persistentKeepalive: Int = 25
+        persistentKeepalive: Int = 25,
+        mtu: Int = 1380
     ) {
         guard let publicKey = Data(base64Encoded: serverPublicKeyBase64),
               publicKey.count == 32,
@@ -27,7 +29,8 @@ public struct WireGuardPeerConfiguration: Equatable, Sendable {
               Set(allowedIPs).count == allowedIPs.count,
               dnsServers.allSatisfy(Self.isIPAddress),
               Set(dnsServers).count == dnsServers.count,
-              (0...65535).contains(persistentKeepalive)
+              (0...65535).contains(persistentKeepalive),
+              (1280...9000).contains(mtu)
         else { return nil }
 
         self.serverPublicKey = publicKey
@@ -36,6 +39,7 @@ public struct WireGuardPeerConfiguration: Equatable, Sendable {
         self.allowedIPs = allowedIPs
         self.dnsServers = dnsServers
         self.persistentKeepalive = UInt16(persistentKeepalive)
+        self.mtu = mtu
     }
 
     private static func isIPAddress(_ value: String) -> Bool {
