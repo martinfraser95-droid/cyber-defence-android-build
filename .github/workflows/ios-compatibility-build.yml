@@ -1,0 +1,106 @@
+name: iOS VPN compatibility cloud build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ios-agent/**'
+      - '.github/workflows/ios-compatibility-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios-agent/**'
+      - '.github/workflows/ios-compatibility-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-compatibility:
+    name: Build iOS VPN preview with Xcode 16 compatibility toolchain
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Verify iOS source contracts
+        run: python3 ios-agent/verify-packet-tunnel-contract.py
+
+      - name: Verify Apple compatibility toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Run shared Swift core unit tests
+        run: swift test --package-path ios-agent/CyberDefenceCore
+
+      - name: Compile shared core for iOS Simulator
+        run: swift build --package-path ios-agent/CyberDefenceCore --triple arm64-apple-ios17.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
+
+      - name: Compile shared core for iPhone device architecture
+        run: swift build --package-path ios-agent/CyberDefenceCore --triple arm64-apple-ios17.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
+
+      - name: Set up Go for pinned WireGuard backend
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.20.14'
+          cache: false
+
+      - name: Fetch pinned WireGuard source and prepare local Swift package
+        run: |
+          set -euo pipefail
+          git clone https://github.com/WireGuard/wireguard-apple.git /tmp/wireguard-apple
+          cd /tmp/wireguard-apple
+          git checkout 2fec12a6e1f6e3460b6ee483aa00ad29cddadab1
+          test "$(git rev-parse HEAD)" = "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1"
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p ios-agent/Vendor/WireGuardKit/Sources
+          cp -R /tmp/wireguard-apple/Sources/WireGuardKit ios-agent/Vendor/WireGuardKit/Sources/
+          cp -R /tmp/wireguard-apple/Sources/WireGuardKitC ios-agent/Vendor/WireGuardKit/Sources/
+          cp -R /tmp/wireguard-apple/Sources/WireGuardKitGo ios-agent/Vendor/WireGuardKit/Sources/
+          python3 -c 'from pathlib import Path; p=Path("ios-agent/Vendor/WireGuardKit/Sources/WireGuardKitC/WireGuardKitC.h"); s=p.read_text(); needle="#include " + chr(34) + "key.h" + chr(34); assert needle in s; p.write_text(s.replace(needle, "#include <sys/types.h>\n" + needle, 1))'
+          cp /tmp/wireguard-apple/Package.swift ios-agent/Vendor/WireGuardKit/Package.swift
+          python3 -c 'from pathlib import Path; p=Path("ios-agent/Vendor/WireGuardKit/Package.swift"); s=p.read_text(); assert s.startswith("// swift-tools-version:5.3"); p.write_text(s.replace("// swift-tools-version:5.3", "// swift-tools-version:5.5", 1))'
+          mkdir -p ios-agent/Vendor/WireGuardKit/lib/iphoneos ios-agent/Vendor/WireGuardKit/lib/iphonesimulator
+
+      - name: Build WireGuard Go backend for iPhone
+        run: |
+          set -euo pipefail
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphoneos ARCHS=arm64             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphoneos"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-iphoneos build
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphoneos ARCHS=arm64             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphoneos"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-iphoneos version-header
+          test -s ios-agent/Vendor/WireGuardKit/lib/iphoneos/libwg-go.a
+
+      - name: Build WireGuard Go backend for iOS Simulator
+        run: |
+          set -euo pipefail
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphonesimulator ARCHS=arm64             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator build
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphonesimulator ARCHS=arm64             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator version-header
+          test -s ios-agent/Vendor/WireGuardKit/lib/iphonesimulator/libwg-go.a
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate iOS application project
+        working-directory: ios-agent
+        run: xcodegen generate --spec project.yml
+
+      - name: Build iOS app and Packet Tunnel extension for Simulator
+        working-directory: ios-agent
+        run: |
+          xcodebuild -project CyberDefenceAI.xcodeproj             -scheme CyberDefenceAI             -destination 'generic/platform=iOS Simulator'             -derivedDataPath /tmp/cyberdefence-ios-compat-derived             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES             SWIFT_VERSION=6.0             CODE_SIGNING_ALLOWED=NO             build
+
+      - name: Install and launch on cloud iPhone Simulator
+        working-directory: ios-agent
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F'[()]' '/iPhone/ { print $2; exit }')"
+          test -n "$DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          APP_PATH="/tmp/cyberdefence-ios-compat-derived/Build/Products/Debug-iphonesimulator/CyberDefenceAI.app"
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+          xcrun simctl launch "$DEVICE_ID" shop.cyberdefenceai.ios
+          xcrun simctl openurl "$DEVICE_ID" "cyberdefenceai://pair?code=pair_0000000000000000000000000000000000000000000000000000000000000000"
+          xcrun simctl launch "$DEVICE_ID" shop.cyberdefenceai.ios
