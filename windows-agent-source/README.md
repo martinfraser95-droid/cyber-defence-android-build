@@ -25,6 +25,8 @@ You do not need to copy or paste a long-lived sensor key. The connection link is
 - Secure Boot status, where Windows can report it.
 - Whether the process is running with administrator context.
 
+If Windows cannot return a recognisable Defender-service or firewall-profile state, the agent records that state as unknown instead of treating a command failure or unfamiliar output as proof that protection is switched off. Unknown values still prevent the overall posture from being marked healthy, but they do not create a false finding that a control is disabled.
+
 The service sends a device posture heartbeat approximately every 15 minutes and checks for queued scan requests once per minute. Heartbeat health is marked degraded if Microsoft Defender status is unavailable, Antivirus is disabled, real-time protection is off, or security intelligence is older than seven days or has an implausible future timestamp. A dashboard quick scan starts the built-in Microsoft Defender Quick Scan, subject to Defender being installed and enabled. The agent waits for Defender's own quick-scan start and end timestamps before reporting completion; if Defender does not confirm completion within 10 minutes, the request is marked failed. The scan uses Defender's configured protection and remediation policies; CyberDefence AI does not independently delete or quarantine files.
 
 ## Uninstall
@@ -43,3 +45,7 @@ This removes the Windows service, custom connection-link handler, program files 
 - It does not provide VPN, firewall enforcement, kill switch or automated containment.
 - The executable is not Authenticode-signed. Latest verified native preview SHA-256: `34ebd8ce269a5b3afe537ca8df220f24dca122800817d6da4e601787fd05f1f2`. 
 - The cloud workflow runs both a native Windows build and a Linux cross-build. Its native Windows job checks pairing and scan contracts, PowerShell syntax, service installation/start/uninstall, local credential-directory permissions, Defender posture and quick-scan behavior, live rejection of an unknown pairing code, PE format and artifact checksums. A passing cloud run verifies behavior on the hosted Windows runner only; it does not replace testing on supported customer Windows versions and hardware. A real Windows computer still needs installation, pairing, heartbeat, scan and uninstall testing before production use.
+
+## Cloud validation
+
+The `Windows posture validation` workflow builds this project on a hosted Windows runner and runs the posture self-test. This is a build and runner-level check; it does not replace testing on customer devices.
