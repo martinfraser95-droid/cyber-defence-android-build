@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - 'windows-agent-source/**'
+      - '.github/workflows/windows-agent-cross-build.yml'
   workflow_dispatch:
   push:
     branches:
