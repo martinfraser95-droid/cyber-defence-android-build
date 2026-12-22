@@ -28,6 +28,9 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
+      - name: Verify iOS Packet Tunnel and Keychain contract
+        run: python3 ios-agent/verify-packet-tunnel-contract.py
+
       - name: Verify Apple cloud toolchain
         run: |
           xcodebuild -version
