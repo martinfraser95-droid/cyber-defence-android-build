@@ -27,7 +27,7 @@ checks = {
     "Android Java 17 desugaring is enabled for WireGuard": "coreLibraryDesugaringEnabled true" in GRADLE and "desugar_jdk_libs" in GRADLE,
     "Android only exposes leak-protection controls for a registered VPN peer": "linked && hasRegisteredVpnPeer()" in MAIN,
     "Android warns that lockdown blocks traffic when the VPN stops": "Android will block internet traffic if this VPN stops." in MAIN,
-    "Android prevents VPN profile removal while lockdown is enabled": "VPNController.isLockdownEnabled(this)" in MAIN and "Turn off Block connections without VPN" in MAIN,
+    "Android prevents VPN profile removal while Always-on or lockdown is enabled": "VPNController.isAlwaysOn(this)" in MAIN and "VPNController.isLockdownEnabled(this)" in MAIN and "Turn off Always-on VPN" in MAIN and "Turn off Block connections without VPN" in MAIN,
     "Android reports OS-managed Always-on VPN and lockdown state": "isAlwaysOn(Context context)" in CONTROLLER and "isLockdownEnabled(Context context)" in CONTROLLER,
     "Android refreshes lockdown controls without stale credential-store references": "hasSensorKeyCredential()" in MAIN and "SensorKeyStoreHasCredential()" not in MAIN and "showLockdownHelp" in MAIN,
     "Android hides VPN connect controls after credential revocation": "connectVpn.setVisibility(!accessRevoked && !connected" in MAIN,
