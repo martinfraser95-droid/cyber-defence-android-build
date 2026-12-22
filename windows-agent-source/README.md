@@ -48,6 +48,8 @@ This removes the Windows service, custom connection-link handler, program files 
 
 ## Cloud validation
 
-The `Windows posture validation` workflow builds this project on a hosted Windows runner and runs the posture self-test. This is a build and runner-level check; it does not replace testing on customer devices.
+The `Windows posture validation` workflow builds this project on a hosted Windows runner and runs the posture self-test. Latest successful validation: [run 51043354462](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51043354462).
 
-The Windows cloud posture self-test also exercises deterministic parser cases: Defender RUNNING/STOPPED/unknown output and all three firewall profiles, including unknown output. These checks prevent command failures or unfamiliar output from being misreported as disabled protection.
+The Windows cloud posture self-test exercises deterministic parser cases: Defender RUNNING/STOPPED/unknown output and all three firewall profiles, including unknown output. These checks prevent command failures or unfamiliar output from being misreported as disabled protection.
+
+The latest full native Windows workflow [run 51043354617](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51043354617) passed its native Windows build, dependency audit, posture self-test, Microsoft Defender quick-scan self-test, live rejection of an unknown one-use pairing code, service install/start/uninstall, executable format and checksum verification, and artifact upload. This validates the hosted Windows runner only; customer hardware and supported Windows versions still require real-device testing.
