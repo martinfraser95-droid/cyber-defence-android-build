@@ -106,6 +106,7 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .task { await model.refreshConnection() }
     }
 
     private func protectionRow(_ title: String, status: String, detail: String) -> some View {
