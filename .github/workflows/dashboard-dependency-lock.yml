@@ -29,6 +29,9 @@ jobs:
       - name: Generate reproducible npm lockfile
         run: npm install --package-lock-only --ignore-scripts
 
+      - name: Verify clean reproducible install from lockfile
+        run: npm ci --ignore-scripts
+
       - name: Audit all production and development dependencies
         run: npm audit --audit-level=high
 
