@@ -156,7 +156,9 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (hasSensorKeyCredential()) refreshVpnStatus();
+        boolean accessRevoked = getSharedPreferences("agent_event_state", MODE_PRIVATE)
+                .getBoolean("credential_revoked", false);
+        if (hasSensorKeyCredential() || accessRevoked) refreshVpnStatus();
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -442,16 +444,20 @@ public class MainActivity extends Activity {
                     vpnStatus.setText(connected
                             ? "VPN connected. Android confirms the WireGuard tunnel is running."
                             : "VPN not connected.");
-                    lockdownStatus.setText(lockdown
-                            ? "Leak protection is enabled. Android will block internet traffic if this VPN stops."
-                            : alwaysOn
-                                ? "Always-on VPN is enabled. Turn on Block connections without VPN to stop traffic bypass."
-                                : "VPN leak protection is off. Enable Always-on VPN and Block connections without VPN in Android settings.");
-                    connectVpn.setVisibility(connected ? View.GONE : View.VISIBLE);
+                    lockdownStatus.setText(accessRevoked && lockdown
+                            ? "Android lockdown is active. If this device's VPN was revoked, turn off Block connections without VPN in Android settings to restore internet access."
+                            : lockdown
+                                ? "Leak protection is enabled. Android will block internet traffic if this VPN stops."
+                                : alwaysOn
+                                    ? "Always-on VPN is enabled. Turn on Block connections without VPN to stop traffic bypass."
+                                    : "VPN leak protection is off. Enable Always-on VPN and Block connections without VPN in Android settings.");
+                    boolean peerRegistered = hasRegisteredVpnPeer();
+                    boolean showLockdownHelp = (peerRegistered && !accessRevoked) || (accessRevoked && lockdown);
+                    connectVpn.setVisibility(!accessRevoked && !connected ? View.VISIBLE : View.GONE);
                     disconnectVpn.setVisibility(connected ? View.VISIBLE : View.GONE);
-                    removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
-                    lockdownSettings.setVisibility(hasSensorKeyCredential() ? View.VISIBLE : View.GONE);
-                    lockdownStatus.setVisibility(SensorKeyStoreHasCredential() ? View.VISIBLE : View.GONE);
+                    removeVpn.setVisibility(peerRegistered ? View.VISIBLE : View.GONE);
+                    lockdownSettings.setVisibility(showLockdownHelp ? View.VISIBLE : View.GONE);
+                    lockdownStatus.setVisibility(showLockdownHelp ? View.VISIBLE : View.GONE);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> vpnStatus.setText("VPN status is not available yet."));
