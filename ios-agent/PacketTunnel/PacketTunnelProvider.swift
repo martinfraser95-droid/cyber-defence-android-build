@@ -40,10 +40,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private static func loadPrivateKeyFromSharedKeychain() -> String? {
+        guard let accessGroup = Bundle.main.object(forInfoDictionaryKey: "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP") as? String,
+              !accessGroup.isEmpty, !accessGroup.contains("$(") else { return nil }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: "shop.cyberdefenceai.ios.wireguard",
             kSecAttrAccount as String: "wireguard-private-key",
+            kSecAttrAccessGroup as String: accessGroup,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
