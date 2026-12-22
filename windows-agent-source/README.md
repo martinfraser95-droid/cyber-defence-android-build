@@ -49,3 +49,5 @@ This removes the Windows service, custom connection-link handler, program files 
 ## Cloud validation
 
 The `Windows posture validation` workflow builds this project on a hosted Windows runner and runs the posture self-test. This is a build and runner-level check; it does not replace testing on customer devices.
+
+The Windows cloud posture self-test also exercises deterministic parser cases: Defender RUNNING/STOPPED/unknown output and all three firewall profiles, including unknown output. These checks prevent command failures or unfamiliar output from being misreported as disabled protection.
