@@ -29,6 +29,8 @@ checks = {
     "Android warns that lockdown blocks traffic when the VPN stops": "Android will block internet traffic if this VPN stops." in MAIN,
     "Android prevents VPN profile removal while lockdown is enabled": "VPNController.isLockdownEnabled(this)" in MAIN and "Turn off Block connections without VPN" in MAIN,
     "Android reports OS-managed Always-on VPN and lockdown state": "isAlwaysOn(Context context)" in CONTROLLER and "isLockdownEnabled(Context context)" in CONTROLLER,
+    "Android refreshes lockdown controls without stale credential-store references": "hasSensorKeyCredential()" in MAIN and "SensorKeyStoreHasCredential()" not in MAIN and "showLockdownHelp" in MAIN,
+    "Android hides VPN connect controls after credential revocation": "connectVpn.setVisibility(!accessRevoked && !connected" in MAIN,
     "Android provides a direct route to system VPN leak-protection settings": "Settings.ACTION_VPN_SETTINGS" in MAIN and "Block connections without VPN" in MAIN,
     "Android refreshes lockdown status after returning from system settings": "onResume()" in MAIN and "refreshVpnStatus()" in MAIN,
     "Android VPN uses the official GoBackend": "new GoBackend(context.getApplicationContext())" in CONTROLLER,
