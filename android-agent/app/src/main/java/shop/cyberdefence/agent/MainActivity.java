@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
         if (connectVpn == null) return;
         connectVpn.setVisibility(linked ? View.VISIBLE : View.GONE);
         disconnectVpn.setVisibility(View.GONE);
-        removeVpn.setVisibility(linked ? View.VISIBLE : View.GONE);
+        removeVpn.setVisibility(linked && hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
     }
 
     private void requestVpnPermission() {
@@ -227,6 +227,7 @@ public class MainActivity extends Activity {
                         keyPair.getPublicKey().toBase64(),
                         keyPair.getPrivateKey().toBase64()
                 );
+                getSharedPreferences("vpn_secure_config", MODE_PRIVATE).edit().putBoolean("peer_registered", true).apply();
                 VPNController.connect(this, config);
                 boolean connected = VPNController.isConnected(this);
                 runOnUiThread(() -> {
@@ -249,6 +250,7 @@ public class MainActivity extends Activity {
                     vpnStatus.setText(message != null && message.contains("different VPN key")
                             ? "A previous VPN key is registered. Remove the old VPN profile, then connect again."
                             : "VPN could not connect. Check your internet and try again. Your device check-in is unchanged.");
+                    removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
                 });
             }
         }).start();
@@ -292,6 +294,7 @@ public class MainActivity extends Activity {
                 }
                 VPNController.disconnect(this);
                 WireGuardKeyStore.delete(this);
+                getSharedPreferences("vpn_secure_config", MODE_PRIVATE).edit().putBoolean("peer_registered", false).apply();
                 runOnUiThread(() -> {
                     vpnBusy = false;
                     removeVpn.setEnabled(true);
@@ -309,6 +312,10 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private boolean hasRegisteredVpnPeer() {
+        return getSharedPreferences("vpn_secure_config", MODE_PRIVATE).getBoolean("peer_registered", false);
+    }
+
     private void refreshVpnStatus() {
         if (vpnStatus == null) return;
         new Thread(() -> {
@@ -320,6 +327,7 @@ public class MainActivity extends Activity {
                             : "VPN not connected.");
                     connectVpn.setVisibility(connected ? View.GONE : View.VISIBLE);
                     disconnectVpn.setVisibility(connected ? View.VISIBLE : View.GONE);
+                    removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> vpnStatus.setText("VPN status is not available yet."));
