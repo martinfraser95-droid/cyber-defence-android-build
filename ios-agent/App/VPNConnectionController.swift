@@ -99,6 +99,7 @@ final class VPNConnectionController: NSObject, ObservableObject {
         manager.isEnabled = true
 
         try await save(manager)
+        isKillSwitchEnabled = tunnelProtocol.includeAllNetworks
         try await reload(manager)
 
         guard let installed = try await loadAllManagers().first(where: {
