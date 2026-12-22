@@ -1,6 +1,11 @@
 import Foundation
 import Security
 
+public enum WireGuardKeyStoreError: Error, Equatable {
+    case operationFailed
+    case invalidStoredKey
+}
+
 /// Stores a WireGuard private key locally. Only the public key should be registered
 /// with the CyberDefence AI backend.
 public struct KeychainWireGuardKeyStore: Sendable {
@@ -8,7 +13,7 @@ public struct KeychainWireGuardKeyStore: Sendable {
     private let account = "wireguard-private-key"
 
     public init(service: String = "shop.cyberdefenceai.ios.wireguard") throws {
-        guard !service.isEmpty else { throw SensorCredentialStoreError.operationFailed }
+        guard !service.isEmpty else { throw WireGuardKeyStoreError.operationFailed }
         self.service = service
     }
 
@@ -24,9 +29,9 @@ public struct KeychainWireGuardKeyStore: Sendable {
         let status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
         if status == errSecDuplicateItem {
             let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-            guard updateStatus == errSecSuccess else { throw SensorCredentialStoreError.operationFailed }
+            guard updateStatus == errSecSuccess else { throw WireGuardKeyStoreError.operationFailed }
         } else if status != errSecSuccess {
-            throw SensorCredentialStoreError.operationFailed
+            throw WireGuardKeyStoreError.operationFailed
         }
     }
 
@@ -42,14 +47,14 @@ public struct KeychainWireGuardKeyStore: Sendable {
               let data = result as? Data,
               let encoded = String(data: data, encoding: .utf8),
               let keyPair = WireGuardKeyPair(privateKeyBase64: encoded)
-        else { throw SensorCredentialStoreError.invalidStoredCredential }
+        else { throw WireGuardKeyStoreError.invalidStoredKey }
         return keyPair
     }
 
     public func delete() throws {
         let status = SecItemDelete(baseQuery() as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw SensorCredentialStoreError.operationFailed
+            throw WireGuardKeyStoreError.operationFailed
         }
     }
 
