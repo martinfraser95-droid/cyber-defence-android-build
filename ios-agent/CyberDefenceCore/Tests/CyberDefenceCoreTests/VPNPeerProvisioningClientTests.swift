@@ -87,7 +87,8 @@ struct VPNPeerProvisioningClientTests {
         #expect(result.peer.mtu == 1380)
         #expect(result.peer.persistentKeepalive == 25)
 
-        let captured = try #require(await recorder.value())
+        let capturedValue = await recorder.value()
+        let captured = try #require(capturedValue)
         #expect(captured.url.absoluteString == "https://example.supabase.co/functions/v1/vpn-peer-provision")
         #expect(captured.method == "POST")
         #expect(captured.apiKey == "public-test-key")
@@ -168,8 +169,10 @@ struct VPNPeerProvisioningClientTests {
                 recorder: recorder
             )
         )
-        #expect(try await client.revoke(credential: SensorCredential(value: sensorKey)!) == true)
-        let captured = try #require(await recorder.value())
+        let revoked = try await client.revoke(credential: SensorCredential(value: sensorKey)!)
+        #expect(revoked)
+        let capturedValue = await recorder.value()
+        let captured = try #require(capturedValue)
         #expect(captured.url.absoluteString == "https://example.supabase.co/functions/v1/vpn-peer-revoke")
         #expect(captured.method == "POST")
         #expect(captured.authorization == "Bearer \(sensorKey)")
