@@ -60,6 +60,21 @@ jobs:
           set -o pipefail
           gradle --no-daemon --stacktrace --info assembleDebug 2>&1 | tee build.log
 
+      - name: Install and launch on cloud Android 16 emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics
+          disable-animations: true
+          script: |
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p shop.cyberdefence.agent 1
+            adb shell pidof shop.cyberdefence.agent
+            adb shell am start -W -a android.intent.action.VIEW -d "cyberdefenceai://pair?code=00000000-0000-4000-8000-000000000000" shop.cyberdefence.agent
+            adb shell pidof shop.cyberdefence.agent
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v7
