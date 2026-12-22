@@ -219,10 +219,12 @@ public class MainActivity extends Activity {
 
     private void showVpnControls(boolean linked) {
         if (connectVpn == null) return;
-        connectVpn.setVisibility(linked ? View.VISIBLE : View.GONE);
+        boolean accessRevoked = getSharedPreferences("agent_event_state", MODE_PRIVATE)
+                .getBoolean("credential_revoked", false);
+        connectVpn.setVisibility(linked && !accessRevoked ? View.VISIBLE : View.GONE);
         disconnectVpn.setVisibility(View.GONE);
         removeVpn.setVisibility(linked && hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
-        boolean peerRegistered = linked && hasRegisteredVpnPeer();
+        boolean peerRegistered = linked && hasRegisteredVpnPeer() && !accessRevoked;
         lockdownStatus.setVisibility(peerRegistered ? View.VISIBLE : View.GONE);
         lockdownSettings.setVisibility(peerRegistered ? View.VISIBLE : View.GONE);
     }
@@ -434,6 +436,8 @@ public class MainActivity extends Activity {
                 boolean connected = VPNController.isConnected(this);
                 boolean alwaysOn = VPNController.isAlwaysOn(this);
                 boolean lockdown = VPNController.isLockdownEnabled(this);
+                boolean accessRevoked = getSharedPreferences("agent_event_state", MODE_PRIVATE)
+                        .getBoolean("credential_revoked", false);
                 runOnUiThread(() -> {
                     vpnStatus.setText(connected
                             ? "VPN connected. Android confirms the WireGuard tunnel is running."
