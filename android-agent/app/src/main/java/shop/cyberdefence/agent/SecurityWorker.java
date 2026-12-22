@@ -127,6 +127,7 @@ final class SecurityWorker {
         HttpURLConnection c = (HttpURLConnection) new URL(BuildConfig.SUPABASE_URL + "/functions/v1/" + function).openConnection();
         try {
             c.setRequestMethod("POST");
+            c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(12000);
             c.setReadTimeout(12000);
             c.setUseCaches(false);
