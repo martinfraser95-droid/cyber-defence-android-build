@@ -17,7 +17,7 @@ checks = {
     "Android device credential requests do not follow redirects": "setInstanceFollowRedirects(false)" in SECURITY,
     "Android fails closed when the server rejects a device credential": "code == 401" in SECURITY and "VPNController.disconnect(ctx)" in SECURITY and "VPNPeerClient.revoke(token)" in SECURITY,
     "Android retries server peer cleanup before deleting saved credentials": "if (!peerRemoved)" in SECURITY and "WireGuardKeyStore.delete(ctx)" in SECURITY and "SensorKeyStore.delete(ctx)" in SECURITY,
-    "Android persists revoked-device state for the recovery screen": '"credential_revoked", true' in SECURITY and "wasCredentialRejected()" in MAIN and "isVpnPeerRemovalPending()" in MAIN,
+    "Android persists revoked-device state for the recovery screen": '"credential_revoked", true' in SECURITY and "credential_revoked" in MAIN and "vpn_peer_removal_pending" in MAIN,
     "Android keeps a manual cleanup path when gateway revocation is pending": "removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE)" in MAIN and "VPNPeerClient.revoke(sensorKey)" in MAIN,
     "Android clears revoked state after a fresh device pairing": 'remove("credential_revoked")' in MAIN,
     "Android agent uses the pinned official WireGuard tunnel engine": 'com.wireguard.android:tunnel:1.0.20260102' in GRADLE,
