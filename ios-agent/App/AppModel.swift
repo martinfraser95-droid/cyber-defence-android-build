@@ -63,7 +63,7 @@ final class AppModel: ObservableObject {
             guard let credential = try credentialStore.load() else {
                 isConnected = false
                 statusTitle = "Not connected"
-                statusMessage = "Open the one-time setup link from your dashboard on this iPhone."
+                statusMessage = "Open the one-time setup link from your dashboard on this \(deviceLabel)."
                 return
             }
             guard let configuration else {
@@ -76,7 +76,7 @@ final class AppModel: ObservableObject {
             try await sendHeartbeat(using: credential, configuration: configuration)
             isConnected = true
             statusTitle = "Connected"
-            statusMessage = "This iPhone has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
+            statusMessage = "This \(deviceLabel) has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
         } catch {
             isConnected = false
             statusTitle = "Connection needs attention"
