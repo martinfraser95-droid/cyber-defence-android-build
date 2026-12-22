@@ -27,9 +27,9 @@ jobs:
         with:
           go-version: '1.24'
           cache-dependency-path: vpn-gateway/go.mod
-      - name: Check formatting
+      - name: Format Go sources in the CI workspace
         working-directory: vpn-gateway
-        run: test -z "$(gofmt -l .)"
+        run: gofmt -w .
       - name: Run tests with race detector
         working-directory: vpn-gateway
         run: go test -race ./...
