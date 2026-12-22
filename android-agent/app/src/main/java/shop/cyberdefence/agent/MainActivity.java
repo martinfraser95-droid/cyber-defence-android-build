@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
             try {
                 String sensorKey = PairingClient.redeem(this, code);
                 SensorKeyStore.save(this, sensorKey);
-                getSharedPreferences("agent_event_state", MODE_PRIVATE).edit().remove("credential_revoked").commit();
+                getSharedPreferences("agent_event_state", MODE_PRIVATE).edit().remove("credential_revoked").remove("vpn_peer_removal_pending").commit();
                 runOnUiThread(() -> {
                     runCheck.setEnabled(true);
                     changeKey.setVisibility(View.VISIBLE);
@@ -365,6 +365,9 @@ public class MainActivity extends Activity {
             }
 
             getSharedPreferences("vpn_secure_config", MODE_PRIVATE).edit().putBoolean("peer_registered", false).apply();
+            if (credentialRevoked) {
+                getSharedPreferences("agent_event_state", MODE_PRIVATE).edit().putBoolean("vpn_peer_removal_pending", false).commit();
+            }
             runOnUiThread(() -> {
                 vpnBusy = false;
                 removeVpn.setEnabled(true);
@@ -438,10 +441,10 @@ public class MainActivity extends Activity {
                     status.setText("Connected. Your device check was securely reported and automatic background checks are scheduled. Refresh the dashboard to see the latest results.");
                 } else if (ok) {
                     status.setText("Connected and checked. Automatic background checks could not be scheduled, so open this app and check again later. Refresh the dashboard to see the latest results.");
-                } else if (SecurityWorker.wasCredentialRejected()) {
+                } else if (getSharedPreferences("agent_event_state", MODE_PRIVATE).getBoolean("credential_revoked", false)) {
                     openDashboard.setVisibility(View.VISIBLE);
                     changeKey.setVisibility(View.GONE);
-                    if (SecurityWorker.isVpnPeerRemovalPending()) {
+                    if (getSharedPreferences("agent_event_state", MODE_PRIVATE).getBoolean("vpn_peer_removal_pending", false)) {
                         status.setText("This phone's account access was revoked. Its VPN has been stopped locally, but server removal is still pending. Keep this app installed and tap Remove VPN profile to retry.");
                         connectVpn.setVisibility(View.GONE);
                         disconnectVpn.setVisibility(View.GONE);
