@@ -3,6 +3,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'shop.cyberdefence.agent'
     compileSdk 37
+    compileSdkMinor 0
     buildToolsVersion '37.0.0'
     defaultConfig {
         applicationId 'shop.cyberdefence.agent'
