@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parent
 PROJECT = (ROOT / "project.yml").read_text()
 PROVIDER = (ROOT / "PacketTunnel/PacketTunnelProvider.swift").read_text()
 APP_VPN = (ROOT / "App/VPNConnectionController.swift").read_text()
+APP_MODEL = (ROOT / "App/AppModel.swift").read_text()
+CONTENT_VIEW = (ROOT / "App/ContentView.swift").read_text()
+PROVISION_CLIENT = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/VPNPeerProvisioningClient.swift").read_text()
 PEER_CONFIG = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/WireGuardPeerConfiguration.swift").read_text()
 KEY_STORE = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/KeychainWireGuardKeyStore.swift").read_text()
 APP_INFO = (ROOT / "App/Info.plist").read_text()
@@ -37,6 +40,11 @@ checks = {
     "app installs the native Network Extension VPN profile": "NETunnelProviderManager()" in APP_VPN and "saveToPreferences" in APP_VPN,
     "app starts the configured packet tunnel": "startVPNTunnel()" in APP_VPN,
     "app observes actual system VPN status changes": "NEVPNStatusDidChange" in APP_VPN and "refreshStatus()" in APP_VPN,
+    "provisioning client sends only the device public key": "RequestBody(publicKey: keyPair.publicKeyBase64)" in PROVISION_CLIENT and "private_key" not in PROVISION_CLIENT,
+    "provisioning client authenticates with the device sensor credential": "Bearer \\(credential.value)" in PROVISION_CLIENT,
+    "app provisions peer before starting the tunnel": "client.provision(credential: credential, keyPair: keyPair)" in APP_MODEL and "vpnController.connect(" in APP_MODEL,
+    "app exposes one-tap VPN controls": "Connect VPN" in CONTENT_VIEW and "Disconnect VPN" in CONTENT_VIEW,
+    "app exposes safe prior-peer revocation recovery": "revokeVPNProfile()" in APP_MODEL and "Remove previous VPN profile" in CONTENT_VIEW,
     "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
