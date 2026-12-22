@@ -18,6 +18,7 @@ The app does not display connection keys or require copying and pasting them. It
 - Screen-lock state, storage-encryption status, ADB and developer-options state.
 - A launcher-visible app inventory (up to 40 entries), including package/version, installer and signing-certificate fingerprint where available.
 - A limited list of high-impact permissions declared by each inventoried app, such as camera, microphone, location, contacts, SMS and media access. This is permission transparency only: a declared permission is not proof it is granted, used, or malicious.
+- Whether an inventoried app is marked debuggable by Android. This is a review signal, not proof of compromise or malicious intent.
 - Device check-ins and selected posture findings.
 
 The dashboard's **Check my device** and per-device **Check now** actions open the app using a secure app link and start a fresh posture check. Android marks only the supported quick posture-check task as completed; unsupported scan types are marked failed, not reported as completed. The app also schedules a periodic background check through Android JobScheduler. Android may defer background work depending on battery, network and manufacturer settings. The dashboard treats a heartbeat older than 45 minutes as offline and refreshes the displayed status every 30 seconds while the page is open.
@@ -32,6 +33,6 @@ The dashboard's **Check my device** and per-device **Check now** actions open th
 
 ## Build and testing
 
-Current preview version: **0.3.12**. Cloud workflow [51045586830](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51045586830) passed pairing-contract checks, permission-transparency checks, Android lint, APK compilation, installation on a hosted Android 15 compatibility emulator, app launch and pairing deep-link launch. The workflow uploaded the debug APK as a 90-day build artifact.
+Current preview version: **0.3.13**. Version 0.3.12 passed cloud workflow [51045586830](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51045586830), including pairing-contract checks, permission-transparency checks, Android lint, APK compilation, hosted Android 15 emulator installation, app launch and pairing deep-link launch. Version 0.3.13 adds transparent reporting of Android's debuggable-app flag; its validation and build are pending.
 
 The debug APK is a test artifact, not a signed Play Store release. The emulator test verifies installation, launch and deep-link routing; its deliberately invalid pairing code does not prove successful live Supabase pairing. Physical-phone installation, live pairing, heartbeat delivery and background-check behavior still require real-device testing.
