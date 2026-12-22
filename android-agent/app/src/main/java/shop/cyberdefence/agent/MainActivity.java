@@ -6,6 +6,7 @@ import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
+import android.net.VpnService;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -17,7 +18,13 @@ public class MainActivity extends Activity {
     private Button changeKey;
     private Button openDashboard;
     private Button runCheck;
+    private Button connectVpn;
+    private Button disconnectVpn;
+    private Button removeVpn;
+    private TextView vpnStatus;
     private boolean checking = false;
+    private boolean vpnBusy = false;
+    private static final int VPN_PERMISSION_REQUEST = 7202;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -47,6 +54,25 @@ public class MainActivity extends Activity {
         runCheck.setText("Check this phone");
         root.addView(runCheck);
 
+        vpnStatus = new TextView(this);
+        vpnStatus.setTextSize(14);
+        vpnStatus.setText("VPN not connected.");
+        root.addView(vpnStatus);
+
+        connectVpn = new Button(this);
+        connectVpn.setText("Connect VPN");
+        root.addView(connectVpn);
+
+        disconnectVpn = new Button(this);
+        disconnectVpn.setText("Disconnect VPN");
+        disconnectVpn.setVisibility(View.GONE);
+        root.addView(disconnectVpn);
+
+        removeVpn = new Button(this);
+        removeVpn.setText("Remove VPN profile");
+        removeVpn.setVisibility(View.GONE);
+        root.addView(removeVpn);
+
         status = new TextView(this);
         status.setTextSize(14);
         root.addView(status);
@@ -74,6 +100,9 @@ public class MainActivity extends Activity {
         });
 
         runCheck.setOnClickListener(v -> runDeviceCheck());
+        connectVpn.setOnClickListener(v -> requestVpnPermission());
+        disconnectVpn.setOnClickListener(v -> disconnectVpn());
+        removeVpn.setOnClickListener(v -> removeVpnProfile());
 
         changeKey.setVisibility(View.GONE);
         openDashboard.setVisibility(View.VISIBLE);
@@ -85,11 +114,14 @@ public class MainActivity extends Activity {
                     changeKey.setVisibility(View.VISIBLE);
                     openDashboard.setVisibility(View.GONE);
                     status.setText("Saved connection found. Checking this phone automatically...");
+                    showVpnControls(true);
+                    refreshVpnStatus();
                     runDeviceCheck();
                 } else {
                     changeKey.setVisibility(View.GONE);
                     openDashboard.setVisibility(View.VISIBLE);
                     status.setText("To connect this phone, open your dashboard and choose Add device. Then tap Open app and connect phone.");
+                    showVpnControls(false);
                 }
             } catch (Exception e) {
 
@@ -133,6 +165,8 @@ public class MainActivity extends Activity {
                     runCheck.setEnabled(true);
                     changeKey.setVisibility(View.VISIBLE);
                     status.setText("Connection set up. Checking this phone now...");
+                    showVpnControls(true);
+                    refreshVpnStatus();
                     runDeviceCheck();
                 });
             } catch (Exception e) {
@@ -144,6 +178,153 @@ public class MainActivity extends Activity {
             }
         }).start();
         return true;
+    }
+
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == VPN_PERMISSION_REQUEST) {
+            if (resultCode == RESULT_OK) connectVpnNow();
+            else vpnStatus.setText("VPN permission was not approved. Your device check-in remains connected.");
+        }
+    }
+
+    private void showVpnControls(boolean linked) {
+        if (connectVpn == null) return;
+        connectVpn.setVisibility(linked ? View.VISIBLE : View.GONE);
+        disconnectVpn.setVisibility(View.GONE);
+        removeVpn.setVisibility(linked ? View.VISIBLE : View.GONE);
+    }
+
+    private void requestVpnPermission() {
+        if (vpnBusy) return;
+        try {
+            String sensorKey = SensorKeyStore.load(this);
+            if (sensorKey == null || sensorKey.isEmpty()) {
+                vpnStatus.setText("Connect this phone to your dashboard before setting up VPN.");
+                return;
+            }
+            Intent permission = VpnService.prepare(this);
+            if (permission != null) startActivityForResult(permission, VPN_PERMISSION_REQUEST);
+            else connectVpnNow();
+        } catch (Exception e) {
+            vpnStatus.setText("The saved device setup could not be read. Reconnect this phone from your dashboard.");
+        }
+    }
+
+    private void connectVpnNow() {
+        if (vpnBusy) return;
+        vpnBusy = true;
+        connectVpn.setEnabled(false);
+        vpnStatus.setText("Setting up the secure VPN connection...");
+        new Thread(() -> {
+            try {
+                String sensorKey = SensorKeyStore.load(this);
+                if (sensorKey == null || sensorKey.isEmpty()) throw new java.io.IOException("Device setup is missing.");
+                com.wireguard.crypto.KeyPair keyPair = WireGuardKeyStore.loadOrCreate(this);
+                String config = VPNPeerClient.provision(
+                        sensorKey,
+                        keyPair.getPublicKey().toBase64(),
+                        keyPair.getPrivateKey().toBase64()
+                );
+                VPNController.connect(this, config);
+                boolean connected = VPNController.isConnected(this);
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    connectVpn.setEnabled(true);
+                    if (connected) {
+                        vpnStatus.setText("VPN connected. Android confirms the WireGuard tunnel is running.");
+                        connectVpn.setVisibility(View.GONE);
+                        disconnectVpn.setVisibility(View.VISIBLE);
+                    } else {
+                        vpnStatus.setText("Android accepted the VPN setup request. Waiting for the tunnel to report connected.");
+                        refreshVpnStatus();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    connectVpn.setEnabled(true);
+                    String message = e.getMessage();
+                    vpnStatus.setText(message != null && message.contains("different VPN key")
+                            ? "A previous VPN key is registered. Remove the old VPN profile, then connect again."
+                            : "VPN could not connect. Check your internet and try again. Your device check-in is unchanged.");
+                });
+            }
+        }).start();
+    }
+
+    private void disconnectVpn() {
+        if (vpnBusy) return;
+        vpnBusy = true;
+        disconnectVpn.setEnabled(false);
+        vpnStatus.setText("Disconnecting VPN...");
+        new Thread(() -> {
+            try {
+                VPNController.disconnect(this);
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    disconnectVpn.setEnabled(true);
+                    vpnStatus.setText("VPN disconnected. Your device check-in remains active.");
+                    disconnectVpn.setVisibility(View.GONE);
+                    connectVpn.setVisibility(View.VISIBLE);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    disconnectVpn.setEnabled(true);
+                    vpnStatus.setText("Android could not confirm that the VPN stopped. Check VPN settings.");
+                });
+            }
+        }).start();
+    }
+
+    private void removeVpnProfile() {
+        if (vpnBusy) return;
+        vpnBusy = true;
+        removeVpn.setEnabled(false);
+        vpnStatus.setText("Removing this phone's VPN profile...");
+        new Thread(() -> {
+            try {
+                String sensorKey = SensorKeyStore.load(this);
+                if (sensorKey == null || !VPNPeerClient.revoke(sensorKey)) {
+                    throw new java.io.IOException("The gateway did not confirm peer removal.");
+                }
+                VPNController.disconnect(this);
+                WireGuardKeyStore.delete(this);
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    removeVpn.setEnabled(true);
+                    vpnStatus.setText("VPN profile removed from this phone and its gateway peer was revoked.");
+                    disconnectVpn.setVisibility(View.GONE);
+                    connectVpn.setVisibility(View.VISIBLE);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    removeVpn.setEnabled(true);
+                    vpnStatus.setText("The gateway did not confirm removal. The saved VPN key was kept so you can retry safely.");
+                });
+            }
+        }).start();
+    }
+
+    private void refreshVpnStatus() {
+        if (vpnStatus == null) return;
+        new Thread(() -> {
+            try {
+                boolean connected = VPNController.isConnected(this);
+                runOnUiThread(() -> {
+                    vpnStatus.setText(connected
+                            ? "VPN connected. Android confirms the WireGuard tunnel is running."
+                            : "VPN not connected.");
+                    connectVpn.setVisibility(connected ? View.GONE : View.VISIBLE);
+                    disconnectVpn.setVisibility(connected ? View.VISIBLE : View.GONE);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> vpnStatus.setText("VPN status is not available yet."));
+            }
+        }).start();
     }
 
     private void runDeviceCheck() {
