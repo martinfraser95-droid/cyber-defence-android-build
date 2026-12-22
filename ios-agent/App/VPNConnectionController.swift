@@ -32,9 +32,8 @@ final class VPNConnectionController: NSObject, ObservableObject {
     private let keyStore: KeychainWireGuardKeyStore
     private let providerBundleIdentifier = "shop.cyberdefenceai.ios.PacketTunnel"
 
-    init() throws {
-        guard let accessGroup = Bundle.main.object(forInfoDictionaryKey: "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP") as? String,
-              !accessGroup.isEmpty, !accessGroup.contains("$(") else {
+    init(accessGroup: String) throws {
+        guard !accessGroup.isEmpty, !accessGroup.contains("$(") else {
             throw WireGuardKeyStoreError.operationFailed
         }
         keyStore = try KeychainWireGuardKeyStore(accessGroup: accessGroup)
