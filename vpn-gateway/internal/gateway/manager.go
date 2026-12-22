@@ -83,7 +83,8 @@ func (m *Manager) Create(ctx context.Context, deviceID, publicKey string) (Provi
   if peer.PublicKey == publicKey { return Provisioning{}, errors.New("WireGuard public key is already assigned") }
  }
  address, err := m.allocateAddress(); if err != nil { return Provisioning{}, err }
- peer := Peer{DeviceID:deviceID, PublicKey:publicKey, Address:address.String()}
+ addressIPv6, err := m.allocateIPv6Address(); if err != nil { return Provisioning{}, err }
+ peer := Peer{DeviceID:deviceID, PublicKey:publicKey, Address:address.String(), AddressIPv6:addressIPv6.String()}
  if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", publicKey, "allowed-ips", peerAllowedIPs(peer), "persistent-keepalive", "25"); err != nil {
   return Provisioning{}, fmt.Errorf("gateway peer configuration failed: %w", err)
  }
