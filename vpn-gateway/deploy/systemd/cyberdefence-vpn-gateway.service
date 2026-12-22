@@ -1,0 +1,32 @@
+[Unit]
+Description=CyberDefence AI WireGuard peer control service
+Documentation=https://cyberdefenceai.shop
+After=network-online.target wg-quick@wg0.service
+Requires=wg-quick@wg0.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cyberdefence-vpn
+Group=wireguard
+EnvironmentFile=/etc/cyberdefence-vpn/gateway.env
+ExecStart=/usr/local/bin/cyberdefence-vpn-gateway
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+ReadOnlyPaths=/etc/wireguard/server.key
+ReadWritePaths=/var/lib/cyberdefence-vpn
+
+[Install]
+WantedBy=multi-user.target
