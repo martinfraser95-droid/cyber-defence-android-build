@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'dashboard-ci/package.json'
+      - 'dashboard-ci/password-security.js'
+      - 'dashboard-ci/scripts/**'
       - '.github/workflows/dashboard-dependency-lock.yml'
   workflow_dispatch:
 
@@ -31,6 +33,9 @@ jobs:
 
       - name: Verify clean reproducible install from lockfile
         run: npm ci --ignore-scripts
+
+      - name: Smoke-test live privacy-preserving password exposure lookup
+        run: node scripts/verify-password-security-live.mjs
 
       - name: Audit all production and development dependencies
         run: npm audit --audit-level=high
