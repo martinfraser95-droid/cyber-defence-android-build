@@ -1,0 +1,34 @@
+name: Windows posture validation
+
+on:
+  push:
+    paths:
+      - "windows-agent-source/**"
+      - ".github/workflows/windows-posture-validation.yml"
+  pull_request:
+    paths:
+      - "windows-agent-source/**"
+      - ".github/workflows/windows-posture-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-posture:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore and compile Windows agent
+        run: dotnet build windows-agent-source/CyberDefence.WindowsAgent.csproj --configuration Release
+
+      - name: Run Windows posture self-test
+        run: dotnet run --project windows-agent-source/CyberDefence.WindowsAgent.csproj --configuration Release --no-build -- --self-test
