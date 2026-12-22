@@ -18,6 +18,7 @@ TUNNEL_ENTITLEMENTS = (ROOT / "PacketTunnel/PacketTunnel.entitlements").read_tex
 WORKFLOW = (ROOT.parent / ".github/workflows/ios-core-tests.yml").read_text()
 COMPAT_WORKFLOW = (ROOT.parent / ".github/workflows/ios-compatibility-build.yml").read_text()
 CORE_PACKAGE = (ROOT / "CyberDefenceCore/Package.swift").read_text()
+HEARTBEAT_CLIENT = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/AgentHeartbeatClient.swift").read_text()
 
 DISCONNECT_BLOCK = APP_VPN.split("func disconnect() async throws {", 1)[1].split("func removeProfile()", 1)[0]
 REMOVE_PROFILE_BLOCK = APP_VPN.split("func removeProfile() async throws {", 1)[1].split("func refreshStatus()", 1)[0]
@@ -35,6 +36,10 @@ checks = {
     "packet tunnel requires both full-tunnel routes": 'allowedTexts.contains("0.0.0.0/0")' in PROVIDER and 'allowedTexts.contains("::/0")' in PROVIDER,
     "packet tunnel requires validated DNS resolvers": 'dnsTexts.count <= 4' in PROVIDER and 'dns.count == dnsTexts.count' in PROVIDER,
     "provider starts the WireGuard adapter": "start(tunnelConfiguration: tunnel)" in PROVIDER,
+    "iOS distinguishes revoked credentials from temporary connection failures": "case unauthorized" in HEARTBEAT_CLIENT and "response.statusCode == 401" in HEARTBEAT_CLIENT and "catch AgentHeartbeatError.unauthorized" in APP_MODEL,
+    "iOS guides revoked devices to local VPN cleanup": "showRevokedDeviceCredential()" in APP_MODEL and "Device access revoked" in APP_MODEL and "VPN cleanup pending" in APP_MODEL,
+    "iOS removes the local profile even when gateway revocation cannot be confirmed": "gatewayRevocationConfirmed" in APP_MODEL and "try await vpnController.removeProfile()" in APP_MODEL and "Local VPN removed; server cleanup pending" in APP_MODEL,
+    "iOS offers a retry action for pending gateway cleanup": 'vpnStatusTitle.contains("pending")' in CONTENT_VIEW and "Retry VPN cleanup" in CONTENT_VIEW,
     "iOS enables full-tunnel fail-closed routing": "tunnelProtocol.includeAllNetworks = true" in APP_VPN and "isKillSwitchEnabled = tunnelProtocol.includeAllNetworks" in APP_VPN,
     "iOS kill-switch state is synchronized with the app UI": "Publishers.CombineLatest(vpnController.$isConnected, vpnController.$isKillSwitchEnabled)" in APP_MODEL and "isVPNKillSwitchEnabled" in APP_MODEL and "VPN leak protection" in CONTENT_VIEW,
     "iOS warns that stopping the tunnel can block network traffic": "may block internet traffic until you reconnect or remove the profile" in APP_MODEL,
