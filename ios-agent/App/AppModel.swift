@@ -105,6 +105,7 @@ final class AppModel: ObservableObject {
             isBusy = true
             defer { isBusy = false }
             try await sendHeartbeat(using: credential, configuration: configuration)
+            try? await vpnController?.refreshStatus()
             isConnected = true
             statusTitle = "Connected"
             statusMessage = "This \(deviceLabel) has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
