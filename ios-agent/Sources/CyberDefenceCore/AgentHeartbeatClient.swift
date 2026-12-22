@@ -34,6 +34,14 @@ public struct IOSPostureSnapshot: Codable, Equatable, Sendable {
     }
 }
 
+public enum AgentHeartbeatError: Error, Equatable {
+    case invalidConfiguration
+    case invalidInput
+    case rejected
+    case invalidResponse
+    case transportFailure
+}
+
 public struct AgentHeartbeatClient: Sendable {
     private let endpoint: URL
     private let publishableKey: String
@@ -49,7 +57,7 @@ public struct AgentHeartbeatClient: Sendable {
               supabaseURL.query == nil,
               supabaseURL.fragment == nil,
               !publishableKey.isEmpty
-        else { throw PairingClientError.invalidConfiguration }
+        else { throw AgentHeartbeatError.invalidConfiguration }
 
         self.endpoint = supabaseURL
             .appendingPathComponent("functions")
@@ -66,7 +74,7 @@ public struct AgentHeartbeatClient: Sendable {
         posture: IOSPostureSnapshot
     ) async throws {
         guard !agentVersion.isEmpty, agentVersion.count <= 40 else {
-            throw PairingClientError.invalidResponse
+            throw AgentHeartbeatError.invalidInput
         }
 
         struct Payload: Encodable {
@@ -99,11 +107,11 @@ public struct AgentHeartbeatClient: Sendable {
         do {
             response = try await transport.send(request)
         } catch {
-            throw PairingClientError.transportFailure
+            throw AgentHeartbeatError.transportFailure
         }
 
         guard (200..<300).contains(response.statusCode) else {
-            throw PairingClientError.rejected
+            throw AgentHeartbeatError.rejected
         }
 
         struct HeartbeatResponse: Decodable {
@@ -111,6 +119,6 @@ public struct AgentHeartbeatClient: Sendable {
         }
         guard let result = try? JSONDecoder().decode(HeartbeatResponse.self, from: response.data),
               result.saved
-        else { throw PairingClientError.invalidResponse }
+        else { throw AgentHeartbeatError.invalidResponse }
     }
 }
