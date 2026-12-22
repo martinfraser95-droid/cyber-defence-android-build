@@ -25,7 +25,7 @@ checks = {
     "Android clears revoked state after a fresh device pairing": 'remove("credential_revoked")' in MAIN,
     "Android agent uses the pinned official WireGuard tunnel engine": 'com.wireguard.android:tunnel:1.0.20260102' in GRADLE,
     "Android Java 17 desugaring is enabled for WireGuard": "coreLibraryDesugaringEnabled true" in GRADLE and "desugar_jdk_libs" in GRADLE,
-    "Android only exposes leak-protection controls for a registered VPN peer": "linked && hasRegisteredVpnPeer()" in MAIN,
+    "Android only exposes leak-protection controls for a registered VPN peer": "linked && hasRegisteredVpnPeer() && !accessRevoked" in MAIN,
     "Android warns that lockdown blocks traffic when the VPN stops": "Android will block internet traffic if this VPN stops." in MAIN,
     "Android prevents VPN profile removal while Always-on or lockdown is enabled": "VPNController.isAlwaysOn(this)" in MAIN and "VPNController.isLockdownEnabled(this)" in MAIN and "Turn off Always-on VPN" in MAIN and "Block connections without VPN" in MAIN,
     "Android reports OS-managed Always-on VPN and lockdown state": "isAlwaysOn(Context context)" in CONTROLLER and "isLockdownEnabled(Context context)" in CONTROLLER,
