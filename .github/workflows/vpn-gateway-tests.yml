@@ -1,0 +1,41 @@
+name: VPN gateway control tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'vpn-gateway/**'
+      - '.github/workflows/vpn-gateway-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'vpn-gateway/**'
+      - '.github/workflows/vpn-gateway-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: vpn-gateway/go.mod
+      - name: Check formatting
+        working-directory: vpn-gateway
+        run: test -z "$(gofmt -l .)"
+      - name: Run tests with race detector
+        working-directory: vpn-gateway
+        run: go test -race ./...
+      - name: Run static analysis
+        working-directory: vpn-gateway
+        run: go vet ./...
+      - name: Build Linux gateway service
+        working-directory: vpn-gateway
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/cyberdefence-vpn-gateway ./cmd/gateway
