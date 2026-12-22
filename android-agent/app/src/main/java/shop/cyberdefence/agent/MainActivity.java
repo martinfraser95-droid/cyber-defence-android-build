@@ -439,12 +439,6 @@ public class MainActivity extends Activity {
         return getSharedPreferences("vpn_secure_config", MODE_PRIVATE).getBoolean("peer_registered", false);
     }
 
-    @Override protected void onResume() {
-        super.onResume();
-        // Refresh after returning from Android VPN settings so lockdown and tunnel state are current.
-        if (vpnStatus != null) refreshVpnStatus();
-    }
-
     private void scheduleVpnStatusRefresh() {
         Handler handler = new Handler(Looper.getMainLooper());
         handler.postDelayed(this::refreshVpnStatus, 1000);
