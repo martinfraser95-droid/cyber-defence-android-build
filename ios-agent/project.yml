@@ -17,14 +17,6 @@ targets:
         SWIFT_VERSION: "6.2"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         TARGETED_DEVICE_FAMILY: "1,2"
-        GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
-        INFOPLIST_KEY_CFBundleDisplayName: CyberDefence AI
     info:
-      properties:
-        CFBundleURLTypes:
-          - CFBundleURLName: shop.cyberdefenceai.pairing
-            CFBundleURLSchemes:
-              - cyberdefenceai
-        SUPABASE_URL: https://tkronsciequupvzcezue.supabase.co
-        SUPABASE_PUBLISHABLE_KEY: sb_publishable_0cvl-IKb0ofFHdXU6mR9GA_xDwmhKJb
+      path: App/Info.plist
