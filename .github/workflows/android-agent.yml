@@ -40,6 +40,9 @@ jobs:
       - name: Verify app inventory transparency contract
         run: python3 verify-permission-transparency.py
 
+      - name: Verify WireGuard VPN integration contract
+        run: python3 verify-vpn-contract.py
+
       - name: Verify Android WireGuard VPN integration contract
         run: python3 verify-vpn-contract.py
 
