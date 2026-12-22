@@ -82,7 +82,7 @@ checks = {
     ),
     "cloud build imports Darwin system types in WireGuard C module": "WireGuardKitC.h" in WORKFLOW and "sys/types.h" in WORKFLOW,
     "cloud build compiles iPhone WireGuard backend": "PLATFORM_NAME=iphoneos ARCHS=arm64" in WORKFLOW,
-    "cloud build compiles simulator WireGuard backend": "PLATFORM_NAME=iphonesimulator ARCHS=arm64" in WORKFLOW,
+    "cloud build compiles simulator WireGuard backend using iOS target and simulator SDK": "PLATFORM_NAME=iphoneos ARCHS=arm64 SDKROOT=\"$(xcrun --sdk iphonesimulator --show-sdk-path)\"" in WORKFLOW,
     "extension has a local WireGuard library search path": "Vendor/WireGuardKit/lib/$(PLATFORM_NAME)" in PROJECT,
 }
 
