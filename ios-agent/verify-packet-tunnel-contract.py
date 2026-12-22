@@ -68,7 +68,7 @@ checks = {
     "app exposes one-tap VPN controls": "Connect VPN" in CONTENT_VIEW and "Stop VPN (leak protection stays on)" in CONTENT_VIEW,
     "app exposes safe prior-peer revocation recovery": "revokeVPNProfile()" in APP_MODEL and "Remove previous VPN profile" in CONTENT_VIEW,
     "app removes the saved system VPN profile after peer revocation": "removeProfile()" in APP_MODEL and "removeFromPreferences" in APP_VPN,
-    "app distinguishes server revocation from local profile/key cleanup failures": "Gateway peer removed; profile cleanup pending" in APP_MODEL and "Gateway peer removed; key cleanup pending" in APP_MODEL and "Could not reach VPN server" in APP_MODEL,
+    "app distinguishes server revocation from local profile/key cleanup failures": "gatewayRevocationConfirmed" in APP_MODEL and "Local VPN cleanup pending" in APP_MODEL and "Local VPN key cleanup pending" in APP_MODEL and "Local VPN removed; server cleanup pending" in APP_MODEL,
     "app waits for iOS to confirm VPN stop before removal": "stopAndWait(manager.connection)" in APP_VPN and "disconnectTimedOut" in APP_VPN and "Task.sleep(nanoseconds: 100_000_000)" in APP_VPN,
     "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
     "shared core supports Swift 6.1 compatibility": CORE_PACKAGE.startswith("// swift-tools-version: 6.1"),
