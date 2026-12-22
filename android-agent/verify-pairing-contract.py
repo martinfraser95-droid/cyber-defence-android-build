@@ -42,7 +42,7 @@ checks = {
     "app inventory is limited to launcher-visible apps": "Intent.CATEGORY_LAUNCHER" in worker and "QUERY_ALL_PACKAGES" not in manifest,
     "Android declares launcher app visibility for modern package-visibility rules": "<queries>" in manifest and '<category android:name="android.intent.category.LAUNCHER" />' in manifest,
     "inventory certificate fingerprints are SHA-256": "signingCertificateSha256" in worker and "MessageDigest.getInstance(\"SHA-256\")" in worker,
-    "release version is the expected preview build": "versionCode 13" in gradle and "versionName '0.3.12'" in gradle,
+    "release version is the expected preview build": "versionCode 15" in gradle and "versionName '0.3.14'" in gradle,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
