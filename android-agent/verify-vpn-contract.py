@@ -14,6 +14,7 @@ SENSOR_KEYSTORE = (ROOT / "app/src/main/java/shop/cyberdefence/agent/SensorKeySt
 WORKFLOW = (ROOT.parent / ".github/workflows/android-agent.yml").read_text()
 
 checks = {
+    "Android device credential requests do not follow redirects": "setInstanceFollowRedirects(false)" in SECURITY,
     "Android fails closed when the server rejects a device credential": "code == 401" in SECURITY and "VPNController.disconnect(ctx)" in SECURITY and "VPNPeerClient.revoke(token)" in SECURITY,
     "Android retries server peer cleanup before deleting saved credentials": "if (!peerRemoved)" in SECURITY and "WireGuardKeyStore.delete(ctx)" in SECURITY and "SensorKeyStore.delete(ctx)" in SECURITY,
     "Android persists revoked-device state for the recovery screen": '"credential_revoked", true' in SECURITY and "wasCredentialRejected()" in MAIN and "isVpnPeerRemovalPending()" in MAIN,
