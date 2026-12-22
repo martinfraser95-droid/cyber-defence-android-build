@@ -38,6 +38,7 @@ public enum AgentHeartbeatError: Error, Equatable {
     case invalidConfiguration
     case invalidInput
     case rejected
+    case unauthorized
     case invalidResponse
     case transportFailure
 }
@@ -110,6 +111,9 @@ public struct AgentHeartbeatClient: Sendable {
             throw AgentHeartbeatError.transportFailure
         }
 
+        if response.statusCode == 401 {
+            throw AgentHeartbeatError.unauthorized
+        }
         guard (200..<300).contains(response.statusCode) else {
             throw AgentHeartbeatError.rejected
         }
