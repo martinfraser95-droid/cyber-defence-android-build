@@ -82,7 +82,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             interface.dns = dns
         }
         if let mtu = values["mtu"] as? Int {
-            guard (576...9000).contains(mtu) else { return nil }
+            guard (1280...9000).contains(mtu) else { return nil }
             interface.mtu = UInt16(mtu)
         }
 
