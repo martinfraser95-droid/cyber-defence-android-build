@@ -74,6 +74,29 @@ func TestPoolExhaustion(t *testing.T){
  if _,err:=manager.Create(context.Background(),deviceB,key(2),time.Now().Add(24*time.Hour));err==nil||!strings.Contains(err.Error(),"pool is full"){t.Fatalf("expected pool exhaustion, got %v",err)}
 }
 
+func TestRejectsUnsafeAddressPools(t *testing.T) {
+ cases := []struct {
+  name string
+  configure func(*Config)
+ }{
+  {"IPv4 pool broader than /16", func(cfg *Config) { cfg.ClientPrefix = mustPrefix("10.0.0.0/15"); cfg.ServerAddress = mustAddr("10.0.0.1") }},
+  {"public IPv4 pool", func(cfg *Config) { cfg.ClientPrefix = mustPrefix("198.51.100.0/24"); cfg.ServerAddress = mustAddr("198.51.100.1") }},
+  {"IPv4 pool with host bits set", func(cfg *Config) { cfg.ClientPrefix = mustPrefix("10.77.0.1/24"); cfg.ServerAddress = mustAddr("10.77.0.2") }},
+  {"global IPv6 pool", func(cfg *Config) { cfg.ClientIPv6Prefix = mustPrefix("2001:db8:77::/64"); cfg.ServerIPv6Address = mustAddr("2001:db8:77::1") }},
+  {"link-local IPv6 server", func(cfg *Config) { cfg.ServerIPv6Address = mustAddr("fe80::1") }},
+  {"IPv6 pool with host bits set", func(cfg *Config) { cfg.ClientIPv6Prefix = mustPrefix("fd77:77::1/64"); cfg.ServerIPv6Address = mustAddr("fd77:77::2") }},
+ }
+ for _, tc := range cases {
+  t.Run(tc.name, func(t *testing.T) {
+   cfg := testConfig(filepath.Join(t.TempDir(), "peers.json"))
+   tc.configure(&cfg)
+   if _, err := NewManager(cfg, &fakeRunner{}); err == nil {
+    t.Fatal("unsafe address pool should be rejected")
+   }
+  })
+ }
+}
+
 func TestRejectsInvalidConfigurationAndKeys(t *testing.T){
  cfg:=testConfig(filepath.Join(t.TempDir(),"peers.json"));cfg.ServerPublicKey="not-a-key"
  if _,err:=NewManager(cfg,&fakeRunner{});err==nil{t.Fatal("expected invalid server public key rejection")}
