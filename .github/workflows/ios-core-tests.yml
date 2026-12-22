@@ -3,6 +3,9 @@ name: iOS shared core cloud tests 2026
 on:
   push:
     branches: [main]
+    paths:
+      - 'ios-agent/**'
+      - '.github/workflows/ios-core-tests.yml'
   workflow_dispatch:
 
 concurrency:
@@ -49,8 +52,6 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath /tmp/cyberdefence-ios-derived \
             CODE_SIGNING_ALLOWED=NO \
-            SUPABASE_URL=https://example.supabase.co \
-            SUPABASE_PUBLISHABLE_KEY=public-test-key \
             build
 
       - name: Install, launch and open a pairing link in cloud iPhone Simulator
@@ -63,5 +64,5 @@ jobs:
           APP_PATH="/tmp/cyberdefence-ios-derived/Build/Products/Debug-iphonesimulator/CyberDefenceAI.app"
           xcrun simctl install "$DEVICE_ID" "$APP_PATH"
           xcrun simctl launch "$DEVICE_ID" shop.cyberdefenceai.ios
-          xcrun simctl openurl "$DEVICE_ID" "cyberdefenceai://pair?code=malformed"
+          xcrun simctl openurl "$DEVICE_ID" "cyberdefenceai://pair?code=pair_0000000000000000000000000000000000000000000000000000000000000000"
           xcrun simctl launch "$DEVICE_ID" shop.cyberdefenceai.ios
