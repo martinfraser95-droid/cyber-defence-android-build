@@ -38,7 +38,7 @@ checks = {
     "Android VPN can connect and disconnect through the backend": "Tunnel.State.UP" in CONTROLLER and "Tunnel.State.DOWN" in CONTROLLER,
     "Android reports Connected only after VPN transport, DNS and both default routes are active": "TRANSPORT_VPN" in CONTROLLER and "getDnsServers().isEmpty()" in CONTROLLER and "hasIPv4Default && hasIPv6Default" in CONTROLLER,
     "Android app requests the system VPN consent": "VpnService.prepare(this)" in MAIN and "VPN_PERMISSION_REQUEST" in MAIN,
-    "Android refreshes VPN and lockdown state when returning from system settings": "onResume()" in MAIN and "if (vpnStatus != null) refreshVpnStatus();" in MAIN,
+    "Android refreshes VPN and lockdown state when returning from system settings": "protected void onResume()" in MAIN and "if (hasSensorKeyCredential() || accessRevoked) refreshVpnStatus();" in MAIN,
     "Android refreshes VPN state after tunnel startup settles": "scheduleVpnStatusRefresh()" in MAIN and "postDelayed(this::refreshVpnStatus, 1000)" in MAIN and "postDelayed(this::refreshVpnStatus, 3000)" in MAIN and "postDelayed(this::refreshVpnStatus, 6000)" in MAIN,
     "Android app exposes connect and disconnect controls": 'connectVpn.setText("Connect VPN")' in MAIN and 'disconnectVpn.setText("Disconnect VPN")' in MAIN,
     "Android app exposes gateway peer revocation": "VPNPeerClient.revoke(sensorKey)" in MAIN and "WireGuardKeyStore.delete(this)" in MAIN,
