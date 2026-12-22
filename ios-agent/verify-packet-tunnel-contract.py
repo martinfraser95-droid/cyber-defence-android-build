@@ -36,6 +36,7 @@ checks = {
     "Packet Tunnel lookup applies the explicit access group": "kSecAttrAccessGroup as String: accessGroup" in PROVIDER,
     "app installs the native Network Extension VPN profile": "NETunnelProviderManager()" in APP_VPN and "saveToPreferences" in APP_VPN,
     "app starts the configured packet tunnel": "startVPNTunnel()" in APP_VPN,
+    "app observes actual system VPN status changes": "NEVPNStatusDidChange" in APP_VPN and "refreshStatus()" in APP_VPN,
     "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
