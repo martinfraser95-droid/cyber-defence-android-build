@@ -20,7 +20,7 @@ jobs:
   build:
     name: Compile Android agent 0.3.11
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: android-agent
@@ -64,15 +64,15 @@ jobs:
           set -o pipefail
           gradle --no-daemon --stacktrace --info assembleDebug 2>&1 | tee build.log
 
-      - name: Install and launch on cloud Android 16 emulator
+      - name: Install and launch on cloud Android 15 compatibility emulator
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           working-directory: android-agent
-          api-level: 36
-          target: default
+          api-level: 35
+          target: google_apis
           arch: x86_64
           cores: 2
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 300
           disable-animations: true
           script: |
             set -euo pipefail
