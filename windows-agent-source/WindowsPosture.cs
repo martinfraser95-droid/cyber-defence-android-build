@@ -18,7 +18,7 @@ public static class WindowsPosture
             ["windows_version"] = Environment.OSVersion.Version.ToString(),
             ["windows_build"] = ReadRegistry(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber"),
             ["windows_ubr"] = ReadRegistry(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "UBR"),
-            ["defender_service_running"] = defender.Contains("RUNNING", StringComparison.OrdinalIgnoreCase),
+            ["defender_service_running"] = ParseServiceRunning(defender),
             ["firewall_domain_profile_enabled"] = ProfileEnabled(firewall, "Domain Profile"),
             ["firewall_private_profile_enabled"] = ProfileEnabled(firewall, "Private Profile"),
             ["firewall_public_profile_enabled"] = ProfileEnabled(firewall, "Public Profile"),
@@ -30,12 +30,23 @@ public static class WindowsPosture
         };
     }
 
-    private static bool ProfileEnabled(string output, string profile)
+    // Return null when Windows did not provide a trustworthy state. Treating
+    // command failures or unfamiliar output as "off" creates false alarms.
+    private static bool? ParseServiceRunning(string output)
+    {
+        var match = Regex.Match(output, @"(?im)^\s*STATE\s*:\s*\d+\s+(RUNNING|STOPPED)\s*$");
+        if (!match.Success) return null;
+        return string.Equals(match.Groups[1].Value, "RUNNING", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool? ProfileEnabled(string output, string profile)
     {
         var index = output.IndexOf(profile, StringComparison.OrdinalIgnoreCase);
-        if (index < 0) return false;
+        if (index < 0) return null;
         var section = output[index..Math.Min(output.Length, index + 500)];
-        return Regex.IsMatch(section, @"(?im)^\s*State\s+ON\s*$");
+        var match = Regex.Match(section, @"(?im)^\s*State\s+(ON|OFF)\s*$");
+        if (!match.Success) return null;
+        return string.Equals(match.Groups[1].Value, "ON", StringComparison.OrdinalIgnoreCase);
     }
 
     private static int? ReadRegistry(string key, string name)
