@@ -1,6 +1,6 @@
 import Foundation
 
-public struct SensorCredential: Equatable, Sendable {
+public struct SensorCredential: Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
     public let value: String
 
     public init?(value: String) {
@@ -9,6 +9,9 @@ public struct SensorCredential: Equatable, Sendable {
         }
         self.value = value
     }
+
+    public var description: String { "SensorCredential(<redacted>)" }
+    public var debugDescription: String { "SensorCredential(<redacted>)" }
 }
 
 public struct PairingHTTPResponse: Sendable {
