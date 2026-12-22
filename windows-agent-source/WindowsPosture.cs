@@ -30,6 +30,25 @@ public static class WindowsPosture
         };
     }
 
+    // Deterministic regression checks for parser behavior, including unknown command output.
+    public static void ValidateParserBehavior()
+    {
+        if (ParseServiceRunning("STATE              : 4  RUNNING") != true)
+            throw new InvalidOperationException("Defender RUNNING state was not recognised.");
+        if (ParseServiceRunning("STATE              : 1  STOPPED") != false)
+            throw new InvalidOperationException("Defender STOPPED state was not recognised.");
+        if (ParseServiceRunning("service query failed") is not null)
+            throw new InvalidOperationException("Unknown Defender state must remain unknown.");
+
+        const string profiles = "Domain Profile Settings:\\r\\nState ON\\r\\nPrivate Profile Settings:\\r\\nState OFF\\r\\nPublic Profile Settings:\\r\\nState ON";
+        if (ProfileEnabled(profiles, "Domain Profile") != true ||
+            ProfileEnabled(profiles, "Private Profile") != false ||
+            ProfileEnabled(profiles, "Public Profile") != true)
+            throw new InvalidOperationException("Windows Firewall profile states were not parsed correctly.");
+        if (ProfileEnabled("firewall query failed", "Public Profile") is not null)
+            throw new InvalidOperationException("Unknown firewall state must remain unknown.");
+    }
+
     // Return null when Windows did not provide a trustworthy state. Treating
     // command failures or unfamiliar output as "off" creates false alarms.
     private static bool? ParseServiceRunning(string output)
