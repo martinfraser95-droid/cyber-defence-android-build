@@ -168,6 +168,7 @@ jobs:
           tar -xzf windows-source.tar.gz -C windows
           test -s windows/CyberDefence.WindowsAgent.csproj
           cp windows-agent-source/AgentConfiguration.cs windows-agent-source/WindowsPairing.cs windows-agent-source/Program.cs windows-agent-source/AgentWorker.cs windows-agent-source/ScanTaskClient.cs windows-agent-source/WindowsDefenderStatus.cs windows-agent-source/Install-Agent.ps1 windows-agent-source/Pair-Agent.ps1 windows-agent-source/Uninstall-Agent.ps1 windows-agent-source/README.md windows/
+          cp windows-agent-source/CyberDefence.WindowsAgent.csproj windows/CyberDefence.WindowsAgent.csproj
 
       - name: Verify one-use Windows pairing contract
         shell: bash
