@@ -1,4 +1,5 @@
 name: Windows posture validation
+# Parser regression suite runs before collecting host posture.
 
 on:
   push:
