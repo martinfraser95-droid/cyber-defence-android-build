@@ -124,7 +124,7 @@ jobs:
       - name: Build iOS app and Packet Tunnel extension for Simulator
         working-directory: ios-agent
         run: |
-          xcodebuild -project CyberDefenceAI.xcodeproj             -scheme CyberDefenceAI             -destination 'generic/platform=iOS Simulator'             -derivedDataPath /tmp/cyberdefence-ios-compat-derived             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES             SWIFT_VERSION=6.0             CODE_SIGNING_ALLOWED=NO             build
+          xcodebuild -project CyberDefenceAI.xcodeproj             -scheme CyberDefenceAI             -destination 'generic/platform=iOS Simulator'             -derivedDataPath /tmp/cyberdefence-ios-compat-derived             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES             SWIFT_VERSION=5.0             CODE_SIGNING_ALLOWED=NO             build
 
       - name: Install and launch on cloud iPhone Simulator
         working-directory: ios-agent
