@@ -1,5 +1,6 @@
 import Foundation
 import NetworkExtension
+import Security
 import WireGuardKit
 
 /// Runs the upstream WireGuard engine inside Apple's packet-tunnel extension process.
@@ -9,7 +10,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         guard let configuration = (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration,
-              let tunnel = Self.makeTunnelConfiguration(configuration) else {
+              let privateKey = Self.loadPrivateKeyFromSharedKeychain(),
+              let tunnel = Self.makeTunnelConfiguration(configuration, privateKeyBase64: privateKey) else {
             completionHandler(PacketTunnelError.invalidConfiguration)
             return
         }
@@ -37,9 +39,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
-    private static func makeTunnelConfiguration(_ values: [String: Any]) -> TunnelConfiguration? {
-        guard let privateKeyText = values["privateKey"] as? String,
-              let privateKey = PrivateKey(base64Key: privateKeyText),
+    private static func loadPrivateKeyFromSharedKeychain() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "shop.cyberdefenceai.ios.wireguard",
+            kSecAttrAccount as String: "wireguard-private-key",
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let encoded = String(data: data, encoding: .utf8),
+              PrivateKey(base64Key: encoded) != nil else { return nil }
+        return encoded
+    }
+
+    private static func makeTunnelConfiguration(_ values: [String: Any], privateKeyBase64: String) -> TunnelConfiguration? {
+        guard let privateKey = PrivateKey(base64Key: privateKeyBase64),
               let addressTexts = values["addresses"] as? [String],
               !addressTexts.isEmpty,
               let serverKeyText = values["serverPublicKey"] as? String,
