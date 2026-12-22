@@ -20,6 +20,7 @@ checks = {
     "Android app requests the system VPN consent": "VpnService.prepare(this)" in MAIN and "VPN_PERMISSION_REQUEST" in MAIN,
     "Android app exposes connect and disconnect controls": 'connectVpn.setText("Connect VPN")' in MAIN and 'disconnectVpn.setText("Disconnect VPN")' in MAIN,
     "Android app exposes gateway peer revocation": "VPNPeerClient.revoke(sensorKey)" in MAIN and "WireGuardKeyStore.delete(this)" in MAIN,
+    "Android app only shows peer removal after peer registration": "hasRegisteredVpnPeer()" in MAIN and 'putBoolean("peer_registered", true)' in MAIN and 'putBoolean("peer_registered", false)' in MAIN,
     "Android VPN private key is encrypted with Android Keystore": "AndroidKeyStore" in KEYSTORE and "AES/GCM/NoPadding" in KEYSTORE,
     "Android VPN sends only the public key to provisioning": 'new JSONObject().put("public_key", clientPublicKey)' in CLIENT and '"private_key"' not in CLIENT,
     "Android VPN uses the paired device sensor credential": 'setRequestProperty("Authorization", "Bearer " + sensorKey)' in CLIENT,
