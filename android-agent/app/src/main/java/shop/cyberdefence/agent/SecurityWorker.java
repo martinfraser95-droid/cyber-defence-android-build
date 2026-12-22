@@ -224,7 +224,10 @@ final class SecurityWorker {
                         .put("version_name", pi.versionName == null ? "unknown" : pi.versionName)
                         .put("signer_sha256", signingCertificateSha256(pi))
                         .put("installer_package", installerPackage(pm, packageName))
-                        .put("system_app", (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0);
+                        .put("system_app", (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0)
+                        // Permission transparency only: a requested permission is not proof
+                        // that the app is malicious or that the permission is currently granted.
+                        .put("sensitive_permissions", collectSensitivePermissions(pi));
                 unique.put(packageName, item);
             } catch (PackageManager.NameNotFoundException ignored) { }
             if (unique.size() >= 40) break;
@@ -232,6 +235,47 @@ final class SecurityWorker {
         for (JSONObject item : unique.values()) apps.put(item);
         return apps;
     }
+
+
+    // Report a small allowlist of high-impact permissions declared by each app.
+    // This is a review aid, never a malware verdict or proof of runtime access.
+    private static JSONArray collectSensitivePermissions(PackageInfo pi) throws Exception {
+        JSONArray reported = new JSONArray();
+        String[] requested = pi.requestedPermissions;
+        if (requested == null) return reported;
+        java.util.Set<String> sensitive = new java.util.TreeSet<>(java.util.Arrays.asList(
+                "android.permission.CAMERA",
+                "android.permission.RECORD_AUDIO",
+                "android.permission.ACCESS_FINE_LOCATION",
+                "android.permission.ACCESS_COARSE_LOCATION",
+                "android.permission.ACCESS_BACKGROUND_LOCATION",
+                "android.permission.READ_CONTACTS",
+                "android.permission.WRITE_CONTACTS",
+                "android.permission.READ_CALENDAR",
+                "android.permission.WRITE_CALENDAR",
+                "android.permission.READ_CALL_LOG",
+                "android.permission.WRITE_CALL_LOG",
+                "android.permission.READ_SMS",
+                "android.permission.RECEIVE_SMS",
+                "android.permission.SEND_SMS",
+                "android.permission.READ_PHONE_STATE",
+                "android.permission.CALL_PHONE",
+                "android.permission.READ_MEDIA_IMAGES",
+                "android.permission.READ_MEDIA_VIDEO",
+                "android.permission.READ_MEDIA_AUDIO",
+                "android.permission.READ_EXTERNAL_STORAGE",
+                "android.permission.WRITE_EXTERNAL_STORAGE",
+                "android.permission.REQUEST_INSTALL_PACKAGES",
+                "android.permission.SYSTEM_ALERT_WINDOW"
+        ));
+        java.util.TreeSet<String> matches = new java.util.TreeSet<>();
+        for (String permission : requested) {
+            if (permission != null && sensitive.contains(permission)) matches.add(permission);
+        }
+        for (String permission : matches) reported.put(permission);
+        return reported;
+    }
+
 
 
     // Certificate fingerprint helps identify repackaged apps; it is not itself a malware verdict.
