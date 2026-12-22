@@ -40,7 +40,7 @@ public static class WindowsPosture
         if (ParseServiceRunning("service query failed") is not null)
             throw new InvalidOperationException("Unknown Defender state must remain unknown.");
 
-        const string profiles = "Domain Profile Settings:\\r\\nState ON\\r\\nPrivate Profile Settings:\\r\\nState OFF\\r\\nPublic Profile Settings:\\r\\nState ON";
+        const string profiles = "Domain Profile Settings:\r\nState ON\r\nPrivate Profile Settings:\r\nState OFF\r\nPublic Profile Settings:\r\nState ON";
         if (ProfileEnabled(profiles, "Domain Profile") != true ||
             ProfileEnabled(profiles, "Private Profile") != false ||
             ProfileEnabled(profiles, "Public Profile") != true)
