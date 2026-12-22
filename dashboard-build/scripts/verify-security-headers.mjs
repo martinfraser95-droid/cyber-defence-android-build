@@ -26,5 +26,5 @@ assert.ok(csp.includes("https://*.supabase.co"), "CSP must allow the configured 
 assert.ok(csp.includes("wss://*.supabase.co"), "CSP must allow Supabase Realtime WebSockets");
 assert.ok(!csp.includes("'unsafe-eval'"), "CSP must not allow unsafe-eval");
 assert.ok(!csp.includes("'unsafe-inline'"), "CSP must not allow inline scripts or styles");
-assert.ok(config.rewrites?.some((route) => route.source === "/dashboard" && route.destination === "/index.html"), "Dashboard sign-in route must resolve to the SPA entry point");
+assert.ok(config.rewrites?.some((route) => route.source === "/dashboard" && route.destination === "/dashboard/index.html"), "Dashboard sign-in route must resolve to the SPA entry point");
 console.log("Security header policy passed all checks.");
