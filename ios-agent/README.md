@@ -1,6 +1,6 @@
 # iOS shared core — development foundation
 
-This package contains the shared Swift core and the initial CyberDefence AI SwiftUI iPhone app.
+The `CyberDefenceCore` local Swift package lives in `ios-agent/CyberDefenceCore`; the initial CyberDefence AI SwiftUI iPhone app lives in `ios-agent/App`.
 
 Current scope:
 - Strictly validate the one-use `cyberdefenceai://pair?code=...` deep link format used by the Android agent and backend.
@@ -14,4 +14,4 @@ Current scope:
 
 The SwiftUI app and basic pairing/heartbeat flow now exist. The NetworkExtension Packet Tunnel Provider, production WireGuard runtime, real VPN gateway configuration, iOS antivirus capability and physical iPhone testing remain outstanding.
 
-The macOS 26 cloud workflow passed run [50990495559](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50990495559): all 7 initial Swift pairing-link tests passed, and the shared core compiled for both iOS Simulator and iPhone device architectures using Xcode 27 / Swift 6.2. Pairing redemption, Keychain storage and X25519 key-pair regression tests have since been added. The full app workflow now also generates an Xcode project, builds for iOS Simulator, installs and launches on a cloud iPhone Simulator, and opens a pairing deep link. Its latest queued run was cancelled before producing build logs, so the app build and Simulator smoke test remain unverified. A passing package build does not verify the app UI, VPN entitlement, packet tunnel behavior or a physical iPhone.
+The macOS 26 cloud workflow passed run [50990495559](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50990495559): all 7 initial Swift pairing-link tests passed, and the shared core compiled for both iOS Simulator and iPhone device architectures using Xcode 27 / Swift 6.2. Pairing redemption, Keychain storage and X25519 key-pair regression tests have since been added. The full app workflow generates an Xcode project with XcodeGen, builds for iOS Simulator, installs and launches on a cloud iPhone Simulator, and opens a pairing deep link. The first attempt exposed an XcodeGen local-package path issue; the Swift package is now in a dedicated directory and the corrected cloud run has been triggered. The app build and Simulator smoke test remain unverified until that run passes. A passing package build does not verify the app UI, VPN entitlement, packet tunnel behavior or a physical iPhone.
