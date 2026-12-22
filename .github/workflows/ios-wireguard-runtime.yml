@@ -1,0 +1,83 @@
+name: Build pinned WireGuard iOS runtime prerequisites
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ios-wireguard-runtime.yml'
+      - 'ios-agent/wireguard-runtime/**'
+
+permissions:
+  contents: read
+
+jobs:
+  wireguard-runtime:
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - name: Check out CyberDefence AI
+        uses: actions/checkout@v4
+
+      - name: Set up Go toolchain for pinned upstream runtime
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.20.14'
+          cache: false
+
+      - name: Check Apple build tools
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          go version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Fetch pinned upstream WireGuard Apple source
+        run: |
+          set -euo pipefail
+          git clone https://github.com/WireGuard/wireguard-apple.git /tmp/wireguard-apple
+          cd /tmp/wireguard-apple
+          git checkout 2fec12a6e1f6e3460b6ee483aa00ad29cddadab1
+          test "$(git rev-parse HEAD)" = "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1"
+          printf '%s\n' "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" > "$GITHUB_WORKSPACE/wireguard-upstream-commit.txt"
+
+      - name: Build WireGuard Go backend for physical iPhone arm64
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/ios-agent/wireguard-runtime/iphoneos"
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo \
+            PLATFORM_NAME=iphoneos ARCHS=arm64 \
+            CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/wireguard-runtime/iphoneos" \
+            CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-iphoneos build
+          test -s "$GITHUB_WORKSPACE/ios-agent/wireguard-runtime/iphoneos/libwg-go.a"
+
+      - name: Build WireGuard Go backend for Apple Silicon iOS Simulator
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/ios-agent/wireguard-runtime/iphonesimulator"
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo \
+            PLATFORM_NAME=iphonesimulator ARCHS=arm64 \
+            CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/wireguard-runtime/iphonesimulator" \
+            CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator build
+          test -s "$GITHUB_WORKSPACE/ios-agent/wireguard-runtime/iphonesimulator/libwg-go.a"
+
+      - name: Verify static library architectures and upstream pin
+        run: |
+          set -euo pipefail
+          xcrun lipo -info ios-agent/wireguard-runtime/iphoneos/libwg-go.a
+          xcrun lipo -info ios-agent/wireguard-runtime/iphonesimulator/libwg-go.a
+          grep -qx '2fec12a6e1f6e3460b6ee483aa00ad29cddadab1' wireguard-upstream-commit.txt
+
+      - name: Upload reproducible WireGuard runtime build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyberdefence-wireguard-go-ios-prerequisites
+          path: |
+            ios-agent/wireguard-runtime/iphoneos/libwg-go.a
+            ios-agent/wireguard-runtime/iphoneos/wireguard-go-version.h
+            ios-agent/wireguard-runtime/iphonesimulator/libwg-go.a
+            ios-agent/wireguard-runtime/iphonesimulator/wireguard-go-version.h
+            wireguard-upstream-commit.txt
+          if-no-files-found: error
+          retention-days: 30
