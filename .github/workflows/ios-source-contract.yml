@@ -1,0 +1,58 @@
+name: iOS VPN source contracts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ios-agent/**'
+      - '.github/workflows/ios-source-contract.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios-agent/**'
+      - '.github/workflows/ios-source-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-contract:
+    name: Validate iOS VPN source and entitlement contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Verify Packet Tunnel and WireGuard integration contracts
+        working-directory: ios-agent
+        run: python3 verify-packet-tunnel-contract.py
+
+      - name: Validate iOS property lists and entitlements
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          root = Path("ios-agent")
+          app = plistlib.loads((root / "App/Info.plist").read_bytes())
+          tunnel = plistlib.loads((root / "PacketTunnel/Info.plist").read_bytes())
+          app_entitlements = plistlib.loads((root / "App/CyberDefenceAI.entitlements").read_bytes())
+          tunnel_entitlements = plistlib.loads((root / "PacketTunnel/PacketTunnel.entitlements").read_bytes())
+
+          extension = tunnel.get("NSExtension", {})
+          assert extension.get("NSExtensionPointIdentifier") == "com.apple.networkextension.packet-tunnel"
+          assert "PacketTunnelProvider" in extension.get("NSExtensionPrincipalClass", "")
+          assert app.get("CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP") == "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared"
+          assert tunnel.get("CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP") == "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared"
+          assert "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in app_entitlements.get("keychain-access-groups", [])
+          assert "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in tunnel_entitlements.get("keychain-access-groups", [])
+          assert "packet-tunnel-provider" in tunnel_entitlements.get("com.apple.developer.networking.networkextension", [])
+          print("All iOS Info.plist and entitlement checks passed")
+          PY
