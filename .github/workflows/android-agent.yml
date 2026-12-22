@@ -65,9 +65,14 @@ jobs:
         with:
           working-directory: android-agent
           api-level: 36
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_6
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          disk-size: 4G
+          emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics
           disable-animations: true
           script: |
