@@ -64,6 +64,7 @@ jobs:
           cp -R /tmp/wireguard-apple/Sources/WireGuardKit ios-agent/Vendor/WireGuardKit/Sources/
           cp -R /tmp/wireguard-apple/Sources/WireGuardKitC ios-agent/Vendor/WireGuardKit/Sources/
           cp -R /tmp/wireguard-apple/Sources/WireGuardKitGo ios-agent/Vendor/WireGuardKit/Sources/
+          python3 -c 'from pathlib import Path; p=Path("ios-agent/Vendor/WireGuardKit/Sources/WireGuardKitC/WireGuardKitC.h"); s=p.read_text(); assert "#include <sys/types.h>" not in s; p.write_text(s.replace("#include \\"key.h\\"", "#include <sys/types.h>\\n#include \\"key.h\\"", 1))'
           cp /tmp/wireguard-apple/Package.swift ios-agent/Vendor/WireGuardKit/Package.swift
           python3 -c 'from pathlib import Path; p=Path("ios-agent/Vendor/WireGuardKit/Package.swift"); s=p.read_text(); assert s.startswith("// swift-tools-version:5.3"); p.write_text(s.replace("// swift-tools-version:5.3", "// swift-tools-version:5.5", 1))'
           mkdir -p ios-agent/Vendor/WireGuardKit/lib/iphoneos ios-agent/Vendor/WireGuardKit/lib/iphonesimulator
