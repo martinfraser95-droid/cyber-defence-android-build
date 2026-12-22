@@ -1,0 +1,71 @@
+package main
+
+import (
+ "bytes"
+ "context"
+ "errors"
+ "fmt"
+ "log"
+ "net"
+ "net/http"
+ "net/netip"
+ "os"
+ "os/exec"
+ "strconv"
+ "strings"
+ "time"
+
+ "cyberdefenceai/vpn-gateway/internal/gateway"
+)
+
+type execRunner struct{}
+func(execRunner)Run(ctx context.Context,name string,args ...string)([]byte,error){
+ output,err:=exec.CommandContext(ctx,name,args...).CombinedOutput()
+ if err!=nil{return nil,fmt.Errorf("%s failed: %w: %s",name,err,strings.TrimSpace(string(output)))}
+ return output,nil
+}
+func required(name string)(string,error){value:=strings.TrimSpace(os.Getenv(name));if value==""{return "",fmt.Errorf("%s is required",name)};return value,nil}
+func main(){if err:=run();err!=nil{log.Fatal(err)}}
+func run()error{
+ iface,err:=required("WG_INTERFACE");if err!=nil{return err}
+ prefixText,err:=required("WG_CLIENT_CIDR");if err!=nil{return err}
+ prefix,err:=netip.ParsePrefix(prefixText);if err!=nil{return err}
+ serverText,err:=required("WG_SERVER_ADDRESS");if err!=nil{return err}
+ serverAddress,err:=netip.ParseAddr(serverText);if err!=nil{return err}
+ privateKeyFile,err:=required("WG_SERVER_PRIVATE_KEY_FILE");if err!=nil{return err}
+ endpointHost,err:=required("WG_ENDPOINT_HOST");if err!=nil{return err}
+ portText,err:=required("WG_ENDPOINT_PORT");if err!=nil{return err}
+ port,err:=strconv.Atoi(portText);if err!=nil||port<1||port>65535{return errors.New("WG_ENDPOINT_PORT must be 1-65535")}
+ controlToken,err:=required("WG_CONTROL_TOKEN");if err!=nil{return err}
+ if len(controlToken)<32{return errors.New("WG_CONTROL_TOKEN must be at least 32 characters")}
+ allowedText,err:=required("WG_ALLOWED_IPS");if err!=nil{return err}
+ dnsText,err:=required("WG_DNS_SERVERS");if err!=nil{return err}
+ stateFile,err:=required("WG_STATE_FILE");if err!=nil{return err}
+ mtuText:=os.Getenv("WG_MTU");mtu:=1380
+ if mtuText!=""{mtu,err=strconv.Atoi(mtuText);if err!=nil{return err}}
+ if strings.ContainsAny(endpointHost,"/ \t\n")||strings.Contains(endpointHost,"://"){return errors.New("WG_ENDPOINT_HOST must be a host name or IP address")}
+ endpoint:=net.JoinHostPort(endpointHost,strconv.Itoa(port))
+ privateKey,err:=os.ReadFile(privateKeyFile);if err!=nil{return err}
+ privateKey=strings.TrimSpace(privateKey)
+ if len(privateKey)==0{return errors.New("WireGuard server private key file is empty")}
+ ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel()
+ pub,err:=exec.CommandContext(ctx,"wg","pubkey").Output()
+ _=pub
+ _=err
+ cmd:=exec.CommandContext(ctx,"wg","pubkey");cmd.Stdin=bytes.NewReader(privateKey)
+ pub,err=cmd.Output();if err!=nil{return fmt.Errorf("could not derive WireGuard server public key: %w",err)}
+ cfg:=gateway.Config{
+  Interface:iface,ClientPrefix:prefix,ServerAddress:serverAddress,
+  ServerPublicKey:strings.TrimSpace(string(pub)),Endpoint:endpoint,
+  AllowedIPs:splitCSV(allowedText),DNSServers:splitCSV(dnsText),MTU:mtu,StateFile:stateFile,
+ }
+ manager,err:=gateway.NewManager(cfg,execRunner{});if err!=nil{return err}
+ api,err:=gateway.NewAPI(manager,controlToken);if err!=nil{return err}
+ listen:=strings.TrimSpace(os.Getenv("WG_CONTROL_LISTEN"));if listen==""{listen="127.0.0.1:8787"}
+ host,_,err:=net.SplitHostPort(listen);if err!=nil{return err}
+ ip:=net.ParseIP(host);if ip==nil||!ip.IsLoopback(){return errors.New("WG_CONTROL_LISTEN must bind to localhost; expose it only through an authenticated TLS reverse proxy")}
+ server:=&http.Server{Addr:listen,Handler:api.Handler(),ReadHeaderTimeout:5*time.Second,ReadTimeout:10*time.Second,WriteTimeout:15*time.Second,IdleTimeout:60*time.Second}
+ log.Printf("VPN gateway control API listening on %s",listen)
+ return server.ListenAndServe()
+}
+func splitCSV(value string)[]string{parts:=strings.Split(value,",");out:=make([]string,0,len(parts));for _,part:=range parts{if trimmed:=strings.TrimSpace(part);trimmed!=""{out=append(out,trimmed)}};return out}
