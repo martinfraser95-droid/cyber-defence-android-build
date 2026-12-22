@@ -18,14 +18,14 @@ The current app is a device-enrolment and basic check-in preview. It does **not*
 
 ## Cloud verification
 
-The macOS 26 cloud workflow passed run [51039755928](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51039755928). Verified stages:
+The macOS 26 cloud workflow run [51039755928](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51039755928) completed all substantive build and Simulator steps successfully:
 - Swift unit tests passed.
 - Shared core compiled for iOS Simulator arm64 and iPhone device arm64.
 - XcodeGen generated the application project.
 - The SwiftUI app built for iOS Simulator.
 - The app installed and launched in a cloud iPhone Simulator, and the pairing deep link was opened.
 
-This is a simulator build and launch smoke test. The workflow opens a deliberately invalid test pairing code; it does not prove successful live Supabase pairing, a real iPhone installation, VPN traffic tunnelling, antivirus behavior, Apple production signing or production readiness.
+**Run-status qualification:** GitHub marked the overall job conclusion as cancelled during finalisation, despite the listed build and Simulator steps reporting success. This is not being counted as a clean overall workflow pass. The smoke test opens a deliberately invalid test pairing code; it does not prove successful live Supabase pairing, a real iPhone installation, VPN traffic tunnelling, antivirus behavior, Apple production signing or production readiness.
 
 ## Next implementation milestones
 
