@@ -34,21 +34,30 @@ final class AppModel: ObservableObject {
 
         isBusy = true
         defer { isBusy = false }
+        let credential: SensorCredential
         do {
             let client = try PairingRedemptionClient(
                 supabaseURL: configuration.url,
                 publishableKey: configuration.publishableKey
             )
-            let credential = try await client.redeem(code: pairingLink.code)
+            credential = try await client.redeem(code: pairingLink.code)
             try credentialStore.save(credential)
+        } catch {
+            isConnected = false
+            statusTitle = "Could not finish setup"
+            statusMessage = "The setup link may have expired, or secure device storage may be unavailable. Create a new connection link in your dashboard and try again."
+            return
+        }
+
+        do {
             try await sendHeartbeat(using: credential, configuration: configuration)
             isConnected = true
             statusTitle = "Connected"
             statusMessage = "This \(deviceLabel) has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
         } catch {
             isConnected = false
-            statusTitle = "Could not connect"
-            statusMessage = "This setup link may have expired or already been used. Create a new connection link in your dashboard and try again."
+            statusTitle = "Device linked; check-in pending"
+            statusMessage = "Your setup link was accepted and saved, but the server has not confirmed a check-in yet. Check your internet connection and tap Check connection. You do not need a new setup link."
         }
     }
 
