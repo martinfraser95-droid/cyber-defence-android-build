@@ -40,7 +40,7 @@ jobs:
         run: |
           $version = dotnet --version
           Write-Output "Using .NET SDK $version"
-          if ($version -notmatch '^10\\.0\\.') { throw "Expected pinned .NET 10 SDK, got $version." }
+          if ($version -notmatch '^10\.0\.') { throw "Expected pinned .NET 10 SDK, got $version." }
 
       - name: Prepare canonical Windows source
         shell: pwsh
