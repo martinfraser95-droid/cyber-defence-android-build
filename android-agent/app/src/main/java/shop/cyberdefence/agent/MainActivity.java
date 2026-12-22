@@ -222,8 +222,9 @@ public class MainActivity extends Activity {
         connectVpn.setVisibility(linked ? View.VISIBLE : View.GONE);
         disconnectVpn.setVisibility(View.GONE);
         removeVpn.setVisibility(linked && hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
-        lockdownStatus.setVisibility(linked ? View.VISIBLE : View.GONE);
-        lockdownSettings.setVisibility(linked ? View.VISIBLE : View.GONE);
+        boolean peerRegistered = linked && hasRegisteredVpnPeer();
+        lockdownStatus.setVisibility(peerRegistered ? View.VISIBLE : View.GONE);
+        lockdownSettings.setVisibility(peerRegistered ? View.VISIBLE : View.GONE);
     }
 
     private void requestVpnPermission() {
@@ -317,6 +318,16 @@ public class MainActivity extends Activity {
 
     private void removeVpnProfile() {
         if (vpnBusy) return;
+        try {
+            if (VPNController.isLockdownEnabled(this)) {
+                vpnStatus.setText("Turn off Block connections without VPN in Android VPN settings before removing this profile, otherwise Android may block all internet traffic.");
+                startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS));
+                return;
+            }
+        } catch (Exception e) {
+            vpnStatus.setText("Android lockdown status could not be checked. Open VPN settings and confirm lockdown is off before removing this profile.");
+            return;
+        }
         vpnBusy = true;
         removeVpn.setEnabled(false);
         vpnStatus.setText("Removing this phone's VPN profile...");
@@ -428,9 +439,9 @@ public class MainActivity extends Activity {
                             ? "VPN connected. Android confirms the WireGuard tunnel is running."
                             : "VPN not connected.");
                     lockdownStatus.setText(lockdown
-                            ? "Leak protection is enabled: Always-on VPN and Block connections without VPN."
+                            ? "Leak protection is enabled. Android will block internet traffic if this VPN stops."
                             : alwaysOn
-                                ? "Always-on VPN is enabled. Turn on Block connections without VPN to prevent traffic bypass."
+                                ? "Always-on VPN is enabled. Turn on Block connections without VPN to stop traffic bypass."
                                 : "VPN leak protection is off. Enable Always-on VPN and Block connections without VPN in Android settings.");
                     connectVpn.setVisibility(connected ? View.GONE : View.VISIBLE);
                     disconnectVpn.setVisibility(connected ? View.VISIBLE : View.GONE);
