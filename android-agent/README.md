@@ -28,12 +28,13 @@ The dashboard's **Check my device** and per-device **Check now** actions open th
 - It does not perform a full file or malware scan.
 - It does not identify every malicious app or remove/clean infected files.
 - It does not monitor all running processes or network traffic.
-- It does not provide VPN, firewall, kill-switch, quarantine or automatic remediation.
+- It does not yet provide production VPN protection. Version 0.4.0 contains the WireGuard tunnel engine and connection controls, but the gateway and Supabase peer functions are not deployed, so no customer internet traffic is protected yet.
+- It does not provide an independent firewall, verified kill switch/lockdown, quarantine or automatic remediation.
 - A queued scan request is not proof that a malware scan has run.
 
 ## Build and testing
 
-Current preview version: **0.3.15** (version code 16). The granted-permission telemetry uses Android package metadata at inventory time; it is not a live permission-use monitor. Version 0.3.15 passed cloud workflow [51048901812](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51048901812), including pairing-contract checks, permission-transparency checks, Android lint, APK compilation, hosted Android 15 emulator installation, app launch, pairing deep-link launch and debug APK artifact upload. Version 0.3.13 adds transparent reporting of Android's debuggable-app flag. Version 0.3.15 separately reports runtime-granted sensitive permissions, validates that grants are allowlisted and declared, and retains the distinction between permission access and malware evidence.
+Current preview version: **0.4.0** (version code 17). The granted-permission telemetry uses Android package metadata at inventory time; it is not a live permission-use monitor. The 0.4.0 preview passed pairing, permission-transparency and VPN contract checks, Android lint, APK compilation, and hosted Android 15 emulator install/launch in [workflow 51062918617](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51062918617). A further build [51063379777](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51063379777) is validating the stricter OS-reported VPN status check requiring an active VPN transport, DNS and both default routes. Version 0.3.13 added transparent reporting of Android's debuggable-app flag. Version 0.3.15 separately reports runtime-granted sensitive permissions, validates that grants are allowlisted and declared, and retains the distinction between permission access and malware evidence.
 
 The debug APK is a test artifact, not a signed Play Store release. The emulator test verifies installation, launch and deep-link routing; its deliberately invalid pairing code does not prove successful live Supabase pairing. Physical-phone installation, live pairing, heartbeat delivery and background-check behavior still require real-device testing.
 
