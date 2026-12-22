@@ -51,6 +51,7 @@ if (args.Length == 1 && args[0] == "--self-test")
 {
     if (!OperatingSystem.IsWindows())
         throw new PlatformNotSupportedException("Windows self-test must run on Windows.");
+    WindowsPosture.ValidateParserBehavior();
     var posture = await WindowsPosture.CollectAsync(CancellationToken.None);
     var defenderStatus = await WindowsDefenderStatus.CollectAsync(CancellationToken.None);
     string[] required = [
