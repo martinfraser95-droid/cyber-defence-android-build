@@ -36,7 +36,7 @@ struct ContentView: View {
                             Circle()
                                 .fill(model.isConnected ? Color.green : Color.orange)
                                 .frame(width: 9, height: 9)
-                            Text(model.isConnected ? "Connected" : "Not connected")
+                            Text(model.isConnected ? "Connected" : (model.statusTitle == "Device linked; check-in pending" ? "Linked" : "Not connected"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.white)
                         }
