@@ -19,8 +19,9 @@ func(f *fakeRunner)Run(_ context.Context,name string,args ...string)([]byte,erro
 }
 func testConfig(path string)Config{
  return Config{Interface:"wg0",ClientPrefix:mustPrefix("10.77.0.0/29"),ServerAddress:mustAddr("10.77.0.1"),
+  ClientIPv6Prefix:mustPrefix("fd77:77::/64"),ServerIPv6Address:mustAddr("fd77:77::1"),
   ServerPublicKey:base64.StdEncoding.EncodeToString(bytesOf(7)),Endpoint:"vpn.example.test:51820",
-  AllowedIPs:[]string{"0.0.0.0/0"},DNSServers:[]string{"10.77.0.1"},MTU:1380,StateFile:path}
+  AllowedIPs:[]string{"0.0.0.0/0","::/0"},DNSServers:[]string{"10.77.0.1","fd77:77::1"},MTU:1380,StateFile:path}
 }
 func bytesOf(v byte)[]byte{b:=make([]byte,32);for i:=range b{b[i]=v};return b}
 func mustPrefix(v string)netip.Prefix{p,e:=netip.ParsePrefix(v);if e!=nil{panic(e)};return p}
@@ -33,7 +34,8 @@ func TestCreateIsIdempotentAndPersistsPeer(t *testing.T){
  path:=filepath.Join(t.TempDir(),"state","peers.json");runner:=&fakeRunner{}
  manager,err:=NewManager(testConfig(path),runner);if err!=nil{t.Fatal(err)}
  first,err:=manager.Create(context.Background(),deviceA,key(1));if err!=nil{t.Fatal(err)}
- if len(first.Addresses)!=1||first.Addresses[0]!="10.77.0.2/32"{t.Fatalf("unexpected address: %#v",first.Addresses)}
+ if len(first.Addresses)!=2||first.Addresses[0]!="10.77.0.2/32"||first.Addresses[1]!="fd77:77::2/128"{t.Fatalf("unexpected dual-stack addresses: %#v",first.Addresses)}
+ if !strings.Contains(runner.calls[0][6],"fd77:77::2/128"){t.Fatalf("WireGuard peer command omitted IPv6 route: %#v",runner.calls[0])}
  second,err:=manager.Create(context.Background(),deviceA,key(1));if err!=nil{t.Fatal(err)}
  if first.Addresses[0]!=second.Addresses[0]||len(runner.calls)!=1{t.Fatal("same device/key should be idempotent")}
  info,err:=os.Stat(path);if err!=nil{t.Fatal(err)}
@@ -54,7 +56,7 @@ func TestDeleteRemovesPeerAndFreesAddress(t *testing.T){
  first,err:=manager.Create(context.Background(),deviceA,key(1));if err!=nil{t.Fatal(err)}
  if err:=manager.Delete(context.Background(),deviceA);err!=nil{t.Fatal(err)}
  next,err:=manager.Create(context.Background(),deviceB,key(2));if err!=nil{t.Fatal(err)}
- if first.Addresses[0]!=next.Addresses[0]{t.Fatal("deleted address should be reusable")}
+ if first.Addresses[0]!=next.Addresses[0]||first.Addresses[1]!=next.Addresses[1]{t.Fatal("deleted dual-stack addresses should be reusable")}
 }
 
 func TestGatewayCommandFailureDoesNotPersistPeer(t *testing.T){
