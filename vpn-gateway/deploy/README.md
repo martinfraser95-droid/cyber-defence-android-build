@@ -87,3 +87,11 @@ sudo nft add rule inet cyberdefence_vpn forward iifname "wg0" meta nfproto ipv6 
 ```
 
 This drops forwarded IPv6 traffic while still allowing IPv6 DNS requests addressed to the gateway itself. Confirm that the rule is active after reboot and that no other firewall path forwards tunnel IPv6 traffic. Real-device IPv6 leak tests are still required before describing the VPN as production protection.
+
+## Included host configuration examples
+
+- `wireguard/wg0.conf.example`: dual-stack WireGuard interface address and listen-port template. Replace the private-key placeholder locally; never commit the real key.
+- `unbound/cyberdefence-vpn.conf`: private recursive DNS resolver binding to the gateway's IPv4 and IPv6 ULA addresses, restricted to VPN client subnets.
+- `nftables/ipv6-fail-closed.nft`: explicit IPv6 forward drop for traffic entering from `wg0`. Integrate this into the host's existing nftables policy and verify the effective ruleset after reload.
+
+Copy the Unbound configuration to `/etc/unbound/unbound.conf.d/`, validate it with `unbound-checkconf`, then restart Unbound. Copy the nftables example only after reviewing the host's current firewall; do not replace an existing firewall configuration with this example.
