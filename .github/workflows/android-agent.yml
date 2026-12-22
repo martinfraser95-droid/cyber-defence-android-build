@@ -79,6 +79,15 @@ jobs:
           set -o pipefail
           gradle --no-daemon --stacktrace --info assembleDebug 2>&1 | tee build.log
 
+      - name: Verify the merged manifest registers WireGuard's VPN service
+        run: |
+          set -euo pipefail
+          manifest="$(find app/build/intermediates/merged_manifest/debug -name AndroidManifest.xml -type f | head -n 1)"
+          test -n "$manifest"
+          grep -Fq 'com.wireguard.android.backend.GoBackend$VpnService' "$manifest"
+          grep -Fq 'android.permission.BIND_VPN_SERVICE' "$manifest"
+          grep -Fq 'android.net.VpnService' "$manifest"
+
       - name: Enable KVM when available; prepare TCG fallback otherwise
         run: |
           if [ -e /dev/kvm ]; then
