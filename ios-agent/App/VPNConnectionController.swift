@@ -60,7 +60,8 @@ final class VPNConnectionController: ObservableObject {
             "addresses": clientAddresses,
             "allowedIPs": peer.allowedIPs,
             "dnsServers": peer.dnsServers,
-            "mtu": peer.mtu
+            "mtu": peer.mtu,
+            "persistentKeepalive": Int(peer.persistentKeepalive)
         ]
 
         manager.protocolConfiguration = tunnelProtocol
