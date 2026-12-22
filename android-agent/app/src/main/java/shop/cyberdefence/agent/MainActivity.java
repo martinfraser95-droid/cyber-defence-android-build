@@ -323,13 +323,17 @@ public class MainActivity extends Activity {
     private void removeVpnProfile() {
         if (vpnBusy) return;
         try {
-            if (VPNController.isLockdownEnabled(this)) {
-                vpnStatus.setText("Turn off Block connections without VPN in Android VPN settings before removing this profile, otherwise Android may block all internet traffic.");
+            boolean alwaysOn = VPNController.isAlwaysOn(this);
+            boolean lockdown = VPNController.isLockdownEnabled(this);
+            if (alwaysOn || lockdown) {
+                vpnStatus.setText(lockdown
+                        ? "Turn off Always-on VPN and Block connections without VPN in Android VPN settings before removing this profile, otherwise Android may block all internet traffic."
+                        : "Turn off Always-on VPN in Android VPN settings before removing this profile.");
                 startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS));
                 return;
             }
         } catch (Exception e) {
-            vpnStatus.setText("Android lockdown status could not be checked. Open VPN settings and confirm lockdown is off before removing this profile.");
+            vpnStatus.setText("Android VPN safety settings could not be checked. Open VPN settings and turn off Always-on VPN and lockdown before removing this profile.");
             return;
         }
         vpnBusy = true;
