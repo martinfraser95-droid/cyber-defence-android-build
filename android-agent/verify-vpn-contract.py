@@ -17,7 +17,7 @@ WORKFLOW = (ROOT.parent / ".github/workflows/android-agent.yml").read_text()
 checks = {
     "Android one-time pairing codes do not follow redirects": "setInstanceFollowRedirects(false)" in PAIRING and '.put("code", code)' in PAIRING,
     "Android device credential requests do not follow redirects": "setInstanceFollowRedirects(false)" in SECURITY,
-    "Android can delete revoked device credentials after server peer removal": "static void delete(Context context)" in SENSOR_KEYSTORE and "SensorKeyStore.delete(ctx)" in SECURITY and "SensorKeyStore.delete(this)" in MAIN,
+    "Android can delete revoked device credentials after server peer removal": "static synchronized void delete(Context context)" in SENSOR_KEYSTORE and "SensorKeyStore.delete(ctx)" in SECURITY and "SensorKeyStore.delete(this)" in MAIN,
     "Android fails closed when the server rejects a device credential": "code == 401" in SECURITY and "VPNController.disconnect(ctx)" in SECURITY and "VPNPeerClient.revoke(token)" in SECURITY,
     "Android retries server peer cleanup before deleting saved credentials": "if (!peerRemoved)" in SECURITY and "WireGuardKeyStore.delete(ctx)" in SECURITY and "SensorKeyStore.delete(ctx)" in SECURITY,
     "Android persists revoked-device state for the recovery screen": '"credential_revoked", true' in SECURITY and "credential_revoked" in MAIN and "vpn_peer_removal_pending" in MAIN,
