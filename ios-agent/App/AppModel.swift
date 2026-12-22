@@ -19,6 +19,7 @@ final class AppModel: ObservableObject {
     }
 
     func handleSetupLink(_ url: URL) async {
+        guard !isBusy else { return }
         guard let pairingLink = PairingLink(url: url) else {
             statusTitle = "Setup link not recognised"
             statusMessage = "Open the latest one-time connection link from your CyberDefence AI dashboard."
@@ -51,6 +52,7 @@ final class AppModel: ObservableObject {
     }
 
     func refreshConnection() async {
+        guard !isBusy else { return }
         guard let credentialStore else {
             statusTitle = "Setup is not ready"
             statusMessage = "Secure device storage is unavailable on this device."
