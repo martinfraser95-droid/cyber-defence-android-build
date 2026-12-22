@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var model: AppModel
+    @State private var showingRemoveVPNConfirmation = false
 
     var body: some View {
         ZStack {
@@ -97,7 +98,7 @@ struct ContentView: View {
                         } label: {
                             HStack {
                                 if model.isVPNBusy { ProgressView().tint(Color.black) }
-                                Text(model.isVPNBusy ? "Setting up VPN…" : (model.isVPNConnected ? "Disconnect VPN" : "Connect VPN"))
+                                Text(model.isVPNBusy ? "Setting up VPN…" : (model.isVPNConnected ? "Stop VPN (leak protection stays on)" : "Connect VPN"))
                                     .fontWeight(.bold)
                             }
                             .frame(maxWidth: .infinity)
@@ -107,11 +108,11 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .disabled(model.isVPNBusy || !model.isLinked)
-                        if model.vpnStatusTitle == "VPN setup needs attention" {
+                        if model.isLinked {
                             Button {
-                                Task { await model.revokeVPNProfile() }
+                                showingRemoveVPNConfirmation = true
                             } label: {
-                                Text("Remove previous VPN profile")
+                                Text(model.vpnStatusTitle == "VPN setup needs attention" ? "Remove previous VPN profile" : "Remove VPN profile")
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
@@ -119,6 +120,18 @@ struct ContentView: View {
                                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.24)))
                             }
                             .disabled(model.isVPNBusy)
+                            .confirmationDialog(
+                                "Remove VPN profile?",
+                                isPresented: $showingRemoveVPNConfirmation,
+                                titleVisibility: .visible
+                            ) {
+                                Button("Remove profile", role: .destructive) {
+                                    Task { await model.revokeVPNProfile() }
+                                }
+                                Button("Cancel", role: .cancel) { }
+                            } message: {
+                                Text("This revokes the VPN gateway peer, removes the local profile and private key, and turns off VPN leak protection. Device check-in remains linked.")
+                            }
                         }
                     }
                     .padding(20)
@@ -147,7 +160,19 @@ struct ContentView: View {
                             .foregroundStyle(.white.opacity(0.62))
                         protectionRow("Device check-in", status: "Basic", detail: "Reports iOS version and device model after a verified check-in.")
                         Divider().overlay(.white.opacity(0.12))
-                        protectionRow("VPN protection", status: model.isVPNConnected ? "Connected" : "Not connected", detail: model.vpnStatusMessage)
+                        protectionRow(
+                            "VPN protection",
+                            status: model.isVPNConnected ? "Connected" : (model.isVPNKillSwitchEnabled ? "Tunnel stopped; leak protection on" : "Not connected"),
+                            detail: model.vpnStatusMessage
+                        )
+                        Divider().overlay(.white.opacity(0.12))
+                        protectionRow(
+                            "VPN leak protection",
+                            status: model.isVPNKillSwitchEnabled ? "On" : "Off",
+                            detail: model.isVPNKillSwitchEnabled
+                                ? "iOS routes most network traffic through the VPN and drops traffic when the tunnel disconnects. Some system and local-network traffic may be excluded."
+                                : "Not enabled. Connect the VPN to install the full-tunnel protection profile."
+                        )
                         Divider().overlay(.white.opacity(0.12))
                         protectionRow("Antivirus and malware removal", status: "Not active", detail: "This iOS preview does not scan apps or remove malware.")
                     }
