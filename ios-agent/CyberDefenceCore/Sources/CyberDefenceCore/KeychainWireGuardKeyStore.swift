@@ -10,11 +10,13 @@ public enum WireGuardKeyStoreError: Error, Equatable {
 /// with the CyberDefence AI backend.
 public struct KeychainWireGuardKeyStore: Sendable {
     private let service: String
+    private let accessGroup: String?
     private let account = "wireguard-private-key"
 
-    public init(service: String = "shop.cyberdefenceai.ios.wireguard") throws {
-        guard !service.isEmpty else { throw WireGuardKeyStoreError.operationFailed }
+    public init(service: String = "shop.cyberdefenceai.ios.wireguard", accessGroup: String? = nil) throws {
+        guard !service.isEmpty, accessGroup?.isEmpty != true else { throw WireGuardKeyStoreError.operationFailed }
         self.service = service
+        self.accessGroup = accessGroup
     }
 
     public func save(_ keyPair: WireGuardKeyPair) throws {
@@ -59,10 +61,12 @@ public struct KeychainWireGuardKeyStore: Sendable {
     }
 
     private func baseQuery() -> [String: Any] {
-        [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
+        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
+        return query
     }
 }
