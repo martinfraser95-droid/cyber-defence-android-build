@@ -64,18 +64,28 @@ jobs:
           set -o pipefail
           gradle --no-daemon --stacktrace --info assembleDebug 2>&1 | tee build.log
 
+      - name: Enable KVM when available; prepare TCG fallback otherwise
+        run: |
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm || true
+          fi
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is available to the Android emulator."
+          else
+            echo "KVM is unavailable; allowing the Android emulator to use slow TCG software emulation."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Install and launch on cloud Android 15 compatibility emulator
         uses: reactivecircus/android-emulator-runner@v2.38.0
-        env:
-          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           working-directory: android-agent
           api-level: 35
           target: google_apis
           arch: x86_64
           cores: 2
-          disable-linux-hw-accel: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-linux-hw-accel: auto
+          emulator-options: -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
