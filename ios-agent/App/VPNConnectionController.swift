@@ -6,6 +6,7 @@ import Darwin
 enum VPNConnectionError: LocalizedError {
     case invalidClientAddresses
     case missingTunnelManager
+    case disconnectTimedOut
 
     var errorDescription: String? {
         switch self {
@@ -13,6 +14,8 @@ enum VPNConnectionError: LocalizedError {
             return "The VPN gateway returned invalid device addresses."
         case .missingTunnelManager:
             return "The iOS VPN configuration could not be loaded."
+        case .disconnectTimedOut:
+            return "iOS did not confirm that the VPN tunnel stopped."
         }
     }
 }
@@ -107,9 +110,13 @@ final class VPNConnectionController: NSObject, ObservableObject {
 
     func disconnect() async throws {
         let managers = try await loadAllManagers()
-        managers.first(where: {
+        guard let manager = managers.first(where: {
             ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
-        })?.connection.stopVPNTunnel()
+        }) else {
+            isConnected = false
+            return
+        }
+        try await stopAndWait(manager.connection)
         isConnected = false
     }
 
@@ -121,7 +128,7 @@ final class VPNConnectionController: NSObject, ObservableObject {
             isConnected = false
             return
         }
-        manager.connection.stopVPNTunnel()
+        try await stopAndWait(manager.connection)
         try await withCheckedThrowingContinuation { continuation in
             manager.removeFromPreferences { error in
                 if let error {
@@ -140,6 +147,16 @@ final class VPNConnectionController: NSObject, ObservableObject {
             ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier &&
             $0.connection.status == .connected
         }
+    }
+
+    private func stopAndWait(_ connection: NEVPNConnection) async throws {
+        if connection.status == .invalid || connection.status == .disconnected { return }
+        connection.stopVPNTunnel()
+        for _ in 0..<100 {
+            if connection.status == .invalid || connection.status == .disconnected { return }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        throw VPNConnectionError.disconnectTimedOut
     }
 
     private func loadOrCreateManager() async throws -> NETunnelProviderManager {
