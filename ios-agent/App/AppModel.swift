@@ -194,7 +194,12 @@ final class AppModel: ObservableObject {
                 supabaseURL: configuration.url,
                 publishableKey: configuration.publishableKey
             )
-            _ = try await client.revoke(credential: credential)
+            let revoked = try await client.revoke(credential: credential)
+            guard revoked else {
+                vpnStatusTitle = "VPN peer not found"
+                vpnStatusMessage = "The gateway did not confirm removal, so the saved VPN key was kept. Retry after the gateway is reachable."
+                return
+            }
             try await vpnController.disconnect()
             try vpnController.deleteKeyPair()
             isVPNConnected = false
