@@ -291,28 +291,68 @@ public class MainActivity extends Activity {
         removeVpn.setEnabled(false);
         vpnStatus.setText("Removing this phone's VPN profile...");
         new Thread(() -> {
+            final String sensorKey;
             try {
-                String sensorKey = SensorKeyStore.load(this);
-                if (sensorKey == null || !VPNPeerClient.revoke(sensorKey)) {
-                    throw new java.io.IOException("The gateway did not confirm peer removal.");
-                }
-                VPNController.disconnect(this);
-                WireGuardKeyStore.delete(this);
-                getSharedPreferences("vpn_secure_config", MODE_PRIVATE).edit().putBoolean("peer_registered", false).apply();
-                runOnUiThread(() -> {
-                    vpnBusy = false;
-                    removeVpn.setEnabled(true);
-                    vpnStatus.setText("VPN profile removed from this phone and its gateway peer was revoked.");
-                    disconnectVpn.setVisibility(View.GONE);
-                    connectVpn.setVisibility(View.VISIBLE);
-                });
+                sensorKey = SensorKeyStore.load(this);
+                if (sensorKey == null || sensorKey.isEmpty()) throw new java.io.IOException("Saved device setup is missing.");
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     vpnBusy = false;
                     removeVpn.setEnabled(true);
-                    vpnStatus.setText("The gateway did not confirm removal. The saved VPN key was kept so you can retry safely.");
+                    vpnStatus.setText("The saved device setup could not be read. Reconnect this phone before removing its VPN profile.");
                 });
+                return;
             }
+
+            try {
+                if (!VPNPeerClient.revoke(sensorKey)) {
+                    runOnUiThread(() -> {
+                        vpnBusy = false;
+                        removeVpn.setEnabled(true);
+                        vpnStatus.setText("The VPN server did not confirm peer removal. The saved VPN key was kept so you can retry safely.");
+                    });
+                    return;
+                }
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    removeVpn.setEnabled(true);
+                    vpnStatus.setText("The VPN server could not be reached. The saved VPN profile and private key were kept.");
+                });
+                return;
+            }
+
+            try {
+                VPNController.disconnect(this);
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    removeVpn.setEnabled(true);
+                    vpnStatus.setText("The VPN server removed this phone, but Android did not confirm the local tunnel stopped. Keep the profile so cleanup can be retried.");
+                });
+                return;
+            }
+
+            try {
+                WireGuardKeyStore.delete(this);
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    vpnBusy = false;
+                    removeVpn.setEnabled(true);
+                    vpnStatus.setText("The VPN server removed this phone and the tunnel stopped, but Android could not delete the saved private key. Retry cleanup.");
+                });
+                return;
+            }
+
+            getSharedPreferences("vpn_secure_config", MODE_PRIVATE).edit().putBoolean("peer_registered", false).apply();
+            runOnUiThread(() -> {
+                vpnBusy = false;
+                removeVpn.setEnabled(true);
+                vpnStatus.setText("VPN profile removed from this phone and its gateway peer was revoked.");
+                disconnectVpn.setVisibility(View.GONE);
+                connectVpn.setVisibility(View.VISIBLE);
+                removeVpn.setVisibility(View.GONE);
+            });
         }).start();
     }
 
