@@ -17,7 +17,7 @@ The app does not display connection keys or require copying and pasting them. It
 - Android version and security patch date.
 - Screen-lock state, storage-encryption status, ADB and developer-options state.
 - A launcher-visible app inventory (up to 40 entries), including package/version, installer and signing-certificate fingerprint where available.
-- A limited list of high-impact permissions declared by each inventoried app, such as camera, microphone, location, contacts, SMS and media access; where Android exposes it, the agent separately reports which requested permissions are currently marked granted. This is permission transparency only: a declaration or grant is not proof that a permission is actively used or that an app is malicious.
+- A limited list of high-impact permissions declared by each inventoried app, such as camera, microphone, location, contacts, SMS and media access; where Android's PackageManager exposes it, the agent separately reports which requested permissions are marked granted in package metadata. This is not a live usage monitor; special app-operation access may require separate checks. A declaration or grant is not proof that a permission is actively used or that an app is malicious.
 - Whether an inventoried app is marked debuggable by Android. This is a review signal, not proof of compromise or malicious intent.
 - Device check-ins and selected posture findings.
 
