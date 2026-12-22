@@ -47,6 +47,14 @@ final class VPNController {
         backend(context).setState(TUNNEL, Tunnel.State.DOWN, null);
     }
 
+    static boolean isAlwaysOn(Context context) throws Exception {
+        return backend(context).isAlwaysOn();
+    }
+
+    static boolean isLockdownEnabled(Context context) throws Exception {
+        return backend(context).isLockdownEnabled();
+    }
+
     static boolean isConnected(Context context) throws Exception {
         if (backend(context).getState(TUNNEL) != Tunnel.State.UP) return false;
         ConnectivityManager connectivity = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
