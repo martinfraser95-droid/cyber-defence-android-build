@@ -295,7 +295,7 @@ final class SecurityWorker {
 
     // Runtime-granted state is separate from manifest declarations.
     // This is permission transparency, not evidence of misuse or compromise.
-    private static JSONArray collectGrantedSensitivePermissions(PackageInfo pi) throws Exception {
+    private static JSONArray collectGrantedSensitivePermissions(PackageInfo pi) {
         JSONArray granted = new JSONArray();
         String[] requested = pi.requestedPermissions;
         int[] flags = pi.requestedPermissionsFlags;
