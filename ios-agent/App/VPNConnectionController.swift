@@ -1,7 +1,7 @@
 import Foundation
+import Combine
 import NetworkExtension
 import Darwin
-import CyberDefenceCore
 
 enum VPNConnectionError: LocalizedError {
     case invalidClientAddresses
