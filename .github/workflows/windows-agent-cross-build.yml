@@ -36,7 +36,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path windows, artifacts | Out-Null
-          Copy-Item "windows-agent-source/AgentConfiguration.cs", "windows-agent-source/WindowsPairing.cs", "windows-agent-source/Program.cs", "windows-agent-source/AgentWorker.cs", "windows-agent-source/ScanTaskClient.cs", "windows-agent-source/WindowsDefenderStatus.cs", "windows-agent-source/Install-Agent.ps1", "windows-agent-source/Pair-Agent.ps1", "windows-agent-source/Uninstall-Agent.ps1", "windows-agent-source/CyberDefence.WindowsAgent.csproj", "windows-agent-source/README.md" -Destination "windows/" -Force
+          Copy-Item "windows-agent-source/AgentConfiguration.cs", "windows-agent-source/WindowsPairing.cs", "windows-agent-source/Program.cs", "windows-agent-source/AgentWorker.cs", "windows-agent-source/ScanTaskClient.cs", "windows-agent-source/WindowsDefenderStatus.cs", "windows-agent-source/WindowsPosture.cs", "windows-agent-source/Install-Agent.ps1", "windows-agent-source/Pair-Agent.ps1", "windows-agent-source/Uninstall-Agent.ps1", "windows-agent-source/CyberDefence.WindowsAgent.csproj", "windows-agent-source/README.md" -Destination "windows/" -Force
 
       - name: Validate PowerShell installer syntax
         shell: pwsh
