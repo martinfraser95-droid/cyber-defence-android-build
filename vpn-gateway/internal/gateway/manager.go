@@ -76,10 +76,11 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 }
 
 func (m *Manager) Create(ctx context.Context, deviceID, publicKey string, expiresAt time.Time) (Provisioning, error) {
- now := time.Now()
- if !validDeviceID(deviceID) || !validPublicKey(publicKey) || !expiresAt.After(now) || expiresAt.After(now.Add(90*24*time.Hour+5*time.Minute)) { return Provisioning{}, errors.New("invalid device, public key or peer expiry") }
- expiresAt = expiresAt.UTC()
+ if !validDeviceID(deviceID) || !validPublicKey(publicKey) { return Provisioning{}, errors.New("invalid device or WireGuard public key") }
  m.mu.Lock(); defer m.mu.Unlock()
+ now := time.Now()
+ if !expiresAt.After(now) || expiresAt.After(now.Add(90*24*time.Hour+5*time.Minute)) { return Provisioning{}, errors.New("invalid peer expiry") }
+ expiresAt = expiresAt.UTC()
  if err := m.expirePeersLocked(ctx, now); err != nil { return Provisioning{}, err }
  for _, peer := range m.peers {
   if peer.DeviceID == deviceID {
@@ -114,17 +115,20 @@ func (m *Manager) ExpirePeers(ctx context.Context) error {
 }
 
 func (m *Manager) expirePeersLocked(ctx context.Context, now time.Time) error {
- changed := false
+ removed := make(map[string]Peer)
  for deviceID, peer := range m.peers {
   if peer.ExpiresAt.After(now) { continue }
   if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "remove"); err != nil {
    return fmt.Errorf("could not remove expired VPN peer: %w", err)
   }
   delete(m.peers, deviceID)
-  changed = true
+  removed[deviceID] = peer
  }
- if changed {
-  if err := savePeers(m.cfg.StateFile, m.peers); err != nil { return fmt.Errorf("could not persist expired VPN peer cleanup: %w", err) }
+ if len(removed) > 0 {
+  if err := savePeers(m.cfg.StateFile, m.peers); err != nil {
+   for deviceID, peer := range removed { m.peers[deviceID] = peer }
+   return fmt.Errorf("could not persist expired VPN peer cleanup: %w", err)
+  }
  }
  return nil
 }
