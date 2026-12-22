@@ -18,14 +18,14 @@ permissions:
 
 jobs:
   gateway:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
-          go-version: '1.24'
+          go-version: '1.25'
           cache-dependency-path: vpn-gateway/go.mod
       - name: Format Go sources in the CI workspace
         working-directory: vpn-gateway
@@ -42,7 +42,7 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /tmp/cyberdefence-vpn-gateway ./cmd/gateway
           sha256sum /tmp/cyberdefence-vpn-gateway > /tmp/cyberdefence-vpn-gateway.sha256
       - name: Upload Linux gateway binary and checksum
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cyberdefence-vpn-gateway-linux-amd64
           path: |
