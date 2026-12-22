@@ -33,6 +33,6 @@ The dashboard's **Check my device** and per-device **Check now** actions open th
 
 ## Build and testing
 
-Current preview version: **0.3.13**. Version 0.3.12 passed cloud workflow [51045586830](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51045586830), including pairing-contract checks, permission-transparency checks, Android lint, APK compilation, hosted Android 15 emulator installation, app launch and pairing deep-link launch. Version 0.3.13 adds transparent reporting of Android's debuggable-app flag; its validation and build are pending.
+Current preview version: **0.3.14**. Version 0.3.12 passed cloud workflow [51045586830](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51045586830), including pairing-contract checks, permission-transparency checks, Android lint, APK compilation, hosted Android 15 emulator installation, app launch and pairing deep-link launch. Version 0.3.13 adds transparent reporting of Android's debuggable-app flag. Version 0.3.14 explicitly requests Android package permission metadata so the permission inventory is populated where Android exposes it; its validation and build are pending.
 
 The debug APK is a test artifact, not a signed Play Store release. The emulator test verifies installation, launch and deep-link routing; its deliberately invalid pairing code does not prove successful live Supabase pairing. Physical-phone installation, live pairing, heartbeat delivery and background-check behavior still require real-device testing.
