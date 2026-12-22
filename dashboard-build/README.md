@@ -24,3 +24,6 @@ Stable preview URL: https://cyber-defence-console-preview-frasermartin122-1704.v
 The preview is deployed separately from production. It authenticates with Supabase Auth and loads dashboard sections through the existing `security-console` Edge Function. Device registration produces a one-time pairing code; a supported device agent must still be installed and paired before it can check in. Quick Scan requests remain pending until an installed, connected agent claims them.
 
 Before user acceptance testing, add the stable preview URL to Supabase Authentication → URL Configuration → Redirect URLs. The production Site URL and production dashboard must remain unchanged until the preview has passed sign-in, data-loading, device-pairing and real-device checks.
+
+
+Cloud test mirror: shared Supabase security modules are mirrored at the repository root under `supabase/functions/_shared` so the production test scripts resolve the same relative imports as the source dashboard.
