@@ -3,6 +3,7 @@ package gateway
 import (
  "context"
  "encoding/json"
+ "errors"
  "net/http"
  "net/http/httptest"
  "strings"
@@ -10,11 +11,11 @@ import (
  "time"
 )
 
-type stubPeerManager struct{ created int; deleted string }
+type stubPeerManager struct{ created int; deleted string; createErr error; deleteErr error }
 func(s *stubPeerManager)Create(_ context.Context,deviceID,publicKey string,expiresAt time.Time)(Provisioning,error){
- s.created++;return Provisioning{ServerPublicKey:publicKey,Endpoint:"vpn.example.test:51820",Addresses:[]string{"10.77.0.2/32"},AllowedIPs:[]string{"0.0.0.0/0"},DNSServers:[]string{"10.77.0.1"},MTU:1380},nil
+ s.created++;if s.createErr != nil { return Provisioning{}, s.createErr };return Provisioning{ServerPublicKey:publicKey,Endpoint:"vpn.example.test:51820",Addresses:[]string{"10.77.0.2/32"},AllowedIPs:[]string{"0.0.0.0/0"},DNSServers:[]string{"10.77.0.1"},MTU:1380},nil
 }
-func(s *stubPeerManager)Delete(_ context.Context,deviceID string)error{s.deleted=deviceID;return nil}
+func(s *stubPeerManager)Delete(_ context.Context,deviceID string)error{s.deleted=deviceID;return s.deleteErr}
 
 func TestAPIRequiresControlToken(t *testing.T){
  manager:=&stubPeerManager{};api,err:=NewAPI(manager,strings.Repeat("x",32));if err!=nil{t.Fatal(err)}
@@ -31,6 +32,58 @@ func TestAPIProvisionsPeerWithoutCachingResponse(t *testing.T){
  var response Provisioning;if err:=json.Unmarshal(rec.Body.Bytes(),&response);err!=nil{t.Fatal(err)}
  if response.Endpoint!="vpn.example.test:51820"||len(response.Addresses)!=1{t.Fatalf("unexpected peer config: %#v",response)}
 }
+func TestAPIClassifiesPeerProvisioningErrors(t *testing.T) {
+	token := strings.Repeat("s", 40)
+	cases := []struct {
+		name string
+		err error
+		want int
+	}{
+		{name: "conflict", err: ErrPeerConflict, want: http.StatusConflict},
+		{name: "invalid request", err: ErrInvalidPeerRequest, want: http.StatusBadRequest},
+		{name: "gateway failure", err: errors.New("simulated gateway failure"), want: http.StatusInternalServerError},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			manager := &stubPeerManager{createErr: tc.err}
+			api, err := NewAPI(manager, token)
+			if err != nil { t.Fatal(err) }
+			body := `{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","expires_at":"2030-01-01T00:00:00Z"}`
+			req := httptest.NewRequest(http.MethodPost, "/v1/peers", strings.NewReader(body))
+			req.Header.Set("Authorization", "Bearer "+token)
+			rec := httptest.NewRecorder()
+			api.Handler().ServeHTTP(rec, req)
+			if rec.Code != tc.want { t.Fatalf("status=%d, want %d", rec.Code, tc.want) }
+		})
+	}
+}
+
+func TestAPIDistinguishesMissingPeerFromGatewayFailure(t *testing.T) {
+	token := strings.Repeat("s", 40)
+	cases := []struct {
+		name string
+		err error
+		want int
+	}{
+		{name: "missing peer", err: ErrPeerNotFound, want: http.StatusNotFound},
+		{name: "invalid device id", err: ErrInvalidPeerRequest, want: http.StatusBadRequest},
+		{name: "gateway failure", err: errors.New("simulated gateway failure"), want: http.StatusInternalServerError},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			manager := &stubPeerManager{deleteErr: tc.err}
+			api, err := NewAPI(manager, token)
+			if err != nil { t.Fatal(err) }
+			req := httptest.NewRequest(http.MethodDelete, "/v1/peers/8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101", nil)
+			req.SetPathValue("deviceID", "8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101")
+			req.Header.Set("Authorization", "Bearer "+token)
+			rec := httptest.NewRecorder()
+			api.Handler().ServeHTTP(rec, req)
+			if rec.Code != tc.want { t.Fatalf("status=%d, want %d", rec.Code, tc.want) }
+		})
+	}
+}
+
 func TestAPIRejectsTrailingJSONAndOversizedBodies(t *testing.T) {
  token := strings.Repeat("s", 40)
  cases := []struct{name, body string}{
