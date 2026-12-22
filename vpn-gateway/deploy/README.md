@@ -95,3 +95,7 @@ This drops forwarded IPv6 traffic while still allowing IPv6 DNS requests address
 - `nftables/ipv6-fail-closed.nft`: explicit IPv6 forward drop for traffic entering from `wg0`. Integrate this into the host's existing nftables policy and verify the effective ruleset after reload.
 
 Copy the Unbound configuration to `/etc/unbound/unbound.conf.d/`, validate it with `unbound-checkconf`, then restart Unbound. Copy the nftables example only after reviewing the host's current firewall; do not replace an existing firewall configuration with this example.
+
+## Nginx TLS reverse-proxy example
+
+The repository includes `nginx/cyberdefence-vpn-gateway.conf` as a starting point for an HTTPS front end. Replace the example hostname and certificate paths, install the file under the host's Nginx configuration directory, run `nginx -t`, and reload Nginx. The proxy forwards the bearer control token to the loopback-only service, applies a modest request-rate limit, disables response caching, and caps request bodies. The control token must exist only in the Supabase Edge Function secret store and the gateway environment file; never put it in the mobile app or this repository. Keep the gateway control API separate from the public WireGuard UDP listener.
