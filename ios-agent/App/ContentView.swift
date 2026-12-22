@@ -68,6 +68,51 @@ struct ContentView: View {
                     .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.10)))
                     .clipShape(RoundedRectangle(cornerRadius: 18))
 
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("VPN CONNECTION")
+                            .font(.caption.weight(.bold))
+                            .tracking(1.3)
+                            .foregroundStyle(.white.opacity(0.62))
+                        HStack {
+                            Text(model.vpnStatusTitle)
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                            Spacer()
+                            Circle()
+                                .fill(model.isVPNConnected ? Color.green : Color.orange)
+                                .frame(width: 9, height: 9)
+                        }
+                        Text(model.vpnStatusMessage)
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.68))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            Task {
+                                if model.isVPNConnected {
+                                    await model.disconnectVPN()
+                                } else {
+                                    await model.connectVPN()
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                if model.isVPNBusy { ProgressView().tint(Color.black) }
+                                Text(model.isVPNBusy ? "Setting up VPN…" : (model.isVPNConnected ? "Disconnect VPN" : "Connect VPN"))
+                                    .fontWeight(.bold)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Color(red: 0.48, green: 0.92, blue: 0.87))
+                            .foregroundStyle(Color(red: 0.02, green: 0.08, blue: 0.11))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        .disabled(model.isVPNBusy || !model.isLinked)
+                    }
+                    .padding(20)
+                    .background(Color(red: 0.06, green: 0.12, blue: 0.19))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.10)))
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
                     VStack(alignment: .leading, spacing: 9) {
                         Text("CONNECT THIS DEVICE")
                             .font(.caption.weight(.bold))
@@ -89,7 +134,7 @@ struct ContentView: View {
                             .foregroundStyle(.white.opacity(0.62))
                         protectionRow("Device check-in", status: "Basic", detail: "Reports iOS version and device model after a verified check-in.")
                         Divider().overlay(.white.opacity(0.12))
-                        protectionRow("VPN protection", status: "Not active", detail: "The iOS VPN tunnel and production gateways are not deployed.")
+                        protectionRow("VPN protection", status: model.isVPNConnected ? "Connected" : "Not connected", detail: model.vpnStatusMessage)
                         Divider().overlay(.white.opacity(0.12))
                         protectionRow("Antivirus and malware removal", status: "Not active", detail: "This iOS preview does not scan apps or remove malware.")
                     }
