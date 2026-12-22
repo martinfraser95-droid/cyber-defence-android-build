@@ -213,14 +213,29 @@ final class AppModel: ObservableObject {
                 vpnStatusMessage = "The gateway did not confirm removal, so the saved VPN key was kept. Retry after the gateway is reachable."
                 return
             }
-            try await vpnController.removeProfile()
-            try vpnController.deleteKeyPair()
+            do {
+                try await vpnController.removeProfile()
+            } catch {
+                vpnStatusTitle = "Gateway peer removed; profile cleanup pending"
+                vpnStatusMessage = "The VPN server has removed this device, but iOS did not confirm local profile removal. Keep this app installed and retry profile cleanup."
+                return
+            }
+            do {
+                try vpnController.deleteKeyPair()
+            } catch {
+                vpnStatusTitle = "Gateway peer removed; key cleanup pending"
+                vpnStatusMessage = "The iOS VPN profile is removed, but its local private key could not be deleted. Retry cleanup from this device."
+                return
+            }
             isVPNConnected = false
             vpnStatusTitle = "VPN profile removed"
             vpnStatusMessage = "The device's gateway peer was revoked and its local WireGuard key was deleted."
+        } catch VPNPeerProvisioningError.transportFailure {
+            vpnStatusTitle = "Could not reach VPN server"
+            vpnStatusMessage = "The server did not confirm peer removal. The saved VPN profile and private key were kept so you can retry safely."
         } catch {
             vpnStatusTitle = "Could not remove VPN profile"
-            vpnStatusMessage = "The gateway did not confirm revocation. The saved VPN key has been kept so the profile can be retried safely."
+            vpnStatusMessage = "The removal request could not be completed. The saved VPN key was kept so you can retry safely."
         }
     }
 
