@@ -28,17 +28,17 @@ The dashboard's **Check my device** and per-device **Check now** actions open th
 - It does not perform a full file or malware scan.
 - It does not identify every malicious app or remove/clean infected files.
 - It does not monitor all running processes or network traffic.
-- It does not yet provide production VPN protection. Version 0.4.1-preview contains the WireGuard tunnel engine and connection controls, but the gateway and Supabase peer functions are not deployed, so no customer internet traffic is protected yet.
+- It does not yet provide production VPN protection. Version 0.4.2-preview contains the WireGuard tunnel engine and connection controls, but the gateway and Supabase peer functions are not deployed, so no customer internet traffic is protected yet.
 - It does not provide an independent firewall, verified kill switch/lockdown, quarantine or automatic remediation.
 - A queued scan request is not proof that a malware scan has run.
 
 ## Build and testing
 
-Current preview version: **0.4.1-preview** (version code 18). The granted-permission telemetry uses Android package metadata at inventory time; it is not a live permission-use monitor. The 0.4.1 preview passed pairing, permission-transparency and VPN contract checks, Android lint, APK compilation, merged-manifest WireGuard service verification, and hosted Android 15 emulator install/launch in [workflow 51076556044](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51076556044). This run includes the stricter Connected-state check for an active Android VPN transport, DNS and both default routes, plus safe peer-removal recovery that distinguishes server revocation from local tunnel/key cleanup. Version 0.3.13 added transparent reporting of Android's debuggable-app flag. Version 0.3.15 separately reports runtime-granted sensitive permissions, validates that grants are allowlisted and declared, and retains the distinction between permission access and malware evidence.
+Current preview version: **0.4.2-preview** (version code 19). The granted-permission telemetry uses Android package metadata at inventory time; it is not a live permission-use monitor. The 0.4.1 preview passed pairing, permission-transparency and VPN contract checks, Android lint, APK compilation, merged-manifest WireGuard service verification, and hosted Android 15 emulator install/launch in [workflow 51076556044](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51076556044). This run includes the stricter Connected-state check for an active Android VPN transport, DNS and both default routes, plus safe peer-removal recovery that distinguishes server revocation from local tunnel/key cleanup. Version 0.3.13 added transparent reporting of Android's debuggable-app flag. Version 0.3.15 separately reports runtime-granted sensitive permissions, validates that grants are allowlisted and declared, and retains the distinction between permission access and malware evidence.
 
 The debug APK is a test artifact, not a signed Play Store release. The emulator test verifies installation, launch and deep-link routing; its deliberately invalid pairing code does not prove successful live Supabase pairing. Physical-phone installation, live pairing, heartbeat delivery and background-check behavior still require real-device testing.
 
-## WireGuard VPN preview 0.4.1
+## WireGuard VPN preview 0.4.2
 
 The Android agent now embeds the official WireGuard tunnel library from Maven Central and uses its Go userspace backend. The app generates a device key pair, keeps the private key encrypted with Android Keystore, sends only the public key to the authenticated Supabase peer-provisioning function, validates the returned dual-stack configuration, and exposes one-tap connect/disconnect and peer-removal controls.
 
