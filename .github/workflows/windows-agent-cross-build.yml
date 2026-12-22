@@ -59,7 +59,7 @@ jobs:
       - name: Audit Windows dependencies for known vulnerabilities
         shell: pwsh
         run: |
-          $report = dotnet list windows/CyberDefence.WindowsAgent.csproj package --vulnerable --include-transitive 2>&1
+          $report = dotnet list windows/CyberDefence.WindowsAgent.csproj package --no-restore --vulnerable --include-transitive 2>&1
           $report | Out-Host
           if ($LASTEXITCODE -ne 0) { throw "NuGet vulnerability audit could not complete." }
           if (($report -join "`n") -match "has the following vulnerable packages") {
