@@ -43,7 +43,7 @@ func run()error{
  stateFile,err:=required("WG_STATE_FILE");if err!=nil{return err}
  mtuText:=os.Getenv("WG_MTU");mtu:=1380
  if mtuText!=""{mtu,err=strconv.Atoi(mtuText);if err!=nil{return err}}
- if strings.ContainsAny(endpointHost,"/ \t\n")||strings.Contains(endpointHost,"://"){return errors.New("WG_ENDPOINT_HOST must be a host name or IP address")}
+ if !validEndpointHost(endpointHost){return errors.New("WG_ENDPOINT_HOST must be a valid host name or IP address")}
  endpoint:=net.JoinHostPort(endpointHost,strconv.Itoa(port))
  privateKey,err:=os.ReadFile(privateKeyFile);if err!=nil{return err}
  privateKey=[]byte(strings.TrimSpace(string(privateKey)))
