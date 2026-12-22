@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -27,6 +28,36 @@ test("magic-link callback tokens are preserved when routing to the dashboard", a
   assert.match(script, /destination\.hash = window\.location\.hash/);
   assert.match(script, /destination\.search = window\.location\.search/);
   assert.match(script, /\/dashboard\//);
+});
+
+
+test("magic-link redirects preserve hash tokens and PKCE query codes", async () => {
+  const script = await read("../public/redirect-auth.js");
+  const runRedirect = (hash, search) => {
+    let destination;
+    const location = {
+      origin: "https://cyberdefenceai.shop",
+      hash,
+      search,
+      replace: (value) => { destination = value; }
+    };
+    runInNewContext(script, { window: { location }, URL, URLSearchParams });
+    return destination;
+  };
+
+  assert.equal(
+    runRedirect("#access_token=access&refresh_token=refresh", ""),
+    "https://cyberdefenceai.shop/dashboard/#access_token=access&refresh_token=refresh"
+  );
+  assert.equal(
+    runRedirect("", "?code=pkce-code"),
+    "https://cyberdefenceai.shop/dashboard/?code=pkce-code"
+  );
+  assert.equal(
+    runRedirect("", "?token_hash=one-time&type=magiclink"),
+    "https://cyberdefenceai.shop/dashboard/?token_hash=one-time&type=magiclink"
+  );
+  assert.equal(runRedirect("", ""), undefined);
 });
 
 test("Vercel routes dashboard paths to the React dashboard entry", async () => {
