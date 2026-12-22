@@ -22,6 +22,7 @@ checks = {
     "Android app exposes connect and disconnect controls": 'connectVpn.setText("Connect VPN")' in MAIN and 'disconnectVpn.setText("Disconnect VPN")' in MAIN,
     "Android app exposes gateway peer revocation": "VPNPeerClient.revoke(sensorKey)" in MAIN and "WireGuardKeyStore.delete(this)" in MAIN,
     "Android app only shows peer removal after peer registration": "hasRegisteredVpnPeer()" in MAIN and 'putBoolean("peer_registered", true)' in MAIN and 'putBoolean("peer_registered", false)' in MAIN,
+    "Android app distinguishes server revocation from local tunnel and key cleanup failures": "The VPN server removed this phone, but Android did not confirm the local tunnel stopped." in MAIN and "Android could not delete the saved private key" in MAIN,
     "Android app offers cleanup when the gateway reports a stale peer conflict": "peerConflict" in MAIN and "different VPN key" in MAIN,
     "Android VPN private key is encrypted with Android Keystore": "AndroidKeyStore" in KEYSTORE and "AES/GCM/NoPadding" in KEYSTORE,
     "Android VPN sends only the public key to provisioning": 'new JSONObject().put("public_key", clientPublicKey)' in CLIENT and '"private_key"' not in CLIENT,
