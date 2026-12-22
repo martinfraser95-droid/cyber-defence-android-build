@@ -217,7 +217,7 @@ final class SecurityWorker {
             if (unique.containsKey(packageName)) continue;
             try {
                 ApplicationInfo ai = pm.getApplicationInfo(packageName, 0);
-                PackageInfo pi = pm.getPackageInfo(packageName, 0);
+                PackageInfo pi = getInventoryPackageInfo(pm, packageName);
                 JSONObject item = new JSONObject()
                         .put("package_name", packageName)
                         .put("app_name", String.valueOf(pm.getApplicationLabel(ai)))
@@ -238,6 +238,18 @@ final class SecurityWorker {
         return apps;
     }
 
+
+
+    // PackageManager omits requestedPermissions unless GET_PERMISSIONS is requested.
+    // Use the typed flags API on Android 13+ and the legacy integer flags before that.
+    private static PackageInfo getInventoryPackageInfo(PackageManager pm, String packageName)
+            throws PackageManager.NameNotFoundException {
+        long flags = PackageManager.GET_PERMISSIONS;
+        if (Build.VERSION.SDK_INT >= 33) {
+            return pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags));
+        }
+        return pm.getPackageInfo(packageName, (int) flags);
+    }
 
     // Report a small allowlist of high-impact permissions declared by each app.
     // This is a review aid, never a malware verdict or proof of runtime access.
