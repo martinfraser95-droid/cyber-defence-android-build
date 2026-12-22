@@ -1,4 +1,4 @@
-name: Build Android agent VPN preview APK 0.4.2
+name: Build Android agent VPN preview APK 0.4.3
 
 on:
   pull_request:
@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile Android agent VPN preview 0.4.2
+    name: Compile Android agent VPN preview 0.4.3
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -46,7 +46,7 @@ jobs:
       - name: Verify Android preview version metadata
         run: |
           grep -Fq "versionCode 19" app/build.gradle
-          grep -Fq "versionName '0.4.2-preview'" app/build.gradle
+          grep -Fq "versionName '0.4.3-preview'" app/build.gradle
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
