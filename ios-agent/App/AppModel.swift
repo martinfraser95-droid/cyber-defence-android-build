@@ -155,10 +155,23 @@ final class AppModel: ObservableObject {
         } catch VPNPeerProvisioningError.peerConflict {
             vpnStatusTitle = "VPN setup needs attention"
             vpnStatusMessage = "This device has a previous VPN key registered. Revoke the old VPN profile before setting up a new one."
+        } catch let error as VPNPeerProvisioningError {
+            isVPNConnected = false
+            vpnStatusTitle = "VPN service unavailable"
+            switch error {
+            case .peerConflict:
+                vpnStatusMessage = "This device already has a different VPN key registered. Remove the previous profile before setting up again."
+            case .transportFailure:
+                vpnStatusMessage = "The VPN gateway could not be reached. Device check-in still works, but VPN protection is not active."
+            case .invalidResponse:
+                vpnStatusMessage = "The VPN gateway returned incomplete settings. VPN protection has not been started."
+            default:
+                vpnStatusMessage = "The VPN service is not ready. Device check-in still works, but VPN protection is not active."
+            }
         } catch {
             isVPNConnected = false
-            vpnStatusTitle = "VPN not ready"
-            vpnStatusMessage = "The VPN gateway is not configured or could not be reached. Device check-in still works, but VPN protection is not active."
+            vpnStatusTitle = "Could not start VPN"
+            vpnStatusMessage = "iOS could not install or start the VPN profile. Check the system VPN permission and try again."
         }
     }
 
