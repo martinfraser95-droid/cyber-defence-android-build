@@ -17,6 +17,7 @@ checks = {
     "Android VPN uses the official GoBackend": "new GoBackend(context.getApplicationContext())" in CONTROLLER,
     "Android VPN parses validated WireGuard configuration": "Config.parse(" in CONTROLLER,
     "Android VPN can connect and disconnect through the backend": "Tunnel.State.UP" in CONTROLLER and "Tunnel.State.DOWN" in CONTROLLER,
+    "Android reports Connected only after VPN transport, DNS and both default routes are active": "TRANSPORT_VPN" in CONTROLLER and "getDnsServers().isEmpty()" in CONTROLLER and "hasIPv4Default && hasIPv6Default" in CONTROLLER,
     "Android app requests the system VPN consent": "VpnService.prepare(this)" in MAIN and "VPN_PERMISSION_REQUEST" in MAIN,
     "Android app exposes connect and disconnect controls": 'connectVpn.setText("Connect VPN")' in MAIN and 'disconnectVpn.setText("Disconnect VPN")' in MAIN,
     "Android app exposes gateway peer revocation": "VPNPeerClient.revoke(sensorKey)" in MAIN and "WireGuardKeyStore.delete(this)" in MAIN,
