@@ -61,13 +61,18 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private static func makeTunnelConfiguration(_ values: [String: Any], privateKeyBase64: String) -> TunnelConfiguration? {
         guard let privateKey = PrivateKey(base64Key: privateKeyBase64),
               let addressTexts = values["addresses"] as? [String],
-              !addressTexts.isEmpty,
+              addressTexts.count == 2,
+              addressTexts.contains(where: { $0.hasSuffix("/32") }),
+              addressTexts.contains(where: { $0.hasSuffix("/128") }),
               let serverKeyText = values["serverPublicKey"] as? String,
               let serverKey = PublicKey(base64Key: serverKeyText),
               let endpointText = values["endpoint"] as? String,
               let endpoint = Endpoint(from: endpointText),
               let allowedTexts = values["allowedIPs"] as? [String],
-              !allowedTexts.isEmpty else { return nil }
+              allowedTexts.contains("0.0.0.0/0"),
+              allowedTexts.contains("::/0"),
+              let dnsTexts = values["dnsServers"] as? [String],
+              !dnsTexts.isEmpty, dnsTexts.count <= 4 else { return nil }
 
         let addresses = addressTexts.compactMap(IPAddressRange.init(from:))
         let allowedIPs = allowedTexts.compactMap(IPAddressRange.init(from:))
@@ -76,11 +81,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
         var interface = InterfaceConfiguration(privateKey: privateKey)
         interface.addresses = addresses
-        if let dnsTexts = values["dnsServers"] as? [String] {
-            let dns = dnsTexts.compactMap(DNSServer.init(from:))
-            guard dns.count == dnsTexts.count else { return nil }
-            interface.dns = dns
-        }
+        let dns = dnsTexts.compactMap(DNSServer.init(from:))
+        guard dns.count == dnsTexts.count else { return nil }
+        interface.dns = dns
         if let mtu = values["mtu"] as? Int {
             guard (1280...9000).contains(mtu) else { return nil }
             interface.mtu = UInt16(mtu)
