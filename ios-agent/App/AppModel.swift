@@ -34,7 +34,7 @@ final class AppModel: ObservableObject {
                         self.isVPNKillSwitchEnabled = killSwitchEnabled
                         self.vpnStatusTitle = connected ? "VPN connected" : "VPN disconnected"
                         self.vpnStatusMessage = connected
-                            ? "iOS confirms the WireGuard tunnel is connected. Full-tunnel leak protection is enabled."
+                            ? "iOS confirms the WireGuard tunnel is connected. Full-tunnel routing is configured in the iOS VPN profile."
                             : killSwitchEnabled
                                 ? "The VPN tunnel is stopped, but iOS leak protection remains enabled and may block internet traffic until you reconnect or remove the profile."
                                 : "The iOS VPN tunnel is not currently connected."
@@ -163,7 +163,7 @@ final class AppModel: ObservableObject {
                 vpnStatusMessage = "iOS confirms the WireGuard tunnel is connected. Full-tunnel leak protection is enabled."
             } else {
                 vpnStatusTitle = "VPN starting"
-                vpnStatusMessage = "iOS has received the connection request. Waiting for the system to confirm the tunnel. Leak protection is enabled while this profile remains installed."
+                vpnStatusMessage = "iOS has received the connection request. Waiting for the system to confirm the tunnel. Full-tunnel routing is configured while this profile remains installed."
             }
         } catch VPNPeerProvisioningError.peerConflict {
             vpnStatusTitle = "VPN setup needs attention"
