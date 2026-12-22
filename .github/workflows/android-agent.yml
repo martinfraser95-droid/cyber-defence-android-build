@@ -43,8 +43,10 @@ jobs:
       - name: Verify WireGuard VPN integration contract
         run: python3 verify-vpn-contract.py
 
-      - name: Verify Android WireGuard VPN integration contract
-        run: python3 verify-vpn-contract.py
+      - name: Verify Android preview version metadata
+        run: |
+          grep -Fq "versionCode 18" app/build.gradle
+          grep -Fq "versionName '0.4.1-preview'" app/build.gradle
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
