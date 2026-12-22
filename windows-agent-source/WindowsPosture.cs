@@ -60,7 +60,7 @@ public static class WindowsPosture
 
     private static bool? ProfileEnabled(string output, string profile)
     {
-        var lines = output.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None);
+        var lines = Regex.Split(output, @"\r?\n");
         for (var i = 0; i < lines.Length; i++)
         {
             if (!lines[i].Trim().StartsWith(profile, StringComparison.OrdinalIgnoreCase)) continue;
