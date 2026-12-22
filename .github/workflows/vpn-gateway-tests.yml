@@ -36,6 +36,17 @@ jobs:
       - name: Run static analysis
         working-directory: vpn-gateway
         run: go vet ./...
+      - name: Validate systemd service unit
+        run: systemd-analyze verify vpn-gateway/deploy/systemd/cyberdefence-vpn-gateway.service
+      - name: Validate Nginx reverse-proxy configuration
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y nginx
+          sudo mkdir -p /etc/letsencrypt/live/vpn.example.com
+          sudo openssl req -x509 -newkey rsa:2048 -nodes -keyout /etc/letsencrypt/live/vpn.example.com/privkey.pem -out /etc/letsencrypt/live/vpn.example.com/fullchain.pem -subj "/CN=vpn.example.com" -days 1
+          printf 'events {}\nhttp { include %s/vpn-gateway/deploy/nginx/cyberdefence-vpn-gateway.conf; }\n' "$GITHUB_WORKSPACE" > /tmp/cyberdefence-nginx.conf
+          sudo nginx -t -c /tmp/cyberdefence-nginx.conf
       - name: Build Linux gateway service
         working-directory: vpn-gateway
         run: |
