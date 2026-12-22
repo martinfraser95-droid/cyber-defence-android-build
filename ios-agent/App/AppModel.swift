@@ -226,44 +226,46 @@ final class AppModel: ObservableObject {
         guard let configuration, let credentialStore, let vpnController else { return }
         isVPNBusy = true
         defer { isVPNBusy = false }
+
+        var gatewayRevocationConfirmed = false
+        if let credential = try? credentialStore.load() {
+            do {
+                let client = try VPNPeerProvisioningClient(
+                    supabaseURL: configuration.url,
+                    publishableKey: configuration.publishableKey
+                )
+                gatewayRevocationConfirmed = try await client.revoke(credential: credential)
+            } catch {
+                gatewayRevocationConfirmed = false
+            }
+        }
+
         do {
-            guard let credential = try credentialStore.load() else {
-                throw VPNPeerProvisioningError.rejected
-            }
-            let client = try VPNPeerProvisioningClient(
-                supabaseURL: configuration.url,
-                publishableKey: configuration.publishableKey
-            )
-            let revoked = try await client.revoke(credential: credential)
-            guard revoked else {
-                vpnStatusTitle = "VPN peer not found"
-                vpnStatusMessage = "The gateway did not confirm removal, so the saved VPN key was kept. Retry after the gateway is reachable."
-                return
-            }
-            do {
-                try await vpnController.removeProfile()
-            } catch {
-                vpnStatusTitle = "Gateway peer removed; profile cleanup pending"
-                vpnStatusMessage = "The VPN server has removed this device, but iOS did not confirm local profile removal. Keep this app installed and retry profile cleanup."
-                return
-            }
-            do {
-                try vpnController.deleteKeyPair()
-            } catch {
-                vpnStatusTitle = "Gateway peer removed; key cleanup pending"
-                vpnStatusMessage = "The iOS VPN profile is removed, but its local private key could not be deleted. Retry cleanup from this device."
-                return
-            }
+            try await vpnController.removeProfile()
+        } catch {
+            vpnStatusTitle = "Local VPN cleanup pending"
+            vpnStatusMessage = "The local VPN profile could not be removed yet. Keep this app installed and retry cleanup."
+            return
+        }
+
+        do {
+            try vpnController.deleteKeyPair()
+        } catch {
             isVPNConnected = false
             isVPNKillSwitchEnabled = false
+            vpnStatusTitle = "Local VPN key cleanup pending"
+            vpnStatusMessage = "The VPN profile is removed, but iOS could not delete the saved private key. Retry cleanup from this device."
+            return
+        }
+
+        isVPNConnected = false
+        isVPNKillSwitchEnabled = false
+        if gatewayRevocationConfirmed {
             vpnStatusTitle = "VPN profile removed"
             vpnStatusMessage = "The gateway peer was revoked and the local WireGuard profile and private key were removed. Internet traffic will use the normal device connection until you connect the VPN again."
-        } catch VPNPeerProvisioningError.transportFailure {
-            vpnStatusTitle = "Could not reach VPN server"
-            vpnStatusMessage = "The server did not confirm peer removal. The saved VPN profile and private key were kept so you can retry safely."
-        } catch {
-            vpnStatusTitle = "Could not remove VPN profile"
-            vpnStatusMessage = "The removal request could not be completed. The saved VPN key was kept so you can retry safely."
+        } else {
+            vpnStatusTitle = "Local VPN removed; server cleanup pending"
+            vpnStatusMessage = "The local profile and private key were removed, so this phone can no longer use that VPN peer. The server could not confirm peer deletion; keep the device linked and retry cleanup when connected."
         }
     }
 
