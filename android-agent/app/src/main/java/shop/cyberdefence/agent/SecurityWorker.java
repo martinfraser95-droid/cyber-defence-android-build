@@ -40,8 +40,9 @@ final class SecurityWorker {
         lastHeartbeatSaved = false;
         lastCredentialRejected = false;
         lastVpnPeerRemovalPending = false;
+        String token = null;
         try {
-            String token = SensorKeyStore.load(ctx);
+            token = SensorKeyStore.load(ctx);
             if (token == null || token.isEmpty()) return false;
             JSONObject posture = collectPosture(ctx);
             // The heartbeat endpoint rejects bodies above 8 KB. Keep a safety margin
@@ -84,6 +85,10 @@ final class SecurityWorker {
                 // A revoked credential must not leave a stale local VPN tunnel running.
                 try { VPNController.disconnect(ctx); } catch (Exception ignored) { }
                 try {
+                    if (token == null || token.isEmpty()) {
+                        lastVpnPeerRemovalPending = true;
+                        return false;
+                    }
                     boolean peerRemoved = VPNPeerClient.revoke(token);
                     if (!peerRemoved) {
                         lastVpnPeerRemovalPending = true;
