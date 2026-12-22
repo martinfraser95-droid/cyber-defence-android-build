@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.net.VpnService;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -276,6 +278,7 @@ public class MainActivity extends Activity {
                         vpnStatus.setText("Android accepted the VPN setup request. Waiting for the tunnel to report connected.");
                     }
                     refreshVpnStatus();
+                    scheduleVpnStatusRefresh();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -434,6 +437,13 @@ public class MainActivity extends Activity {
 
     private boolean hasRegisteredVpnPeer() {
         return getSharedPreferences("vpn_secure_config", MODE_PRIVATE).getBoolean("peer_registered", false);
+    }
+
+    private void scheduleVpnStatusRefresh() {
+        Handler handler = new Handler(Looper.getMainLooper());
+        handler.postDelayed(this::refreshVpnStatus, 1000);
+        handler.postDelayed(this::refreshVpnStatus, 3000);
+        handler.postDelayed(this::refreshVpnStatus, 6000);
     }
 
     private void refreshVpnStatus() {
