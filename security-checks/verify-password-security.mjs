@@ -85,7 +85,7 @@ test("the internal timeout aborts the actual network request", async () => {
         }, { once: true });
       })
     }),
-    /was cancelled/
+    /timed out/
   );
 });
 
@@ -103,6 +103,6 @@ test("caller cancellation is forwarded to the network request", async () => {
         return Promise.reject(error);
       }
     }),
-    /timed out/
+    /was cancelled/
   );
 });
