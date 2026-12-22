@@ -1,0 +1,49 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /android-agent
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Australia/Melbourne
+    open-pull-requests-limit: 8
+    labels:
+      - dependencies
+      - android
+    groups:
+      android-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: nuget
+    directory: /windows-agent-source
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:15"
+      timezone: Australia/Melbourne
+    open-pull-requests-limit: 8
+    labels:
+      - dependencies
+      - windows
+    groups:
+      dotnet-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:30"
+      timezone: Australia/Melbourne
+    open-pull-requests-limit: 8
+    labels:
+      - dependencies
+      - ci
