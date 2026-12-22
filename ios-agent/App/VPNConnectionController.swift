@@ -113,6 +113,27 @@ final class VPNConnectionController: NSObject, ObservableObject {
         isConnected = false
     }
 
+    func removeProfile() async throws {
+        let managers = try await loadAllManagers()
+        guard let manager = managers.first(where: {
+            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
+        }) else {
+            isConnected = false
+            return
+        }
+        manager.connection.stopVPNTunnel()
+        try await withCheckedThrowingContinuation { continuation in
+            manager.removeFromPreferences { error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: ())
+                }
+            }
+        }
+        isConnected = false
+    }
+
     func refreshStatus() async throws {
         let managers = try await loadAllManagers()
         isConnected = managers.contains {
