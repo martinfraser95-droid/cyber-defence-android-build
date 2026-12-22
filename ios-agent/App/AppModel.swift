@@ -25,21 +25,22 @@ final class AppModel: ObservableObject {
         credentialStore = try? KeychainSensorCredentialStore()
         configuration = SupabaseConfiguration.fromBundle()
         vpnController = try? VPNConnectionController()
-        vpnController?.$isConnected.sink { [weak self] connected in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.isVPNConnected = connected
-                self.vpnStatusTitle = connected ? "VPN connected" : "VPN disconnected"
-                self.vpnStatusMessage = connected
-                    ? "iOS confirms the WireGuard tunnel is connected."
-                    : "The iOS VPN tunnel is not currently connected."
-            }
-        }.store(in: &cancellables)
-        vpnController?.$isKillSwitchEnabled.sink { [weak self] enabled in
-            Task { @MainActor [weak self] in
-                self?.isVPNKillSwitchEnabled = enabled
-            }
-        }.store(in: &cancellables)
+        if let vpnController {
+            Publishers.CombineLatest(vpnController.$isConnected, vpnController.$isKillSwitchEnabled)
+                .sink { [weak self] connected, killSwitchEnabled in
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        self.isVPNConnected = connected
+                        self.isVPNKillSwitchEnabled = killSwitchEnabled
+                        self.vpnStatusTitle = connected ? "VPN connected" : "VPN disconnected"
+                        self.vpnStatusMessage = connected
+                            ? "iOS confirms the WireGuard tunnel is connected. Full-tunnel leak protection is enabled."
+                            : killSwitchEnabled
+                                ? "The VPN tunnel is stopped, but iOS leak protection remains enabled and may block internet traffic until you reconnect or remove the profile."
+                                : "The iOS VPN tunnel is not currently connected."
+                    }
+                }.store(in: &cancellables)
+        }
         statusMessage = "Open the one-time setup link from your dashboard on this \(deviceLabel)."
     }
 
