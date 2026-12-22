@@ -274,8 +274,8 @@ public class MainActivity extends Activity {
                         disconnectVpn.setVisibility(View.VISIBLE);
                     } else {
                         vpnStatus.setText("Android accepted the VPN setup request. Waiting for the tunnel to report connected.");
-                        refreshVpnStatus();
                     }
+                    refreshVpnStatus();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -309,6 +309,7 @@ public class MainActivity extends Activity {
                     vpnStatus.setText("VPN disconnected. Your device check-in remains active.");
                     disconnectVpn.setVisibility(View.GONE);
                     connectVpn.setVisibility(View.VISIBLE);
+                    refreshVpnStatus();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
