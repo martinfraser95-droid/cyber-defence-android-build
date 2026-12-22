@@ -6,7 +6,7 @@ options:
   developmentLanguage: en
 packages:
   CyberDefenceCore:
-    path: .
+    path: CyberDefenceCore
 targets:
   CyberDefenceAI:
     type: application
