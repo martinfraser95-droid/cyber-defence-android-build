@@ -22,6 +22,11 @@ struct WireGuardKeyPairTests {
         #expect(restored.publicKeyBase64 == original.publicKeyBase64)
     }
 
+    @Test func matchesRfc7748X25519PublicKeyVector() throws {
+        let pair = try #require(WireGuardKeyPair(privateKeyBase64: "dwdtCnMYpX08FsFyUbJmRd9ML4frwJkqsXf7pR25LCo="))
+        #expect(pair.publicKeyBase64 == "hSDwCYkwp1R0i33ctD73Wg2/Og0mOBr066SpjqqbTmo=")
+    }
+
     @Test func rejectsMalformedPrivateKeyEncodings() {
         #expect(WireGuardKeyPair(privateKeyBase64: "not-base64") == nil)
         #expect(WireGuardKeyPair(privateKeyBase64: Data(repeating: 0, count: 16).base64EncodedString()) == nil)
