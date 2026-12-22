@@ -29,13 +29,13 @@ jobs:
           xcrun --sdk iphonesimulator --show-sdk-version
 
       - name: Run Swift unit tests on macOS
-        run: swift test --package-path ios-agent
+        run: swift test --package-path ios-agent/CyberDefenceCore
 
       - name: Compile shared core for iOS Simulator
-        run: swift build --package-path ios-agent --triple arm64-apple-ios17.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
+        run: swift build --package-path ios-agent/CyberDefenceCore --triple arm64-apple-ios17.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
 
       - name: Compile shared core for iPhone device architecture
-        run: swift build --package-path ios-agent --triple arm64-apple-ios17.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
+        run: swift build --package-path ios-agent/CyberDefenceCore --triple arm64-apple-ios17.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
 
       - name: Install XcodeGen
         run: brew install xcodegen
