@@ -13,13 +13,13 @@ private struct CapturedPairingRequest: Sendable {
 private actor PairingRequestRecorder {
     private var captured: CapturedPairingRequest?
 
-    func record(_ request: URLRequest) {
+    func record(url: URL, method: String?, apiKey: String?, contentType: String?, body: Data?) {
         captured = CapturedPairingRequest(
-            url: request.url!,
-            method: request.httpMethod,
-            apiKey: request.value(forHTTPHeaderField: "apikey"),
-            contentType: request.value(forHTTPHeaderField: "Content-Type"),
-            body: request.httpBody
+            url: url,
+            method: method,
+            apiKey: apiKey,
+            contentType: contentType,
+            body: body
         )
     }
 
@@ -31,7 +31,7 @@ private struct StubPairingTransport: PairingHTTPTransport {
     let recorder: PairingRequestRecorder
 
     func send(_ request: URLRequest) async throws -> PairingHTTPResponse {
-        await recorder.record(request)
+        await recorder.record(url: request.url!, method: request.httpMethod, apiKey: request.value(forHTTPHeaderField: "apikey"), contentType: request.value(forHTTPHeaderField: "Content-Type"), body: request.httpBody)
         return response
     }
 }
@@ -95,7 +95,8 @@ struct PairingRedemptionClientTests {
         } catch let error as PairingClientError {
             #expect(error == .invalidPairingCode)
         }
-        #expect(await recorder.value() == nil)
+        let captured = await recorder.value()
+        #expect(captured == nil)
     }
 
     @Test func rejectsNonHTTPSConfiguration() {
