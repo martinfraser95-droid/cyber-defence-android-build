@@ -36,3 +36,11 @@ The dashboard's **Check my device** and per-device **Check now** actions open th
 Current preview version: **0.3.15** (version code 16). The granted-permission telemetry uses Android package metadata at inventory time; it is not a live permission-use monitor. Version 0.3.15 passed cloud workflow [51048901812](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51048901812), including pairing-contract checks, permission-transparency checks, Android lint, APK compilation, hosted Android 15 emulator installation, app launch, pairing deep-link launch and debug APK artifact upload. Version 0.3.13 adds transparent reporting of Android's debuggable-app flag. Version 0.3.15 separately reports runtime-granted sensitive permissions, validates that grants are allowlisted and declared, and retains the distinction between permission access and malware evidence.
 
 The debug APK is a test artifact, not a signed Play Store release. The emulator test verifies installation, launch and deep-link routing; its deliberately invalid pairing code does not prove successful live Supabase pairing. Physical-phone installation, live pairing, heartbeat delivery and background-check behavior still require real-device testing.
+
+## WireGuard VPN preview 0.4.0
+
+The Android agent now embeds the official WireGuard tunnel library from Maven Central and uses its Go userspace backend. The app generates a device key pair, keeps the private key encrypted with Android Keystore, sends only the public key to the authenticated Supabase peer-provisioning function, validates the returned dual-stack configuration, and exposes one-tap connect/disconnect and peer-removal controls.
+
+The official WireGuard backend uses Android's `VpnService` API and applies its full-tunnel routing behaviour when both default routes are configured. The build enables Java 17 desugaring and uses the upstream library's current 16-KB page-size-compatible native build.
+
+This is still a preview. The gateway host, TLS control endpoint, DNS resolver, firewall policy and Supabase gateway secrets are not deployed. The cloud Android emulator validates build/install/launch only; it does not prove real-phone VPN traffic, reconnect, DNS, IPv4/IPv6 leak protection, lockdown or kill-switch behaviour. Do not label VPN protection active until those tests pass on physical Android devices.
