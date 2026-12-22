@@ -120,7 +120,11 @@ public class MainActivity extends Activity {
                 } else {
                     changeKey.setVisibility(View.GONE);
                     openDashboard.setVisibility(View.VISIBLE);
-                    status.setText("To connect this phone, open your dashboard and choose Add device. Then tap Open app and connect phone.");
+                    boolean accessRevoked = getSharedPreferences("agent_event_state", MODE_PRIVATE)
+                            .getBoolean("credential_revoked", false);
+                    status.setText(accessRevoked
+                            ? "This phone's account access was revoked. Open your dashboard to connect it again."
+                            : "To connect this phone, open your dashboard and choose Add device. Then tap Open app and connect phone.");
                     showVpnControls(false);
                 }
             } catch (Exception e) {
@@ -161,6 +165,7 @@ public class MainActivity extends Activity {
             try {
                 String sensorKey = PairingClient.redeem(this, code);
                 SensorKeyStore.save(this, sensorKey);
+                getSharedPreferences("agent_event_state", MODE_PRIVATE).edit().remove("credential_revoked").commit();
                 runOnUiThread(() -> {
                     runCheck.setEnabled(true);
                     changeKey.setVisibility(View.VISIBLE);
@@ -344,13 +349,34 @@ public class MainActivity extends Activity {
                 return;
             }
 
+            boolean credentialRevoked = getSharedPreferences("agent_event_state", MODE_PRIVATE)
+                    .getBoolean("credential_revoked", false);
+            if (credentialRevoked) {
+                try {
+                    SensorKeyStore.delete(this);
+                } catch (Exception e) {
+                    runOnUiThread(() -> {
+                        vpnBusy = false;
+                        removeVpn.setEnabled(true);
+                        vpnStatus.setText("The VPN peer was removed, but Android could not clear the revoked device credential. Retry cleanup.");
+                    });
+                    return;
+                }
+            }
+
             getSharedPreferences("vpn_secure_config", MODE_PRIVATE).edit().putBoolean("peer_registered", false).apply();
             runOnUiThread(() -> {
                 vpnBusy = false;
                 removeVpn.setEnabled(true);
-                vpnStatus.setText("VPN profile removed from this phone and its gateway peer was revoked.");
+                vpnStatus.setText(credentialRevoked
+                        ? "Account access was revoked. The VPN profile and saved device credential were removed. Open your dashboard to reconnect."
+                        : "VPN profile removed from this phone and its gateway peer was revoked.");
+                if (credentialRevoked) {
+                    openDashboard.setVisibility(View.VISIBLE);
+                    changeKey.setVisibility(View.GONE);
+                }
                 disconnectVpn.setVisibility(View.GONE);
-                connectVpn.setVisibility(View.VISIBLE);
+                connectVpn.setVisibility(credentialRevoked ? View.GONE : View.VISIBLE);
                 removeVpn.setVisibility(View.GONE);
             });
         }).start();
@@ -412,6 +438,18 @@ public class MainActivity extends Activity {
                     status.setText("Connected. Your device check was securely reported and automatic background checks are scheduled. Refresh the dashboard to see the latest results.");
                 } else if (ok) {
                     status.setText("Connected and checked. Automatic background checks could not be scheduled, so open this app and check again later. Refresh the dashboard to see the latest results.");
+                } else if (SecurityWorker.wasCredentialRejected()) {
+                    openDashboard.setVisibility(View.VISIBLE);
+                    changeKey.setVisibility(View.GONE);
+                    if (SecurityWorker.isVpnPeerRemovalPending()) {
+                        status.setText("This phone's account access was revoked. Its VPN has been stopped locally, but server removal is still pending. Keep this app installed and tap Remove VPN profile to retry.");
+                        connectVpn.setVisibility(View.GONE);
+                        disconnectVpn.setVisibility(View.GONE);
+                        removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
+                    } else {
+                        status.setText("This phone's account access was revoked. Its VPN peer and saved keys were removed. Open your dashboard to connect it again.");
+                        showVpnControls(false);
+                    }
                 } else if (SecurityWorker.wasHeartbeatSaved()) {
                     status.setText("Connected. The latest device check reached your dashboard, but one follow-up security report did not finish. Open the dashboard to confirm the latest device status, then try again.");
                 } else {
