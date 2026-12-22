@@ -168,7 +168,7 @@ struct ContentView: View {
                         Divider().overlay(.white.opacity(0.12))
                         protectionRow(
                             "VPN leak protection",
-                            status: model.isVPNKillSwitchEnabled ? "On" : "Off",
+                            status: model.isVPNKillSwitchEnabled ? "Configured" : "Not configured",
                             detail: model.isVPNKillSwitchEnabled
                                 ? "iOS routes most network traffic through the VPN and drops traffic when the tunnel disconnects. Some system and local-network traffic may be excluded."
                                 : "Not enabled. Connect the VPN to install the full-tunnel protection profile."
