@@ -77,8 +77,8 @@ checks = {
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
     "cloud builds raise WireGuard package manifest to supported tools version": "swift-tools-version:5.5" in WORKFLOW and "swift-tools-version:5.5" in COMPAT_WORKFLOW,
     "cloud builds apply a typed Swift 6-compatible WireGuard concurrentMap patch": (
-        "Array+ConcurrentMap.swift" in WORKFLOW and "queue.sync(execute: work)" in WORKFLOW and
-        "Array+ConcurrentMap.swift" in COMPAT_WORKFLOW and "queue.sync(execute: work)" in COMPAT_WORKFLOW
+        "Array+ConcurrentMap.swift" in WORKFLOW and "queue.sync(execute: work)" in WORKFLOW and "@escaping (Element) -> U" in WORKFLOW and
+        "Array+ConcurrentMap.swift" in COMPAT_WORKFLOW and "queue.sync(execute: work)" in COMPAT_WORKFLOW and "@escaping (Element) -> U" in COMPAT_WORKFLOW
     ),
     "cloud build imports Darwin system types in WireGuard C module": "WireGuardKitC.h" in WORKFLOW and "sys/types.h" in WORKFLOW,
     "cloud build compiles iPhone WireGuard backend": "PLATFORM_NAME=iphoneos ARCHS=arm64" in WORKFLOW,
