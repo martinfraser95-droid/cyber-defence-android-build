@@ -19,6 +19,7 @@ import (
 var (
 	ErrPeerConflict = errors.New("VPN peer conflict")
 	ErrInvalidPeerRequest = errors.New("invalid VPN peer request")
+	ErrPeerNotFound = errors.New("VPN peer not found")
 )
 
 type Runner interface { Run(context.Context, string, ...string) ([]byte, error) }
@@ -157,9 +158,9 @@ func (m *Manager) expirePeersLocked(ctx context.Context, now time.Time) error {
 }
 
 func (m *Manager) Delete(ctx context.Context, deviceID string) error {
- if !validDeviceID(deviceID) { return errors.New("invalid device identifier") }
+ if !validDeviceID(deviceID) { return ErrInvalidPeerRequest }
  m.mu.Lock(); defer m.mu.Unlock()
- peer, ok := m.peers[deviceID]; if !ok { return errors.New("VPN peer not found") }
+ peer, ok := m.peers[deviceID]; if !ok { return ErrPeerNotFound }
  if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "remove"); err != nil { return fmt.Errorf("gateway peer removal failed: %w", err) }
  delete(m.peers, deviceID)
  if err := savePeers(m.cfg.StateFile, m.peers); err != nil {
