@@ -45,7 +45,7 @@ type Manager struct { cfg Config; runner Runner; mu sync.Mutex; peers map[string
 func NewManager(cfg Config, runner Runner) (*Manager, error) {
  if cfg.Interface == "" || strings.ContainsAny(cfg.Interface, " /\t\n") ||
   !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() > 29 || cfg.ClientPrefix.Bits() < 16 ||
-  !cfg.ServerAddress.Is4() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) ||
+  !cfg.ServerAddress.Is4() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) || !usableHost(cfg.ClientPrefix, cfg.ServerAddress) ||
   !validPublicKey(cfg.ServerPublicKey) || cfg.Endpoint == "" || len(cfg.AllowedIPs) == 0 || len(cfg.DNSServers) == 0 ||
   cfg.MTU < 1280 || cfg.MTU > 9000 || cfg.StateFile == "" || runner == nil {
   return nil, errors.New("invalid gateway configuration")
@@ -55,6 +55,16 @@ func NewManager(cfg Config, runner Runner) (*Manager, error) {
  peers, err := loadPeers(cfg.StateFile, cfg.ClientPrefix, cfg.ServerAddress)
  if err != nil { return nil, err }
  return &Manager{cfg:cfg, runner:runner, peers:peers}, nil
+}
+
+func (m *Manager) Reconcile(ctx context.Context) error {
+ m.mu.Lock(); defer m.mu.Unlock()
+ for _, peer := range m.peers {
+  if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "allowed-ips", peer.Address+"/32", "persistent-keepalive", "25"); err != nil {
+   return fmt.Errorf("could not restore persisted WireGuard peer: %w", err)
+  }
+ }
+ return nil
 }
 
 func (m *Manager) Create(ctx context.Context, deviceID, publicKey string) (Provisioning, error) {
@@ -124,7 +134,7 @@ func loadPeers(path string, prefix netip.Prefix, server netip.Addr) (map[string]
  keys:=map[string]bool{}; addresses:=map[string]bool{}; devices:=map[string]bool{}
  for _,peer:=range rows {
   address,parseErr:=netip.ParseAddr(peer.Address)
-  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||address==server||keys[peer.PublicKey]||addresses[peer.Address]||devices[peer.DeviceID] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
+  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||!usableHost(prefix,address)||address==server||keys[peer.PublicKey]||addresses[peer.Address]||devices[peer.DeviceID] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
   peers[peer.DeviceID]=peer; keys[peer.PublicKey]=true; addresses[peer.Address]=true; devices[peer.DeviceID]=true
  }
  return peers,nil
@@ -150,3 +160,13 @@ func validDeviceID(value string) bool {
  return true
 }
 func ConstantTimeTokenEqual(expected,supplied string) bool { if len(expected)!=len(supplied)||len(expected)==0{return false};return subtle.ConstantTimeCompare([]byte(expected),[]byte(supplied))==1 }
+
+func usableHost(prefix netip.Prefix, address netip.Addr) bool {
+ if !prefix.Contains(address) { return false }
+ base := prefix.Masked().Addr().As4()
+ candidate := address.As4()
+ total := uint32(1) << (32-prefix.Bits())
+ baseNumber := uint32(base[0])<<24 | uint32(base[1])<<16 | uint32(base[2])<<8 | uint32(base[3])
+ number := uint32(candidate[0])<<24 | uint32(candidate[1])<<16 | uint32(candidate[2])<<8 | uint32(candidate[3])
+ return number > baseNumber && number < baseNumber+total-1
+}
