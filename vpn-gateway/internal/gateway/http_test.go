@@ -31,6 +31,39 @@ func TestAPIProvisionsPeerWithoutCachingResponse(t *testing.T){
  var response Provisioning;if err:=json.Unmarshal(rec.Body.Bytes(),&response);err!=nil{t.Fatal(err)}
  if response.Endpoint!="vpn.example.test:51820"||len(response.Addresses)!=1{t.Fatalf("unexpected peer config: %#v",response)}
 }
+func TestAPIRejectsTrailingJSONAndOversizedBodies(t *testing.T) {
+ token := strings.Repeat("s", 40)
+ cases := []struct{name, body string}{
+  {"trailing JSON", `{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","expires_at":"2030-01-01T00:00:00Z"} {}`},
+  {"oversized body", strings.Repeat("x", 4097)},
+ }
+ for _, tc := range cases {
+  t.Run(tc.name, func(t *testing.T) {
+   manager := &stubPeerManager{}
+   api, err := NewAPI(manager, token); if err != nil { t.Fatal(err) }
+   req := httptest.NewRequest(http.MethodPost, "/v1/peers", strings.NewReader(tc.body))
+   req.Header.Set("Authorization", "Bearer "+token)
+   rec := httptest.NewRecorder(); api.Handler().ServeHTTP(rec, req)
+   if rec.Code != http.StatusBadRequest || manager.created != 0 {
+    t.Fatalf("invalid request was accepted: status=%d created=%d", rec.Code, manager.created)
+   }
+  })
+ }
+}
+
+func TestAPIRejectsMalformedBearerAuthorization(t *testing.T) {
+ token := strings.Repeat("s", 40)
+ manager := &stubPeerManager{}
+ api, err := NewAPI(manager, token); if err != nil { t.Fatal(err) }
+ for _, header := range []string{token, "Basic "+token, "Bearer"+token, "Bearer "+token+"x"} {
+  req := httptest.NewRequest(http.MethodPost, "/v1/peers", strings.NewReader("{}"))
+  req.Header.Set("Authorization", header)
+  rec := httptest.NewRecorder(); api.Handler().ServeHTTP(rec, req)
+  if rec.Code != http.StatusUnauthorized { t.Fatalf("authorization %q returned %d", header, rec.Code) }
+ }
+ if manager.created != 0 { t.Fatal("malformed authorization reached peer manager") }
+}
+
 func TestAPIDeletesPeer(t *testing.T){
  manager:=&stubPeerManager{};token:=strings.Repeat("s",40);api,_:=NewAPI(manager,token)
  req:=httptest.NewRequest(http.MethodDelete,"/v1/peers/8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101",nil);req.SetPathValue("deviceID","8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101");req.Header.Set("Authorization","Bearer "+token)
