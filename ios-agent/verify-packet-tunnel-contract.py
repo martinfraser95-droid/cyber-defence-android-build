@@ -58,6 +58,7 @@ checks = {
     "app stores the private key in Keychain": "keyStore.save(keyPair)" in APP_VPN,
     "app and extension resolve the same Keychain group at runtime": "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in APP_INFO and "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in TUNNEL_INFO and "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in APP_INFO and "$(AppIdentifierPrefix)shop.cyberdefenceai.ios.shared" in TUNNEL_INFO,
     "Keychain store applies the explicit access group": "kSecAttrAccessGroup" in KEY_STORE and "accessGroup: String? = nil" in KEY_STORE,
+    "VPN preference callbacks use explicit throwing-continuation types": APP_VPN.count("CheckedContinuation<Void, Error>") == 3 and "CheckedContinuation<[NETunnelProviderManager], Error>" in APP_VPN,
     "VPN controller receives its Keychain group without overriding NSObject.init": "init(accessGroup: String) throws" in APP_VPN and "VPNConnectionController(accessGroup: vpnKeychainAccessGroup)" in APP_MODEL and "override init() throws" not in APP_VPN,
     "VPN app controller passes the configured access group": "KeychainWireGuardKeyStore(accessGroup: accessGroup)" in APP_VPN,
     "Packet Tunnel lookup applies the explicit access group": "kSecAttrAccessGroup as String: accessGroup" in PROVIDER,
