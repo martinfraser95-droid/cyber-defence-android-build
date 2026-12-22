@@ -15,3 +15,8 @@ Current scope:
 The SwiftUI app and basic pairing/heartbeat flow now exist. The NetworkExtension Packet Tunnel Provider, production WireGuard runtime, real VPN gateway configuration, iOS antivirus capability and physical iPhone testing remain outstanding.
 
 The macOS 26 cloud workflow passed run [50990495559](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50990495559): all 7 initial Swift pairing-link tests passed, and the shared core compiled for both iOS Simulator and iPhone device architectures using Xcode 27 / Swift 6.2. Pairing redemption, Keychain storage and X25519 key-pair regression tests have since been added. The full app workflow generates an Xcode project with XcodeGen, builds for iOS Simulator, installs and launches on a cloud iPhone Simulator, and opens a pairing deep link. The first attempt exposed an XcodeGen local-package path issue; the Swift package is now in a dedicated directory and the corrected cloud run has been triggered. The app build and Simulator smoke test remain unverified until that run passes. A passing package build does not verify the app UI, VPN entitlement, packet tunnel behavior or a physical iPhone.
+
+
+## Current cloud verification checkpoint
+
+The Android 0.3.11 build has now passed the hosted Android 15 emulator smoke test, including APK installation, app launch and the pairing deep-link launch. Windows x64 has passed both hosted Linux cross-publishing and native Windows checks, including install/service/uninstall and posture/Defender self-tests. The iOS shared Swift core has passed its unit tests and simulator/device-architecture compilation; the complete SwiftUI app generation and simulator launch are still awaiting a clean successful run.
