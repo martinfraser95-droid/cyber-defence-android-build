@@ -38,4 +38,15 @@ jobs:
         run: go vet ./...
       - name: Build Linux gateway service
         working-directory: vpn-gateway
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/cyberdefence-vpn-gateway ./cmd/gateway
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /tmp/cyberdefence-vpn-gateway ./cmd/gateway
+          sha256sum /tmp/cyberdefence-vpn-gateway > /tmp/cyberdefence-vpn-gateway.sha256
+      - name: Upload Linux gateway binary and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyberdefence-vpn-gateway-linux-amd64
+          path: |
+            /tmp/cyberdefence-vpn-gateway
+            /tmp/cyberdefence-vpn-gateway.sha256
+          if-no-files-found: error
+          retention-days: 30
