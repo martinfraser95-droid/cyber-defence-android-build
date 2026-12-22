@@ -28,17 +28,23 @@ jobs:
       - name: Verify iOS source contracts
         run: python3 ios-agent/verify-packet-tunnel-contract.py
 
-      - name: Verify Apple compatibility toolchain
+      - name: Verify Apple compatibility toolchain and detect simulator architecture
         run: |
           xcodebuild -version
           swift --version
           xcrun --sdk iphonesimulator --show-sdk-version
+          if [ "$(uname -m)" = "arm64" ]; then
+            echo "SIM_ARCH=arm64" >> "$GITHUB_ENV"
+          else
+            echo "SIM_ARCH=x86_64" >> "$GITHUB_ENV"
+          fi
+          echo "Detected simulator architecture from the runner host."
 
       - name: Run shared Swift core unit tests
         run: swift test --package-path ios-agent/CyberDefenceCore
 
       - name: Compile shared core for iOS Simulator
-        run: swift build --package-path ios-agent/CyberDefenceCore --triple arm64-apple-ios17.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
+        run: swift build --package-path ios-agent/CyberDefenceCore --triple "$SIM_ARCH-apple-ios17.0-simulator" --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
 
       - name: Compile shared core for iPhone device architecture
         run: swift build --package-path ios-agent/CyberDefenceCore --triple arm64-apple-ios17.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
@@ -76,7 +82,7 @@ jobs:
       - name: Build WireGuard Go backend for iOS Simulator
         run: |
           set -euo pipefail
-          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphonesimulator ARCHS=arm64             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator build
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphonesimulator ARCHS="$SIM_ARCH"             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator build
           make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphonesimulator ARCHS=arm64             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator version-header
           test -s ios-agent/Vendor/WireGuardKit/lib/iphonesimulator/libwg-go.a
 
