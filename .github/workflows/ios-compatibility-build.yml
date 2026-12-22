@@ -105,8 +105,8 @@ jobs:
       - name: Build WireGuard Go backend for iOS Simulator
         run: |
           set -euo pipefail
-          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphonesimulator ARCHS="$SIM_ARCH"             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator build
-          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphonesimulator ARCHS=arm64             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator version-header
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphoneos ARCHS="$SIM_ARCH" SDKROOT="$(xcrun --sdk iphonesimulator --show-sdk-path)"             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator build
+          make -C /tmp/wireguard-apple/Sources/WireGuardKitGo             PLATFORM_NAME=iphoneos ARCHS=arm64 SDKROOT="$(xcrun --sdk iphonesimulator --show-sdk-path)"             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/ios-agent/Vendor/WireGuardKit/lib/iphonesimulator"             CONFIGURATION_TEMP_DIR=/tmp/cyberdefence-wg-simulator version-header
           test -s ios-agent/Vendor/WireGuardKit/lib/iphonesimulator/libwg-go.a
 
       - name: Install XcodeGen
