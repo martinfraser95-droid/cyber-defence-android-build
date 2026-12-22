@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Verify Windows pairing and scan-scope contract
         shell: pwsh
         run: |
@@ -28,7 +28,7 @@ jobs:
 
 
       - name: Set up .NET 10 LTS
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -132,7 +132,7 @@ jobs:
           Write-Output "Windows PE signature and SHA-256 verified: $hash"
 
       - name: Upload native Windows build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cyber-defence-windows-agent-native-win-x64
           path: artifacts/windows-agent/
@@ -145,10 +145,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up .NET 10 LTS
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -169,7 +169,7 @@ jobs:
         run: python3 windows-agent-source/verify_windows_pairing.py
 
       - name: Upload extracted Windows source for review
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cyber-defence-windows-agent-source
           path: |
@@ -211,7 +211,7 @@ jobs:
 
       - name: Upload build diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cyber-defence-windows-agent-build-diagnostics
           path: |
@@ -221,7 +221,7 @@ jobs:
           retention-days: 14
 
       - name: Upload Windows x64 agent
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cyber-defence-windows-agent-win-x64
           path: artifacts/windows-agent/
