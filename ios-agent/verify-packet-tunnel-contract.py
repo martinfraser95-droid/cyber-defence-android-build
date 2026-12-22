@@ -58,7 +58,7 @@ checks = {
     "shared core supports Swift 6.1 compatibility": CORE_PACKAGE.startswith("// swift-tools-version: 6.1"),
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
-    "cloud build raises WireGuard package manifest to supported tools version": "swift-tools-version:5.5" in WORKFLOW,
+    "cloud builds raise WireGuard package manifest to supported tools version": "swift-tools-version:5.5" in WORKFLOW and "swift-tools-version:5.5" in COMPAT_WORKFLOW,
     "cloud builds apply a typed Swift 6-compatible WireGuard concurrentMap patch": (
         "Array+ConcurrentMap.swift" in WORKFLOW and "queue.sync(execute: work)" in WORKFLOW and
         "Array+ConcurrentMap.swift" in COMPAT_WORKFLOW and "queue.sync(execute: work)" in COMPAT_WORKFLOW
