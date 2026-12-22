@@ -7,6 +7,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var statusTitle = "Not connected"
     @Published private(set) var statusMessage = "Open the one-time setup link from your dashboard on this device."
     @Published private(set) var isConnected = false
+    @Published private(set) var isLinked = false
     @Published private(set) var isBusy = false
 
     private let credentialStore: KeychainSensorCredentialStore?
@@ -42,6 +43,7 @@ final class AppModel: ObservableObject {
             )
             credential = try await client.redeem(code: pairingLink.code)
             try credentialStore.save(credential)
+            isLinked = true
         } catch {
             isConnected = false
             statusTitle = "Could not finish setup"
@@ -71,10 +73,12 @@ final class AppModel: ObservableObject {
         do {
             guard let credential = try credentialStore.load() else {
                 isConnected = false
+                isLinked = false
                 statusTitle = "Not connected"
                 statusMessage = "Open the one-time setup link from your dashboard on this \(deviceLabel)."
                 return
             }
+            isLinked = true
             guard let configuration else {
                 statusTitle = "Setup is not ready"
                 statusMessage = "The app connection settings are not configured yet."
