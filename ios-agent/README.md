@@ -1,22 +1,36 @@
 # iOS shared core — development foundation
 
-The `CyberDefenceCore` local Swift package lives in `ios-agent/CyberDefenceCore`; the initial CyberDefence AI SwiftUI iPhone app lives in `ios-agent/App`.
+The `CyberDefenceCore` local Swift package lives in `ios-agent/CyberDefenceCore`; the CyberDefence AI SwiftUI iPhone app lives in `ios-agent/App`.
 
-Current scope:
+## Implemented foundation
+
 - Strictly validate the one-use `cyberdefenceai://pair?code=...` deep link format used by the Android agent and backend.
 - Redeem one-use pairing codes through the existing Supabase pairing function, validate the returned sensor-key format and hide transport details from customer-facing errors.
-- Store the sensor credential in Apple Keychain; on iOS the item is device-only and available after the first unlock for background work.
+- Store the sensor credential in Apple Keychain; the item is device-only and available after the first unlock.
 - Generate WireGuard-compatible X25519 key pairs with CryptoKit and validate peer public keys, endpoints, allowed routes, DNS addresses and keepalive settings. The private key stays on-device in a separate device-only Keychain item; only the public key is intended for backend registration.
-- Present a simple iPhone connection screen, redeem one-use pairing links, store the sensor credential in Keychain and send server-authenticated basic device heartbeats.
-- Clearly disclose that this preview does not provide an iOS VPN tunnel, malware scanning or antivirus removal.
+- Present a simple iPhone connection screen, redeem one-use pairing links, store the device credential and send server-authenticated basic device heartbeats.
 - Reject wrong schemes/hosts, duplicate parameters, unexpected query parameters, malformed credentials and URL fragments.
-- No secret or pairing credential logging.
+- Avoid logging secrets or pairing credentials.
 
-The SwiftUI app and basic pairing/heartbeat flow now exist. The NetworkExtension Packet Tunnel Provider, production WireGuard runtime, real VPN gateway configuration, iOS antivirus capability and physical iPhone testing remain outstanding.
+## Explicit limitations
 
-The macOS 26 cloud workflow passed run [50990495559](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50990495559): all 7 initial Swift pairing-link tests passed, and the shared core compiled for both iOS Simulator and iPhone device architectures using Xcode 27 / Swift 6.2. Pairing redemption, Keychain storage and X25519 key-pair regression tests have since been added. The full app workflow generates an Xcode project with XcodeGen, builds for iOS Simulator, installs and launches on a cloud iPhone Simulator, and opens a pairing deep link. The first attempt exposed an XcodeGen local-package path issue; the Swift package is now in a dedicated directory and the corrected cloud run has been triggered. The app build and Simulator smoke test remain unverified until that run passes. A passing package build does not verify the app UI, VPN entitlement, packet tunnel behavior or a physical iPhone.
+The current app is a device-enrolment and basic check-in preview. It does **not** provide an iOS VPN tunnel, malware scanning or antivirus removal. The NetworkExtension Packet Tunnel Provider, production WireGuard runtime, gateway provisioning, iOS antivirus capability, Apple signing/entitlement work and physical iPhone testing remain outstanding. The screen must continue to show VPN and antivirus as unavailable until those capabilities are implemented and verified.
 
+## Cloud verification
 
-## Current cloud verification checkpoint
+The macOS 26 cloud workflow passed run [51039755928](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51039755928). Verified stages:
+- Swift unit tests passed.
+- Shared core compiled for iOS Simulator arm64 and iPhone device arm64.
+- XcodeGen generated the application project.
+- The SwiftUI app built for iOS Simulator.
+- The app installed and launched in a cloud iPhone Simulator, and the pairing deep link was opened.
 
-The Android 0.3.11 build has now passed the hosted Android 15 emulator smoke test, including APK installation, app launch and the pairing deep-link launch. Windows x64 has passed both hosted Linux cross-publishing and native Windows checks, including install/service/uninstall and posture/Defender self-tests. The iOS shared Swift core has passed its unit tests and simulator/device-architecture compilation; the complete SwiftUI app generation and simulator launch are still awaiting a clean successful run.
+This is a simulator build and launch smoke test. The workflow opens a deliberately invalid test pairing code; it does not prove successful live Supabase pairing, a real iPhone installation, VPN traffic tunnelling, antivirus behavior, Apple production signing or production readiness.
+
+## Next implementation milestones
+
+1. Add a NetworkExtension Packet Tunnel Provider target and required Apple capabilities.
+2. Integrate a maintained WireGuard tunnel runtime and test tunnel lifecycle and traffic routing in supported Apple test environments.
+3. Add secure backend peer registration, gateway provisioning, key rotation and revocation.
+4. Add only iOS security features permitted by Apple's platform APIs and clearly disclose platform limitations.
+5. Complete signed-device testing and security review before marking protection active.
