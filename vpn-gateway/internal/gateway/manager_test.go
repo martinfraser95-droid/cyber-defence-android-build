@@ -9,6 +9,7 @@ import (
  "path/filepath"
  "strings"
  "testing"
+ "time"
 )
 
 type fakeRunner struct { calls [][]string; fail bool }
@@ -33,10 +34,10 @@ func key(v byte)string{return base64.StdEncoding.EncodeToString(bytesOf(v))}
 func TestCreateIsIdempotentAndPersistsPeer(t *testing.T){
  path:=filepath.Join(t.TempDir(),"state","peers.json");runner:=&fakeRunner{}
  manager,err:=NewManager(testConfig(path),runner);if err!=nil{t.Fatal(err)}
- first,err:=manager.Create(context.Background(),deviceA,key(1));if err!=nil{t.Fatal(err)}
+ first,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));if err!=nil{t.Fatal(err)}
  if len(first.Addresses)!=2||first.Addresses[0]!="10.77.0.2/32"||first.Addresses[1]!="fd77:77::2/128"{t.Fatalf("unexpected dual-stack addresses: %#v",first.Addresses)}
  if !strings.Contains(runner.calls[0][6],"fd77:77::2/128"){t.Fatalf("WireGuard peer command omitted IPv6 route: %#v",runner.calls[0])}
- second,err:=manager.Create(context.Background(),deviceA,key(1));if err!=nil{t.Fatal(err)}
+ second,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));if err!=nil{t.Fatal(err)}
  if first.Addresses[0]!=second.Addresses[0]||len(runner.calls)!=1{t.Fatal("same device/key should be idempotent")}
  info,err:=os.Stat(path);if err!=nil{t.Fatal(err)}
  if info.Mode().Perm()!=0600{t.Fatalf("peer state permissions = %o, want 600",info.Mode().Perm())}
@@ -47,38 +48,38 @@ func TestCreateIsIdempotentAndPersistsPeer(t *testing.T){
 
 func TestCreateRejectsKeyConflictForSameDevice(t *testing.T){
  manager,err:=NewManager(testConfig(filepath.Join(t.TempDir(),"peers.json")),&fakeRunner{});if err!=nil{t.Fatal(err)}
- if _,err:=manager.Create(context.Background(),deviceA,key(1));err!=nil{t.Fatal(err)}
- if _,err:=manager.Create(context.Background(),deviceA,key(2));err==nil{t.Fatal("expected key conflict")}
+ if _,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));err!=nil{t.Fatal(err)}
+ if _,err:=manager.Create(context.Background(),deviceA,key(2),time.Now().Add(24*time.Hour));err==nil{t.Fatal("expected key conflict")}
 }
 
 func TestDeleteRemovesPeerAndFreesAddress(t *testing.T){
  runner:=&fakeRunner{};manager,err:=NewManager(testConfig(filepath.Join(t.TempDir(),"peers.json")),runner);if err!=nil{t.Fatal(err)}
- first,err:=manager.Create(context.Background(),deviceA,key(1));if err!=nil{t.Fatal(err)}
+ first,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));if err!=nil{t.Fatal(err)}
  if err:=manager.Delete(context.Background(),deviceA);err!=nil{t.Fatal(err)}
- next,err:=manager.Create(context.Background(),deviceB,key(2));if err!=nil{t.Fatal(err)}
+ next,err:=manager.Create(context.Background(),deviceB,key(2),time.Now().Add(24*time.Hour));if err!=nil{t.Fatal(err)}
  if first.Addresses[0]!=next.Addresses[0]||first.Addresses[1]!=next.Addresses[1]{t.Fatal("deleted dual-stack addresses should be reusable")}
 }
 
 func TestGatewayCommandFailureDoesNotPersistPeer(t *testing.T){
  runner:=&fakeRunner{fail:true};path:=filepath.Join(t.TempDir(),"peers.json")
  manager,err:=NewManager(testConfig(path),runner);if err!=nil{t.Fatal(err)}
- if _,err:=manager.Create(context.Background(),deviceA,key(1));err==nil{t.Fatal("expected wg command failure")}
+ if _,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));err==nil{t.Fatal("expected wg command failure")}
  if _,err:=os.Stat(path);!errors.Is(err,os.ErrNotExist){t.Fatalf("peer state should not be persisted: %v",err)}
 }
 
 func TestPoolExhaustion(t *testing.T){
  cfg:=testConfig(filepath.Join(t.TempDir(),"peers.json"));cfg.ClientPrefix=mustPrefix("10.88.0.0/30");cfg.ServerAddress=mustAddr("10.88.0.1")
  manager,err:=NewManager(cfg,&fakeRunner{});if err!=nil{t.Fatal(err)}
- if _,err:=manager.Create(context.Background(),deviceA,key(1));err!=nil{t.Fatal(err)}
- if _,err:=manager.Create(context.Background(),deviceB,key(2));err==nil||!strings.Contains(err.Error(),"pool is full"){t.Fatalf("expected pool exhaustion, got %v",err)}
+ if _,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));err!=nil{t.Fatal(err)}
+ if _,err:=manager.Create(context.Background(),deviceB,key(2),time.Now().Add(24*time.Hour));err==nil||!strings.Contains(err.Error(),"pool is full"){t.Fatalf("expected pool exhaustion, got %v",err)}
 }
 
 func TestRejectsInvalidConfigurationAndKeys(t *testing.T){
  cfg:=testConfig(filepath.Join(t.TempDir(),"peers.json"));cfg.ServerPublicKey="not-a-key"
  if _,err:=NewManager(cfg,&fakeRunner{});err==nil{t.Fatal("expected invalid server public key rejection")}
  cfg=testConfig(filepath.Join(t.TempDir(),"peers.json"));manager,err:=NewManager(cfg,&fakeRunner{});if err!=nil{t.Fatal(err)}
- if _,err:=manager.Create(context.Background(),"bad-device-id",key(1));err==nil{t.Fatal("expected invalid device id rejection")}
- if _,err:=manager.Create(context.Background(),deviceA,"bad-key");err==nil{t.Fatal("expected invalid public key rejection")}
+ if _,err:=manager.Create(context.Background(),"bad-device-id",key(1),time.Now().Add(24*time.Hour));err==nil{t.Fatal("expected invalid device id rejection")}
+ if _,err:=manager.Create(context.Background(),deviceA,"bad-key",time.Now().Add(24*time.Hour));err==nil{t.Fatal("expected invalid public key rejection")}
 }
 
 func TestConstantTimeTokenComparison(t *testing.T){
