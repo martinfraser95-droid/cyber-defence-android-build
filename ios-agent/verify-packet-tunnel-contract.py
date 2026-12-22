@@ -45,6 +45,7 @@ checks = {
     "app provisions peer before starting the tunnel": "client.provision(credential: credential, keyPair: keyPair)" in APP_MODEL and "vpnController.connect(" in APP_MODEL,
     "app exposes one-tap VPN controls": "Connect VPN" in CONTENT_VIEW and "Disconnect VPN" in CONTENT_VIEW,
     "app exposes safe prior-peer revocation recovery": "revokeVPNProfile()" in APP_MODEL and "Remove previous VPN profile" in CONTENT_VIEW,
+    "app removes the saved system VPN profile after peer revocation": "removeProfile()" in APP_MODEL and "removeFromPreferences" in APP_VPN,
     "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
