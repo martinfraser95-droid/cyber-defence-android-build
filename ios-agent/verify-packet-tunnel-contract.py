@@ -12,6 +12,8 @@ PROVISION_CLIENT = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/VPNPeerPro
 PEER_CONFIG = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/WireGuardPeerConfiguration.swift").read_text()
 KEY_STORE = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/KeychainWireGuardKeyStore.swift").read_text()
 APP_INFO = (ROOT / "App/Info.plist").read_text()
+APP_MODEL = (ROOT / "App/AppModel.swift").read_text()
+CONTENT_VIEW = (ROOT / "App/ContentView.swift").read_text()
 TUNNEL_INFO = (ROOT / "PacketTunnel/Info.plist").read_text()
 APP_ENTITLEMENTS = (ROOT / "App/CyberDefenceAI.entitlements").read_text()
 TUNNEL_ENTITLEMENTS = (ROOT / "PacketTunnel/PacketTunnel.entitlements").read_text()
@@ -31,6 +33,11 @@ checks = {
     "packet tunnel requires both full-tunnel routes": 'allowedTexts.contains("0.0.0.0/0")' in PROVIDER and 'allowedTexts.contains("::/0")' in PROVIDER,
     "packet tunnel requires validated DNS resolvers": 'dnsTexts.count <= 4' in PROVIDER and 'dns.count == dnsTexts.count' in PROVIDER,
     "provider starts the WireGuard adapter": "start(tunnelConfiguration: tunnel)" in PROVIDER,
+    "iOS enables full-tunnel fail-closed routing": "tunnelProtocol.includeAllNetworks = true" in APP_CONTROLLER and "isKillSwitchEnabled = tunnelProtocol.includeAllNetworks" in APP_CONTROLLER,
+    "iOS kill-switch state is synchronized with the app UI": "Publishers.CombineLatest(vpnController.$isConnected, vpnController.$isKillSwitchEnabled)" in APP_MODEL and "isVPNKillSwitchEnabled" in APP_MODEL and "VPN leak protection" in CONTENT_VIEW,
+    "iOS warns that stopping the tunnel can block network traffic": "may block internet traffic until you reconnect or remove the profile" in APP_MODEL,
+    "iOS provides confirmed VPN profile removal and explains protection is disabled": "showingRemoveVPNConfirmation" in CONTENT_VIEW and "Remove VPN profile" in CONTENT_VIEW and "turns off VPN leak protection" in CONTENT_VIEW,
+    "iOS clears kill-switch state only after profile removal": "isKillSwitchEnabled = false" in APP_CONTROLLER,
     "provider stops the WireGuard adapter": "adapter.stop" in PROVIDER,
     "provider keeps upstream tunnel error logs free of peer details": "level, _ in" in PROVIDER and "Tunnel engine reported an error." in PROVIDER and "NSLog(\"[CyberDefenceAI VPN] %@\", message)" not in PROVIDER,
     "peer config validates tunnel MTU": "(1280...9000).contains(mtu)" in PEER_CONFIG,
