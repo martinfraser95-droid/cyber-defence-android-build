@@ -4,7 +4,7 @@ The Windows agent reports selected Windows security settings and can run a Micro
 
 ## Install and connect
 
-1. Download the Windows agent package from the latest successful [Windows build](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50832234069).
+1. Download the Windows agent package from the latest successful [Windows build workflow](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/workflows/windows-agent-cross-build.yml).
 2. Extract the entire ZIP file to a folder on the Windows computer.
 3. Open PowerShell **as Administrator** in that extracted folder.
 4. Run:
@@ -42,4 +42,4 @@ This removes the Windows service, custom connection-link handler, program files 
 - The agent does not independently delete or quarantine files; any remediation follows Microsoft Defender's own configured policy.
 - It does not provide VPN, firewall enforcement, kill switch or automated containment.
 - The executable is not Authenticode-signed. Latest verified native preview SHA-256: `34ebd8ce269a5b3afe537ca8df220f24dca122800817d6da4e601787fd05f1f2`. 
-- CI run [50832234069](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50758261446) passed all 28 pairing, scan-scope and Defender contract checks, Linux and native Windows builds, posture/Defender-status self-tests, Microsoft Defender Quick Scan self-test, live rejection of an unknown pairing code, installer/service-start/uninstall checks, PE-format verification and artifact upload. The build also verified signature freshness reporting. The hosted runner reported real-time protection disabled and Remote Desktop enabled; health correctly remained degraded. The hosted runner's Defender scan returned zero detections; real-time protection was disabled on that runner and was reported separately. This is not a customer-device test. A real Windows computer still needs installation, pairing, heartbeat and uninstall testing before production use.
+- The cloud workflow runs both a native Windows build and a Linux cross-build. Its native Windows job checks pairing and scan contracts, PowerShell syntax, service installation/start/uninstall, local credential-directory permissions, Defender posture and quick-scan behavior, live rejection of an unknown pairing code, PE format and artifact checksums. A passing cloud run verifies behavior on the hosted Windows runner only; it does not replace testing on supported customer Windows versions and hardware. A real Windows computer still needs installation, pairing, heartbeat, scan and uninstall testing before production use.
