@@ -6,6 +6,7 @@ const containsAuthCallback =
   hashParams.has("error") ||
   hashParams.has("error_description") ||
   queryParams.has("code") ||
+  queryParams.has("token_hash") ||
   queryParams.has("error") ||
   queryParams.has("error_description");
 
