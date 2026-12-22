@@ -69,11 +69,11 @@ struct ContentView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 18))
 
                     VStack(alignment: .leading, spacing: 9) {
-                        Text("CONNECT THIS IPHONE")
+                        Text("CONNECT THIS DEVICE")
                             .font(.caption.weight(.bold))
                             .tracking(1.3)
                             .foregroundStyle(.white.opacity(0.62))
-                        Text("Open the one-time connection link from your CyberDefence AI dashboard on this iPhone. The app will verify it and securely save the device credential.")
+                        Text("Open the one-time connection link from your CyberDefence AI dashboard on this device. The app will verify it and securely save the device credential.")
                             .font(.body)
                             .foregroundStyle(.white.opacity(0.72))
                             .fixedSize(horizontal: false, vertical: true)
