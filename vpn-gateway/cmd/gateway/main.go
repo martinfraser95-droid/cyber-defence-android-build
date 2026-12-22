@@ -32,6 +32,10 @@ func run()error{
  prefix,err:=netip.ParsePrefix(prefixText);if err!=nil{return err}
  serverText,err:=required("WG_SERVER_ADDRESS");if err!=nil{return err}
  serverAddress,err:=netip.ParseAddr(serverText);if err!=nil{return err}
+ prefix6Text,err:=required("WG_CLIENT_IPV6_CIDR");if err!=nil{return err}
+ prefix6,err:=netip.ParsePrefix(prefix6Text);if err!=nil{return err}
+ server6Text,err:=required("WG_SERVER_IPV6_ADDRESS");if err!=nil{return err}
+ server6,err:=netip.ParseAddr(server6Text);if err!=nil{return err}
  privateKeyFile,err:=required("WG_SERVER_PRIVATE_KEY_FILE");if err!=nil{return err}
  endpointHost,err:=required("WG_ENDPOINT_HOST");if err!=nil{return err}
  portText,err:=required("WG_ENDPOINT_PORT");if err!=nil{return err}
@@ -53,6 +57,7 @@ func run()error{
  pub,err:=cmd.Output();if err!=nil{return fmt.Errorf("could not derive WireGuard server public key: %w",err)}
  cfg:=gateway.Config{
   Interface:iface,ClientPrefix:prefix,ServerAddress:serverAddress,
+  ClientIPv6Prefix:prefix6,ServerIPv6Address:server6,
   ServerPublicKey:strings.TrimSpace(string(pub)),Endpoint:endpoint,
   AllowedIPs:splitCSV(allowedText),DNSServers:splitCSV(dnsText),MTU:mtu,StateFile:stateFile,
  }
