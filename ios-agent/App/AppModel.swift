@@ -12,6 +12,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var vpnStatusTitle = "VPN not connected"
     @Published private(set) var vpnStatusMessage = "Connect this device to request its secure VPN profile."
     @Published private(set) var isVPNConnected = false
+    @Published private(set) var isVPNKillSwitchEnabled = false
     @Published private(set) var isVPNBusy = false
 
     private let credentialStore: KeychainSensorCredentialStore?
@@ -32,6 +33,11 @@ final class AppModel: ObservableObject {
                 self.vpnStatusMessage = connected
                     ? "iOS confirms the WireGuard tunnel is connected."
                     : "The iOS VPN tunnel is not currently connected."
+            }
+        }.store(in: &cancellables)
+        vpnController?.$isKillSwitchEnabled.sink { [weak self] enabled in
+            Task { @MainActor [weak self] in
+                self?.isVPNKillSwitchEnabled = enabled
             }
         }.store(in: &cancellables)
         statusMessage = "Open the one-time setup link from your dashboard on this \(deviceLabel)."
@@ -71,6 +77,8 @@ final class AppModel: ObservableObject {
         do {
             try await sendHeartbeat(using: credential, configuration: configuration)
             try? await vpnController?.refreshStatus()
+            isVPNKillSwitchEnabled = vpnController?.isKillSwitchEnabled ?? false
+            isVPNConnected = vpnController?.isConnected ?? false
             isConnected = true
             statusTitle = "Connected"
             statusMessage = "This \(deviceLabel) has checked in. Basic device check-in is active. VPN and antivirus protection have separate status controls below."
@@ -106,6 +114,8 @@ final class AppModel: ObservableObject {
             defer { isBusy = false }
             try await sendHeartbeat(using: credential, configuration: configuration)
             try? await vpnController?.refreshStatus()
+            isVPNKillSwitchEnabled = vpnController?.isKillSwitchEnabled ?? false
+            isVPNConnected = vpnController?.isConnected ?? false
             isConnected = true
             statusTitle = "Connected"
             statusMessage = "This \(deviceLabel) has checked in. Basic device check-in is active. VPN and antivirus protection have separate status controls below."
@@ -145,12 +155,14 @@ final class AppModel: ObservableObject {
                 clientAddresses: provisioned.clientAddresses
             )
             try await vpnController.refreshStatus()
+            isVPNKillSwitchEnabled = vpnController.isKillSwitchEnabled
+            isVPNConnected = vpnController.isConnected
             if vpnController.isConnected {
                 vpnStatusTitle = "VPN connected"
-                vpnStatusMessage = "iOS confirms the WireGuard tunnel is connected."
+                vpnStatusMessage = "iOS confirms the WireGuard tunnel is connected. Full-tunnel leak protection is enabled."
             } else {
                 vpnStatusTitle = "VPN starting"
-                vpnStatusMessage = "iOS has received the connection request. Waiting for the system to confirm the tunnel."
+                vpnStatusMessage = "iOS has received the connection request. Waiting for the system to confirm the tunnel. Leak protection is enabled while this profile remains installed."
             }
         } catch VPNPeerProvisioningError.peerConflict {
             vpnStatusTitle = "VPN setup needs attention"
@@ -184,9 +196,12 @@ final class AppModel: ObservableObject {
             try await vpnController.disconnect()
             try await vpnController.refreshStatus()
             isVPNConnected = vpnController.isConnected
+            isVPNKillSwitchEnabled = vpnController.isKillSwitchEnabled
             if !isVPNConnected {
                 vpnStatusTitle = "VPN disconnected"
-                vpnStatusMessage = "This device's VPN tunnel is stopped. Other device check-ins are unchanged."
+                vpnStatusMessage = isVPNKillSwitchEnabled
+                    ? "The VPN tunnel is stopped, but iOS leak protection remains enabled and may block internet traffic until you reconnect or remove the profile."
+                    : "This device's VPN tunnel is stopped. Other device check-ins are unchanged."
             }
         } catch {
             vpnStatusTitle = "Could not stop VPN"
@@ -228,8 +243,9 @@ final class AppModel: ObservableObject {
                 return
             }
             isVPNConnected = false
+            isVPNKillSwitchEnabled = false
             vpnStatusTitle = "VPN profile removed"
-            vpnStatusMessage = "The device's gateway peer was revoked and its local WireGuard key was deleted."
+            vpnStatusMessage = "The gateway peer was revoked and the local WireGuard profile and private key were removed. Internet traffic will use the normal device connection until you connect the VPN again."
         } catch VPNPeerProvisioningError.transportFailure {
             vpnStatusTitle = "Could not reach VPN server"
             vpnStatusMessage = "The server did not confirm peer removal. The saved VPN profile and private key were kept so you can retry safely."
