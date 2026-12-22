@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private Button disconnectVpn;
     private Button removeVpn;
     private TextView vpnStatus;
+    private TextView lockdownStatus;
+    private Button lockdownSettings;
     private boolean checking = false;
     private boolean vpnBusy = false;
     private static final int VPN_PERMISSION_REQUEST = 7202;
@@ -58,6 +60,15 @@ public class MainActivity extends Activity {
         vpnStatus.setTextSize(14);
         vpnStatus.setText("VPN not connected.");
         root.addView(vpnStatus);
+
+        lockdownStatus = new TextView(this);
+        lockdownStatus.setTextSize(14);
+        lockdownStatus.setText("VPN leak protection is not enabled.");
+        root.addView(lockdownStatus);
+
+        lockdownSettings = new Button(this);
+        lockdownSettings.setText("Open VPN leak-protection settings");
+        root.addView(lockdownSettings);
 
         connectVpn = new Button(this);
         connectVpn.setText("Connect VPN");
@@ -100,6 +111,13 @@ public class MainActivity extends Activity {
         });
 
         runCheck.setOnClickListener(v -> runDeviceCheck());
+        lockdownSettings.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS));
+            } catch (Exception e) {
+                lockdownStatus.setText("Open Android Settings, then Network and internet, then VPN, to enable Always-on VPN and Block connections without VPN.");
+            }
+        });
         connectVpn.setOnClickListener(v -> requestVpnPermission());
         disconnectVpn.setOnClickListener(v -> disconnectVpn());
         removeVpn.setOnClickListener(v -> removeVpnProfile());
@@ -199,6 +217,8 @@ public class MainActivity extends Activity {
         connectVpn.setVisibility(linked ? View.VISIBLE : View.GONE);
         disconnectVpn.setVisibility(View.GONE);
         removeVpn.setVisibility(linked && hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
+        lockdownStatus.setVisibility(linked ? View.VISIBLE : View.GONE);
+        lockdownSettings.setVisibility(linked ? View.VISIBLE : View.GONE);
     }
 
     private void requestVpnPermission() {
@@ -394,18 +414,36 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 boolean connected = VPNController.isConnected(this);
+                boolean alwaysOn = VPNController.isAlwaysOn(this);
+                boolean lockdown = VPNController.isLockdownEnabled(this);
                 runOnUiThread(() -> {
                     vpnStatus.setText(connected
                             ? "VPN connected. Android confirms the WireGuard tunnel is running."
                             : "VPN not connected.");
+                    lockdownStatus.setText(lockdown
+                            ? "Leak protection is enabled: Always-on VPN and Block connections without VPN."
+                            : alwaysOn
+                                ? "Always-on VPN is enabled. Turn on Block connections without VPN to prevent traffic bypass."
+                                : "VPN leak protection is off. Enable Always-on VPN and Block connections without VPN in Android settings.");
                     connectVpn.setVisibility(connected ? View.GONE : View.VISIBLE);
                     disconnectVpn.setVisibility(connected ? View.VISIBLE : View.GONE);
                     removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
+                    lockdownSettings.setVisibility(SensorKeyStoreHasCredential() ? View.VISIBLE : View.GONE);
+                    lockdownStatus.setVisibility(SensorKeyStoreHasCredential() ? View.VISIBLE : View.GONE);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> vpnStatus.setText("VPN status is not available yet."));
             }
         }).start();
+    }
+
+    private boolean SensorKeyStoreHasCredential() {
+        try {
+            String token = SensorKeyStore.load(this);
+            return token != null && !token.isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void runDeviceCheck() {
