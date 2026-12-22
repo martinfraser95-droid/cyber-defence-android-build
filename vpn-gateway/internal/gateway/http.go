@@ -10,7 +10,7 @@ import (
  "time"
 )
 
-type PeerManager interface { Create(context.Context,string,string)(Provisioning,error); Delete(context.Context,string)error }
+type PeerManager interface { Create(context.Context,string,string,time.Time)(Provisioning,error); Delete(context.Context,string)error }
 type API struct { manager PeerManager; token string }
 func NewAPI(manager PeerManager,token string)(*API,error){if manager==nil||len(token)<32{return nil,errors.New("gateway manager and a 32-character control token are required")};return &API{manager:manager,token:token},nil}
 func(a *API)Handler()http.Handler{
@@ -27,11 +27,12 @@ func(a *API)authorize(next http.Handler)http.Handler{return http.HandlerFunc(fun
 })}
 func(a *API)createPeer(w http.ResponseWriter,r *http.Request){
  r.Body=http.MaxBytesReader(w,r.Body,4096);decoder:=json.NewDecoder(r.Body);decoder.DisallowUnknownFields()
- var body struct{DeviceID string `json:"device_id"`;PublicKey string `json:"public_key"`}
+ var body struct{DeviceID string `json:"device_id"`;PublicKey string `json:"public_key"`;ExpiresAt string `json:"expires_at"`}
  if err:=decoder.Decode(&body);err!=nil{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"invalid request"});return}
  var extra any;if err:=decoder.Decode(&extra);err!=io.EOF{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"invalid request"});return}
+ expiresAt,err:=time.Parse(time.RFC3339,body.ExpiresAt);if err!=nil{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"invalid request"});return}
  ctx,cancel:=context.WithTimeout(r.Context(),12*time.Second);defer cancel()
- result,err:=a.manager.Create(ctx,body.DeviceID,body.PublicKey);if err!=nil{writeJSON(w,http.StatusConflict,map[string]string{"error":"peer could not be provisioned"});return}
+ result,err:=a.manager.Create(ctx,body.DeviceID,body.PublicKey,expiresAt);if err!=nil{writeJSON(w,http.StatusConflict,map[string]string{"error":"peer could not be provisioned"});return}
  writeJSON(w,http.StatusCreated,result)
 }
 func(a *API)deletePeer(w http.ResponseWriter,r *http.Request){
