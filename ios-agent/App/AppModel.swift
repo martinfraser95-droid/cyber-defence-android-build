@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var statusTitle = "Not connected"
-    @Published private(set) var statusMessage = "Open the one-time setup link from your dashboard on this \(deviceLabel)."
+    @Published private(set) var statusMessage = "Open the one-time setup link from your dashboard on this device."
     @Published private(set) var isConnected = false
     @Published private(set) var isBusy = false
 
@@ -16,6 +16,7 @@ final class AppModel: ObservableObject {
     init() {
         credentialStore = try? KeychainSensorCredentialStore()
         configuration = SupabaseConfiguration.fromBundle()
+        statusMessage = "Open the one-time setup link from your dashboard on this \(deviceLabel)."
     }
 
     func handleSetupLink(_ url: URL) async {
