@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - 'dashboard-build/**'
+      - '.github/workflows/dashboard-build-tests.yml'
   push:
     branches: [main]
     paths:
