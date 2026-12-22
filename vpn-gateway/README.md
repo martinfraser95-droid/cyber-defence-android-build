@@ -18,7 +18,7 @@ This folder contains the first self-hosted gateway control-plane service. It is 
 Required variables:
 
 - `WG_INTERFACE`: existing WireGuard interface, e.g. `wg0`.
-- `WG_CLIENT_CIDR`: IPv4 client pool, e.g. `10.77.0.0/24` (supported range /16 through /29).
+- `WG_CLIENT_CIDR`: IPv4 client pool, e.g. `10.77.0.0/24` (supported range /16 through /30).
 - `WG_SERVER_ADDRESS`: gateway address inside that pool, e.g. `10.77.0.1`.
 - `WG_SERVER_PRIVATE_KEY_FILE`: path to the gateway's protected WireGuard private-key file.
 - `WG_ENDPOINT_HOST` and `WG_ENDPOINT_PORT`: public DNS name/IP and UDP port reachable by clients.
