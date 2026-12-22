@@ -7,10 +7,11 @@ import (
  "net/http/httptest"
  "strings"
  "testing"
+ "time"
 )
 
 type stubPeerManager struct{ created int; deleted string }
-func(s *stubPeerManager)Create(_ context.Context,deviceID,publicKey string)(Provisioning,error){
+func(s *stubPeerManager)Create(_ context.Context,deviceID,publicKey string,expiresAt time.Time)(Provisioning,error){
  s.created++;return Provisioning{ServerPublicKey:publicKey,Endpoint:"vpn.example.test:51820",Addresses:[]string{"10.77.0.2/32"},AllowedIPs:[]string{"0.0.0.0/0"},DNSServers:[]string{"10.77.0.1"},MTU:1380},nil
 }
 func(s *stubPeerManager)Delete(_ context.Context,deviceID string)error{s.deleted=deviceID;return nil}
@@ -22,7 +23,7 @@ func TestAPIRequiresControlToken(t *testing.T){
 }
 func TestAPIProvisionsPeerWithoutCachingResponse(t *testing.T){
  manager:=&stubPeerManager{};token:=strings.Repeat("s",40);api,err:=NewAPI(manager,token);if err!=nil{t.Fatal(err)}
- body:=`{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="}`
+ body:=`{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","expires_at":"2030-01-01T00:00:00Z"}`
  req:=httptest.NewRequest(http.MethodPost,"/v1/peers",strings.NewReader(body));req.Header.Set("Authorization","Bearer "+token)
  rec:=httptest.NewRecorder();api.Handler().ServeHTTP(rec,req)
  if rec.Code!=http.StatusCreated||manager.created!=1{t.Fatalf("peer provisioning failed: status=%d",rec.Code)}
@@ -38,7 +39,7 @@ func TestAPIDeletesPeer(t *testing.T){
 }
 func TestAPIRejectsUnknownRequestFields(t *testing.T){
  manager:=&stubPeerManager{};token:=strings.Repeat("s",40);api,_:=NewAPI(manager,token)
- req:=httptest.NewRequest(http.MethodPost,"/v1/peers",strings.NewReader(`{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","private_key":"secret"}`));req.Header.Set("Authorization","Bearer "+token)
+ req:=httptest.NewRequest(http.MethodPost,"/v1/peers",strings.NewReader(`{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","private_key":"secret","expires_at":"2030-01-01T00:00:00Z"}`));req.Header.Set("Authorization","Bearer "+token)
  rec:=httptest.NewRecorder();api.Handler().ServeHTTP(rec,req)
  if rec.Code!=http.StatusBadRequest||manager.created!=0{t.Fatalf("unknown field accepted: status=%d",rec.Code)}
 }
