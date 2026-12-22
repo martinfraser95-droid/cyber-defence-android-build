@@ -17,7 +17,7 @@ The app does not display connection keys or require copying and pasting them. It
 - Android version and security patch date.
 - Screen-lock state, storage-encryption status, ADB and developer-options state.
 - A launcher-visible app inventory (up to 40 entries), including package/version, installer and signing-certificate fingerprint where available.
-- A limited list of high-impact permissions declared by each inventoried app, such as camera, microphone, location, contacts, SMS and media access. This is permission transparency only: a declared permission is not proof it is granted, used, or malicious.
+- A limited list of high-impact permissions declared by each inventoried app, such as camera, microphone, location, contacts, SMS and media access; where Android exposes it, the agent separately reports which requested permissions are currently marked granted. This is permission transparency only: a declaration or grant is not proof that a permission is actively used or that an app is malicious.
 - Whether an inventoried app is marked debuggable by Android. This is a review signal, not proof of compromise or malicious intent.
 - Device check-ins and selected posture findings.
 
@@ -33,6 +33,6 @@ The dashboard's **Check my device** and per-device **Check now** actions open th
 
 ## Build and testing
 
-Current preview version: **0.3.14**. Version 0.3.12 passed cloud workflow [51045586830](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51045586830), including pairing-contract checks, permission-transparency checks, Android lint, APK compilation, hosted Android 15 emulator installation, app launch and pairing deep-link launch. Version 0.3.13 adds transparent reporting of Android's debuggable-app flag. Version 0.3.14 explicitly requests Android package permission metadata so the permission inventory is populated where Android exposes it; its validation and build are pending.
+Current preview version: **0.3.15**. Version 0.3.12 passed cloud workflow [51045586830](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/51045586830), including pairing-contract checks, permission-transparency checks, Android lint, APK compilation, hosted Android 15 emulator installation, app launch and pairing deep-link launch. Version 0.3.13 adds transparent reporting of Android's debuggable-app flag. Version 0.3.15 separately reports runtime-granted sensitive permissions, validates that grants are allowlisted and declared, and retains the distinction between permission access and malware evidence. Its rebuild and cloud validation are pending.
 
 The debug APK is a test artifact, not a signed Play Store release. The emulator test verifies installation, launch and deep-link routing; its deliberately invalid pairing code does not prove successful live Supabase pairing. Physical-phone installation, live pairing, heartbeat delivery and background-check behavior still require real-device testing.
