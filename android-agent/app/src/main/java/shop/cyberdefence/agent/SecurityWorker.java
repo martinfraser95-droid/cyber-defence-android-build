@@ -78,6 +78,8 @@ final class SecurityWorker {
         } catch (AgentServiceException e) {
             if (e.statusCode == 401) {
                 lastCredentialRejected = true;
+                ctx.getSharedPreferences("agent_event_state", Context.MODE_PRIVATE).edit()
+                        .putBoolean("credential_revoked", true).commit();
                 // A revoked credential must not leave a stale local VPN tunnel running.
                 try { VPNController.disconnect(ctx); } catch (Exception ignored) { }
                 try {
