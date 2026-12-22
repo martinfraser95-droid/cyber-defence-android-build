@@ -89,7 +89,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         var peer = PeerConfiguration(publicKey: serverKey)
         peer.endpoint = endpoint
         peer.allowedIPs = allowedIPs
-        peer.persistentKeepAlive = 25
+        if let keepalive = values["persistentKeepalive"] as? Int {
+            guard (0...65535).contains(keepalive) else { return nil }
+            peer.persistentKeepAlive = UInt16(keepalive)
+        } else {
+            peer.persistentKeepAlive = 25
+        }
 
         return TunnelConfiguration(name: "CyberDefence AI", interface: interface, peers: [peer])
     }
