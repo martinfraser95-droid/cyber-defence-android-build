@@ -68,3 +68,17 @@ func run()error{
  return server.ListenAndServe()
 }
 func splitCSV(value string)[]string{parts:=strings.Split(value,",");out:=make([]string,0,len(parts));for _,part:=range parts{if trimmed:=strings.TrimSpace(part);trimmed!=""{out=append(out,trimmed)}};return out}
+
+func validEndpointHost(host string) bool {
+ if address, err := netip.ParseAddr(host); err == nil && address.IsValid() { return true }
+ if len(host) == 0 || len(host) > 253 || strings.Contains(host, ":") { return false }
+ labels := strings.Split(host, ".")
+ if len(labels) < 2 { return false }
+ for _, label := range labels {
+  if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' { return false }
+  for _, char := range label {
+   if !((char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || (char >= '0' && char <= '9') || char == '-') { return false }
+  }
+ }
+ return true
+}
