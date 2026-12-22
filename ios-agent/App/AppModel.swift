@@ -5,12 +5,13 @@ import UIKit
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var statusTitle = "Not connected"
-    @Published private(set) var statusMessage = "Open the one-time setup link from your dashboard on this iPhone."
+    @Published private(set) var statusMessage = "Open the one-time setup link from your dashboard on this \(deviceLabel)."
     @Published private(set) var isConnected = false
     @Published private(set) var isBusy = false
 
     private let credentialStore: KeychainSensorCredentialStore?
     private let configuration: SupabaseConfiguration?
+    private var deviceLabel: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
     init() {
         credentialStore = try? KeychainSensorCredentialStore()
@@ -42,7 +43,7 @@ final class AppModel: ObservableObject {
             try await sendHeartbeat(using: credential, configuration: configuration)
             isConnected = true
             statusTitle = "Connected"
-            statusMessage = "This iPhone has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
+            statusMessage = "This \(deviceLabel) has checked in. Only basic device details are reported; VPN and antivirus protection are not active in this preview."
         } catch {
             isConnected = false
             statusTitle = "Could not connect"
