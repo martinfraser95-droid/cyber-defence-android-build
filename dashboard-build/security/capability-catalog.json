@@ -1,0 +1,259 @@
+{
+  "catalog_version": 1,
+  "policy": "A capability must never be labelled active without current, platform-specific verification evidence.",
+  "capabilities": [
+    {
+      "id": "ai-scam-detective",
+      "name": "AI Scam Detective",
+      "category": "Scam and identity",
+      "description": "Analyze user-submitted suspicious messages, links and screenshots; explain risk and safe next steps.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "home-network-guardian",
+      "name": "Home Network Guardian",
+      "category": "Network",
+      "description": "Discover supported local devices and detect unfamiliar devices or material network changes.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "personal-privacy-exposure-map",
+      "name": "Personal Privacy Exposure Map",
+      "category": "Privacy and identity",
+      "description": "Show verified exposure findings from approved data sources with source and last-checked time.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "account-takeover-early-warning",
+      "name": "Account Takeover Early Warning",
+      "category": "Identity",
+      "description": "Detect suspicious account activity through supported integrations and user-authorized signals.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "app-permission-watchdog",
+      "name": "App Permission Watchdog",
+      "category": "Device",
+      "description": "Identify sensitive app permission changes where operating-system APIs permit.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "safe-browsing-companion",
+      "name": "Safe Browsing Companion",
+      "category": "Web protection",
+      "description": "Warn about known malicious destinations using maintained threat intelligence.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "ransomware-recovery-vault",
+      "name": "Ransomware Recovery Vault",
+      "category": "Recovery",
+      "description": "Protect recovery points and guide restoration from verified, tamper-resistant backups.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "family-cyber-safety-centre",
+      "name": "Family Cyber Safety Centre",
+      "category": "Family",
+      "description": "Provide consent-based family device oversight and age-appropriate safety controls.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "one-tap-cyber-emergency",
+      "name": "One-Tap Cyber Emergency",
+      "category": "Response",
+      "description": "Guide approved account protection, evidence preservation and supported device containment.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "personal-ai-security-analyst",
+      "name": "Personal AI Security Analyst",
+      "category": "AI intelligence",
+      "description": "Correlate permitted security signals, explain investigations and reduce duplicate alerts.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "live-website-download-protection",
+      "name": "Live Website and Download Protection",
+      "category": "Web protection",
+      "description": "Check supported browsing and download events before user interaction where integration permits.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "automatic-recovery-protection",
+      "name": "Automatic Recovery Protection",
+      "category": "Recovery",
+      "description": "Maintain tested recovery points and provide guided restore workflows.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "identity-theft-response-centre",
+      "name": "Identity Theft Response Centre",
+      "category": "Identity",
+      "description": "Provide verified exposure alerts and jurisdiction-aware identity theft response guidance.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "camera-microphone-privacy-guard",
+      "name": "Camera and Microphone Privacy Guard",
+      "category": "Device privacy",
+      "description": "Surface camera and microphone access signals and guide users to operating-system controls.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "global-threat-intelligence",
+      "name": "Global Threat Intelligence",
+      "category": "Threat intelligence",
+      "description": "Ingest, validate, age and distribute trusted indicators with provenance and false-positive controls.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "cyber-safety-score",
+      "name": "Cyber Safety Score",
+      "category": "Security posture",
+      "description": "Calculate an explainable score from verified checks, coverage and unresolved findings.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "password-manager-credential-health",
+      "name": "Password Manager and Credential Health",
+      "category": "Identity",
+      "description": "Support encrypted credential storage and identify weak, reused or exposed credentials without exposing secrets.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "zero-trust-device-protection",
+      "name": "Zero-Trust Device Protection",
+      "category": "Device trust",
+      "description": "Evaluate device trust and enforce supported access decisions using least privilege.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "emergency-offline-protection",
+      "name": "Emergency Offline Protection",
+      "category": "Resilience",
+      "description": "Keep supported local protections operating during outages and safely sync queued events later.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "security-update-intelligence",
+      "name": "Security Update Intelligence",
+      "category": "Vulnerability management",
+      "description": "Identify outdated supported software and guide safe security updates.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "false-alarm-reduction",
+      "name": "False-Alarm Reduction",
+      "category": "AI intelligence",
+      "description": "Correlate events, score confidence and explain why activity was flagged.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "independent-security-audit-centre",
+      "name": "Independent Security Audit Centre",
+      "category": "Assurance",
+      "description": "Publish audit scope, findings, remediation status and retest evidence.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    },
+    {
+      "id": "privacy-control-centre",
+      "name": "Privacy Control Centre",
+      "category": "Privacy",
+      "description": "Show collected data, purposes, retention, processors and available export/deletion controls.",
+      "status": "planned",
+      "customer_status": "not_available_yet",
+      "platforms": [],
+      "evidence": null,
+      "release_blocking": true
+    }
+  ]
+}
