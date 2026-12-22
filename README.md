@@ -17,7 +17,7 @@ This repository holds the canonical Android agent preview and the shared Swift f
 - It strictly validates the one-use `cyberdefenceai://pair?code=...` link format, redeems codes through the existing backend, validates returned sensor credentials, and stores them in Keychain.
 - It generates WireGuard-compatible X25519 key pairs using CryptoKit, keeps private keys in device-only Keychain storage, and validates peer endpoints/routes/DNS. The expanded tests are running in the macOS cloud workflow; no tunnel is active yet.
 - The macOS 26 / Xcode 27 cloud workflow passed 7 tests and compiled the shared core for both iOS Simulator and iPhone device architectures: [run 50990495559](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50990495559).
-- The SwiftUI app, Keychain pairing client, NetworkExtension Packet Tunnel Provider, WireGuard integration and physical iPhone VPN tests are still outstanding.
+- A SwiftUI iPhone app now handles one-use pairing, device-only Keychain storage and basic verified heartbeat. Its expanded cloud build and Simulator smoke test are pending. The NetworkExtension Packet Tunnel Provider, actual WireGuard runtime/gateway, antivirus scanning and physical iPhone verification remain outstanding.
 
 ## Free cloud workflows
 
