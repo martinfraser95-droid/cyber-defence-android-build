@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { readFile } from "node:fs/promises";
-import { runInNewContext } from "node:vm";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
