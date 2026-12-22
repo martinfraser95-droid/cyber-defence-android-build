@@ -16,6 +16,7 @@ TUNNEL_INFO = (ROOT / "PacketTunnel/Info.plist").read_text()
 APP_ENTITLEMENTS = (ROOT / "App/CyberDefenceAI.entitlements").read_text()
 TUNNEL_ENTITLEMENTS = (ROOT / "PacketTunnel/PacketTunnel.entitlements").read_text()
 WORKFLOW = (ROOT.parent / ".github/workflows/ios-core-tests.yml").read_text()
+COMPAT_WORKFLOW = (ROOT.parent / ".github/workflows/ios-compatibility-build.yml").read_text()
 CORE_PACKAGE = (ROOT / "CyberDefenceCore/Package.swift").read_text()
 
 checks = {
@@ -58,6 +59,10 @@ checks = {
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
     "cloud build raises WireGuard package manifest to supported tools version": "swift-tools-version:5.5" in WORKFLOW,
+    "cloud builds apply a typed Swift 6-compatible WireGuard concurrentMap patch": (
+        "Array+ConcurrentMap.swift" in WORKFLOW and "queue.sync(execute: work)" in WORKFLOW and
+        "Array+ConcurrentMap.swift" in COMPAT_WORKFLOW and "queue.sync(execute: work)" in COMPAT_WORKFLOW
+    ),
     "cloud build imports Darwin system types in WireGuard C module": "WireGuardKitC.h" in WORKFLOW and "sys/types.h" in WORKFLOW,
     "cloud build compiles iPhone WireGuard backend": "PLATFORM_NAME=iphoneos ARCHS=arm64" in WORKFLOW,
     "cloud build compiles simulator WireGuard backend": "PLATFORM_NAME=iphonesimulator ARCHS=arm64" in WORKFLOW,
