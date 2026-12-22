@@ -14,7 +14,7 @@ The `CyberDefenceCore` local Swift package lives in `ios-agent/CyberDefenceCore`
 
 ## Explicit limitations
 
-The current app is a device-enrolment and basic check-in preview. It does **not** provide an iOS VPN tunnel, malware scanning or antivirus removal. The NetworkExtension Packet Tunnel Provider, production WireGuard runtime, gateway provisioning, iOS antivirus capability, Apple signing/entitlement work and physical iPhone testing remain outstanding. The screen must continue to show VPN and antivirus as unavailable until those capabilities are implemented and verified.
+The current app includes a real WireGuard NetworkExtension Packet Tunnel Provider, a WireGuardKit integration, secure Keychain sharing, and one-tap provisioning/profile controls. These source components are not yet a verified production VPN: the latest full cloud build still needs to complete, the provisioning functions are not deployed, and there is no live gateway. No malware scanning or antivirus removal is implemented for iOS. Apple production signing/entitlement approval and physical iPhone traffic testing remain outstanding.
 
 ## Cloud verification
 
@@ -29,11 +29,10 @@ The macOS 26 cloud workflow run [51040984289](https://github.com/martinfraser95-
 
 ## Next implementation milestones
 
-1. Add a NetworkExtension Packet Tunnel Provider target and required Apple capabilities.
-2. Integrate a maintained WireGuard tunnel runtime and test tunnel lifecycle and traffic routing in supported Apple test environments.
-3. Add secure backend peer registration, gateway provisioning, key rotation and revocation.
+1. Complete the full cloud build and Simulator validation of the Packet Tunnel target and pinned WireGuard runtime.
+2. Deploy and harden the gateway plus authenticated Supabase provisioning/revocation functions.
+3. Complete signed-device testing, Apple Network Extension entitlement approval, and IPv4/IPv6/DNS leak and kill-switch testing.
 4. Add only iOS security features permitted by Apple's platform APIs and clearly disclose platform limitations.
-5. Complete signed-device testing and security review before marking protection active.
 
 ## WireGuard packet tunnel integration status
 
@@ -48,4 +47,4 @@ Still required before a production VPN can be enabled:
 - Signed builds with Apple Network Extension entitlement approval and provisioning profiles.
 - Real iPhone tests covering connect, disconnect, reconnect, DNS, IPv4/IPv6 leak protection, route coverage, and failure/kill-switch behaviour.
 
-The provider is not connected to a production gateway yet, and no VPN traffic is currently protected by this preview.
+The provider source is integrated, but it is not connected to a production gateway yet. No VPN traffic is currently protected by this preview.
