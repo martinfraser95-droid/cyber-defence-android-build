@@ -29,11 +29,17 @@ import java.time.temporal.ChronoUnit;
 
 final class SecurityWorker {
     private static volatile boolean lastHeartbeatSaved = false;
+    private static volatile boolean lastCredentialRejected = false;
+    private static volatile boolean lastVpnPeerRemovalPending = false;
     static boolean wasHeartbeatSaved() { return lastHeartbeatSaved; }
+    static boolean wasCredentialRejected() { return lastCredentialRejected; }
+    static boolean isVpnPeerRemovalPending() { return lastVpnPeerRemovalPending; }
 
     // Prevent a scheduled check and a user-started check from running concurrently.
     static synchronized boolean run(Context ctx) {
         lastHeartbeatSaved = false;
+        lastCredentialRejected = false;
+        lastVpnPeerRemovalPending = false;
         try {
             String token = SensorKeyStore.load(ctx);
             if (token == null || token.isEmpty()) return false;
@@ -69,7 +75,36 @@ final class SecurityWorker {
                 if (!result.optBoolean("saved", false) && !result.optBoolean("completed", false)) return false;
             }
             return true;
+        } catch (AgentServiceException e) {
+            if (e.statusCode == 401) {
+                lastCredentialRejected = true;
+                // A revoked credential must not leave a stale local VPN tunnel running.
+                try { VPNController.disconnect(ctx); } catch (Exception ignored) { }
+                try {
+                    boolean peerRemoved = VPNPeerClient.revoke(token);
+                    if (!peerRemoved) {
+                        lastVpnPeerRemovalPending = true;
+                        return false;
+                    }
+                    WireGuardKeyStore.delete(ctx);
+                    SensorKeyStore.delete(ctx);
+                    boolean stateSaved = ctx.getSharedPreferences("vpn_secure_config", Context.MODE_PRIVATE)
+                            .edit().putBoolean("peer_registered", false).commit();
+                    if (!stateSaved) throw new java.io.IOException("Could not save VPN cleanup status.");
+                } catch (Exception cleanupError) {
+                    lastVpnPeerRemovalPending = true;
+                }
+            }
+            return false;
         } catch (Exception e) { return false; }
+    }
+
+    private static final class AgentServiceException extends java.io.IOException {
+        final int statusCode;
+        AgentServiceException(int statusCode) {
+            super("Agent service rejected the device credential.");
+            this.statusCode = statusCode;
+        }
     }
 
     private static void trimPostureToPayloadLimit(JSONObject posture, int maxBytes) throws Exception {
@@ -108,6 +143,7 @@ final class SecurityWorker {
                     while ((n = stream.read(buffer)) > 0) bytes.write(buffer, 0, n);
                 }
             }
+            if (code == 401) throw new AgentServiceException(code);
             if (code < 200 || code >= 300) throw new java.io.IOException("Agent service returned " + code);
             return new JSONObject(bytes.toString("UTF-8"));
         } finally {
