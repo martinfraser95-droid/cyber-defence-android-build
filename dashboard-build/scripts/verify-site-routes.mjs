@@ -23,6 +23,7 @@ test("magic-link callback tokens are preserved when routing to the dashboard", a
   const script = await read("../public/redirect-auth.js");
   assert.match(script, /access_token/);
   assert.match(script, /queryParams\.has\("code"\)/);
+  assert.match(script, /queryParams\.has\("token_hash"\)/);
   assert.match(script, /destination\.hash = window\.location\.hash/);
   assert.match(script, /destination\.search = window\.location\.search/);
   assert.match(script, /\/dashboard\//);
