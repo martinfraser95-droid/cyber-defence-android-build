@@ -69,7 +69,8 @@ final class WireGuardKeyStore {
     }
 
     static synchronized void delete(Context context) throws Exception {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        boolean cleared = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        if (!cleared) throw new java.io.IOException("Could not clear the saved VPN key.");
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         if (store.containsAlias(ALIAS)) store.deleteEntry(ALIAS);
