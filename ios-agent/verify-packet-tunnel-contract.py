@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parent
 PROJECT = (ROOT / "project.yml").read_text()
 PROVIDER = (ROOT / "PacketTunnel/PacketTunnelProvider.swift").read_text()
 APP_VPN = (ROOT / "App/VPNConnectionController.swift").read_text()
+KEY_STORE = (ROOT / "CyberDefenceCore/Sources/CyberDefenceCore/KeychainWireGuardKeyStore.swift").read_text()
+APP_INFO = (ROOT / "App/Info.plist").read_text()
+TUNNEL_INFO = (ROOT / "PacketTunnel/Info.plist").read_text()
 APP_ENTITLEMENTS = (ROOT / "App/CyberDefenceAI.entitlements").read_text()
 TUNNEL_ENTITLEMENTS = (ROOT / "PacketTunnel/PacketTunnel.entitlements").read_text()
 WORKFLOW = (ROOT.parent / ".github/workflows/ios-core-tests.yml").read_text()
@@ -21,6 +24,10 @@ checks = {
     "provider starts the WireGuard adapter": "start(tunnelConfiguration: tunnel)" in PROVIDER,
     "provider stops the WireGuard adapter": "adapter.stop" in PROVIDER,
     "app stores the private key in Keychain": "keyStore.save(keyPair)" in APP_VPN,
+    "app and extension resolve the same Keychain group at runtime": "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in APP_INFO and "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in TUNNEL_INFO,
+    "Keychain store applies the explicit access group": "kSecAttrAccessGroup" in KEY_STORE and "accessGroup: String? = nil" in KEY_STORE,
+    "VPN app controller passes the configured access group": "KeychainWireGuardKeyStore(accessGroup: accessGroup)" in APP_VPN,
+    "Packet Tunnel lookup applies the explicit access group": "kSecAttrAccessGroup as String: accessGroup" in PROVIDER,
     "app installs the native Network Extension VPN profile": "NETunnelProviderManager()" in APP_VPN and "saveToPreferences" in APP_VPN,
     "app starts the configured packet tunnel": "startVPNTunnel()" in APP_VPN,
     "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
