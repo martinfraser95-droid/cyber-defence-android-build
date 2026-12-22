@@ -2,13 +2,12 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'shop.cyberdefence.agent'
-    compileSdk 37
-    compileSdkMinor 0
-    buildToolsVersion '37.0.0'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
     defaultConfig {
         applicationId 'shop.cyberdefence.agent'
         minSdk 26
-        targetSdk 37
+        targetSdk 36
         versionCode 12
         versionName '0.3.11'
         buildConfigField 'String', 'SUPABASE_URL', '"https://tkronsciequupvzcezue.supabase.co"'
