@@ -9,6 +9,7 @@ on:
       - 'dashboard-ci/scripts/**'
       - 'dashboard-ci/supabase/**'
       - 'dashboard-ci/deno.json'
+      - 'deno-check/**'
       - '.github/workflows/dashboard-dependency-lock.yml'
   workflow_dispatch:
 
@@ -45,9 +46,11 @@ jobs:
           deno-version: v2.x
 
       - name: Run heartbeat contract regression tests
+        working-directory: deno-check
         run: deno test supabase/functions/_shared/heartbeat-contract_test.ts
 
       - name: Type-check the iOS-capable heartbeat Edge Function
+        working-directory: deno-check
         run: deno check supabase/functions/agent-heartbeat/index.ts
 
       - name: Audit all production and development dependencies
