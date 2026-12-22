@@ -72,7 +72,7 @@ The service binds to `127.0.0.1:8787` by default and rejects non-loopback binds.
 
 ## 5. Production gates
 
-This host procedure does not configure a production gateway automatically. Before connecting customer devices, verify peer add/remove, restart reconciliation, route isolation, NAT, DNS, IPv4 and IPv6 leak behaviour, reconnects, throughput, abuse controls, logging redaction, firewall policy, and independent security review. The current gateway service allocates IPv4 client addresses only; IPv6 leak protection is not implemented by this component. Do not advertise full VPN protection until the client and gateway enforce IPv6 fail-closed behaviour and real traffic tests pass.
+This host procedure does not configure a production gateway automatically. Before connecting customer devices, verify peer add/remove, restart reconciliation, route isolation, NAT, DNS, IPv4 and IPv6 leak behaviour, reconnects, throughput, abuse controls, logging redaction, firewall policy, and independent security review. The gateway allocates both IPv4 and IPv6 ULA client addresses. The included nftables example blocks forwarded IPv6 egress while keeping IPv6 DNS to the gateway available, so IPv6 is designed to fail closed rather than escape outside the tunnel. This firewall rule must be installed and verified on the host; real-device IPv4/IPv6 leak tests are still required before advertising full VPN protection.
 
 ## IPv6 fail-closed configuration
 
