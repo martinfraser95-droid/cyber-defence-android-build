@@ -21,7 +21,7 @@ enum VPNConnectionError: LocalizedError {
 /// The private key stays in the shared Keychain group and is never written to
 /// NETunnelProviderProtocol.providerConfiguration.
 @MainActor
-final class VPNConnectionController: ObservableObject {
+final class VPNConnectionController: NSObject, ObservableObject {
     @Published private(set) var isConnecting = false
     @Published private(set) var isConnected = false
 
@@ -34,6 +34,18 @@ final class VPNConnectionController: ObservableObject {
             throw WireGuardKeyStoreError.operationFailed
         }
         keyStore = try KeychainWireGuardKeyStore(accessGroup: accessGroup)
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(connectionStatusDidChange(_:)), name: .NEVPNStatusDidChange, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self, name: .NEVPNStatusDidChange, object: nil)
+    }
+
+    @objc private func connectionStatusDidChange(_ notification: Notification) {
+        Task { @MainActor [weak self] in
+            try? await self?.refreshStatus()
+        }
     }
 
     func connect(
