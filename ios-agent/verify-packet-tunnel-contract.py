@@ -5,6 +5,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 PROJECT = (ROOT / "project.yml").read_text()
 PROVIDER = (ROOT / "PacketTunnel/PacketTunnelProvider.swift").read_text()
+APP_VPN = (ROOT / "App/VPNConnectionController.swift").read_text()
 APP_ENTITLEMENTS = (ROOT / "App/CyberDefenceAI.entitlements").read_text()
 TUNNEL_ENTITLEMENTS = (ROOT / "PacketTunnel/PacketTunnel.entitlements").read_text()
 WORKFLOW = (ROOT.parent / ".github/workflows/ios-core-tests.yml").read_text()
@@ -19,6 +20,10 @@ checks = {
     "provider validates and builds a WireGuard tunnel configuration": "makeTunnelConfiguration" in PROVIDER and "TunnelConfiguration(name:" in PROVIDER,
     "provider starts the WireGuard adapter": "start(tunnelConfiguration: tunnel)" in PROVIDER,
     "provider stops the WireGuard adapter": "adapter.stop" in PROVIDER,
+    "app stores the private key in Keychain": "keyStore.save(keyPair)" in APP_VPN,
+    "app installs the native Network Extension VPN profile": "NETunnelProviderManager()" in APP_VPN and "saveToPreferences" in APP_VPN,
+    "app starts the configured packet tunnel": "startVPNTunnel()" in APP_VPN,
+    "app does not persist private key in provider configuration": '"privateKey": keyPair' not in APP_VPN and '"privateKey"' not in APP_VPN,
     "cloud build pins the upstream WireGuard source": "2fec12a6e1f6e3460b6ee483aa00ad29cddadab1" in WORKFLOW,
     "cloud build creates the local WireGuard Swift package": "cp -R /tmp/wireguard-apple/Sources/WireGuardKit " in WORKFLOW,
     "cloud build compiles iPhone WireGuard backend": "PLATFORM_NAME=iphoneos ARCHS=arm64" in WORKFLOW,
