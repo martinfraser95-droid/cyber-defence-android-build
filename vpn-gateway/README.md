@@ -11,6 +11,7 @@ This folder contains the first self-hosted gateway control-plane service. It is 
 - Stores only device ID, public key and assigned address in an atomic, mode-0600 state file.
 - Keeps client private keys on client devices; the gateway receives only public keys.
 - Reconciles saved peers to the WireGuard interface at service startup.
+- Expires peers when their paired device credential expires, with a background cleanup sweep every minute.
 - Returns the gateway public key, endpoint, routes, DNS servers and MTU to the authenticated control plane.
 
 ## Environment
@@ -36,10 +37,10 @@ Optional:
 ## API
 
 - `GET /healthz`: basic process health only; no sensitive details.
-- `POST /v1/peers`: authenticated JSON body `{"device_id":"<asset UUID>","public_key":"<WireGuard public key>" }`.
+- `POST /v1/peers`: authenticated JSON body `{"device_id":"<asset UUID>","public_key":"<WireGuard public key>","expires_at":"<RFC3339 timestamp>" }`.
 - `DELETE /v1/peers/{deviceID}`: authenticated peer removal.
 
-The API never accepts a private key. It returns `Cache-Control: no-store`. Error responses do not include command output or secrets.
+The API never accepts a private key. The peer expiry must be in the future and cannot exceed the 90-day device credential lifetime. It returns `Cache-Control: no-store`. Error responses do not include command output or secrets.
 
 ## Operational prerequisites
 
