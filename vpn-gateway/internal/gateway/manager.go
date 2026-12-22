@@ -20,6 +20,8 @@ type Config struct {
  Interface string
  ClientPrefix netip.Prefix
  ServerAddress netip.Addr
+ ClientIPv6Prefix netip.Prefix
+ ServerIPv6Address netip.Addr
  ServerPublicKey string
  Endpoint string
  AllowedIPs []string
@@ -31,6 +33,7 @@ type Peer struct {
  DeviceID string `json:"device_id"`
  PublicKey string `json:"public_key"`
  Address string `json:"address"`
+ AddressIPv6 string `json:"address_ipv6"`
 }
 type Provisioning struct {
  ServerPublicKey string `json:"server_public_key"`
@@ -46,13 +49,15 @@ func NewManager(cfg Config, runner Runner) (*Manager, error) {
  if cfg.Interface == "" || strings.ContainsAny(cfg.Interface, " /\t\n") ||
   !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() > 30 ||
   !cfg.ServerAddress.Is4() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) || !usableHost(cfg.ClientPrefix, cfg.ServerAddress) ||
+  !cfg.ClientIPv6Prefix.IsValid() || !cfg.ClientIPv6Prefix.Addr().Is6() || cfg.ClientIPv6Prefix.Bits() != 64 ||
+  !cfg.ServerIPv6Address.Is6() || cfg.ServerIPv6Address.Is4In6() || !cfg.ClientIPv6Prefix.Contains(cfg.ServerIPv6Address) || cfg.ServerIPv6Address == cfg.ClientIPv6Prefix.Masked().Addr() ||
   !validPublicKey(cfg.ServerPublicKey) || cfg.Endpoint == "" || len(cfg.AllowedIPs) == 0 || len(cfg.DNSServers) == 0 ||
   cfg.MTU < 1280 || cfg.MTU > 9000 || cfg.StateFile == "" || runner == nil {
   return nil, errors.New("invalid gateway configuration")
  }
  for _, value := range cfg.AllowedIPs { if _, err := netip.ParsePrefix(value); err != nil { return nil, fmt.Errorf("invalid allowed route: %w", err) } }
  for _, value := range cfg.DNSServers { if _, err := netip.ParseAddr(value); err != nil { return nil, fmt.Errorf("invalid DNS server: %w", err) } }
- peers, err := loadPeers(cfg.StateFile, cfg.ClientPrefix, cfg.ServerAddress)
+ peers, err := loadPeers(cfg.StateFile, cfg.ClientPrefix, cfg.ServerAddress, cfg.ClientIPv6Prefix, cfg.ServerIPv6Address)
  if err != nil { return nil, err }
  return &Manager{cfg:cfg, runner:runner, peers:peers}, nil
 }
@@ -60,7 +65,7 @@ func NewManager(cfg Config, runner Runner) (*Manager, error) {
 func (m *Manager) Reconcile(ctx context.Context) error {
  m.mu.Lock(); defer m.mu.Unlock()
  for _, peer := range m.peers {
-  if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "allowed-ips", peer.Address+"/32", "persistent-keepalive", "25"); err != nil {
+  if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "allowed-ips", peerAllowedIPs(peer), "persistent-keepalive", "25"); err != nil {
    return fmt.Errorf("could not restore persisted WireGuard peer: %w", err)
   }
  }
@@ -79,7 +84,7 @@ func (m *Manager) Create(ctx context.Context, deviceID, publicKey string) (Provi
  }
  address, err := m.allocateAddress(); if err != nil { return Provisioning{}, err }
  peer := Peer{DeviceID:deviceID, PublicKey:publicKey, Address:address.String()}
- if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", publicKey, "allowed-ips", address.String()+"/32", "persistent-keepalive", "25"); err != nil {
+ if _, err := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", publicKey, "allowed-ips", peerAllowedIPs(peer), "persistent-keepalive", "25"); err != nil {
   return Provisioning{}, fmt.Errorf("gateway peer configuration failed: %w", err)
  }
  m.peers[deviceID] = peer
@@ -100,7 +105,7 @@ func (m *Manager) Delete(ctx context.Context, deviceID string) error {
  delete(m.peers, deviceID)
  if err := savePeers(m.cfg.StateFile, m.peers); err != nil {
   m.peers[deviceID] = peer
-  _, rollbackErr := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "allowed-ips", peer.Address+"/32", "persistent-keepalive", "25")
+  _, rollbackErr := m.runner.Run(ctx, "wg", "set", m.cfg.Interface, "peer", peer.PublicKey, "allowed-ips", peerAllowedIPs(peer), "persistent-keepalive", "25")
   if rollbackErr != nil { return fmt.Errorf("peer state save failed and gateway rollback failed: %v; %w", rollbackErr, err) }
   return fmt.Errorf("peer state save failed: %w", err)
  }
@@ -108,7 +113,20 @@ func (m *Manager) Delete(ctx context.Context, deviceID string) error {
 }
 
 func (m *Manager) provisioning(peer Peer) Provisioning {
- return Provisioning{ServerPublicKey:m.cfg.ServerPublicKey, Endpoint:m.cfg.Endpoint, Addresses:[]string{peer.Address+"/32"}, AllowedIPs:append([]string(nil),m.cfg.AllowedIPs...), DNSServers:append([]string(nil),m.cfg.DNSServers...), MTU:m.cfg.MTU}
+ return Provisioning{ServerPublicKey:m.cfg.ServerPublicKey, Endpoint:m.cfg.Endpoint, Addresses:[]string{peer.Address+"/32", peer.AddressIPv6+"/128"}, AllowedIPs:append([]string(nil),m.cfg.AllowedIPs...), DNSServers:append([]string(nil),m.cfg.DNSServers...), MTU:m.cfg.MTU}
+}
+
+func peerAllowedIPs(peer Peer) string { return peer.Address+"/32,"+peer.AddressIPv6+"/128" }
+
+func (m *Manager) allocateIPv6Address() (netip.Addr, error) {
+ used := map[string]bool{}
+ for _, peer := range m.peers { used[peer.AddressIPv6] = true }
+ candidate := m.cfg.ClientIPv6Prefix.Masked().Addr().Next()
+ for attempts:=0; attempts<len(m.peers)+3; attempts++ {
+  if candidate.IsValid() && m.cfg.ClientIPv6Prefix.Contains(candidate) && candidate != m.cfg.ServerIPv6Address && !used[candidate.String()] { return candidate,nil }
+  candidate = candidate.Next()
+ }
+ return netip.Addr{}, errors.New("IPv6 VPN address pool is full")
 }
 
 func (m *Manager) allocateAddress() (netip.Addr, error) {
@@ -126,16 +144,17 @@ func (m *Manager) allocateAddress() (netip.Addr, error) {
  return netip.Addr{}, errors.New("VPN address pool is full")
 }
 
-func loadPeers(path string, prefix netip.Prefix, server netip.Addr) (map[string]Peer,error) {
+func loadPeers(path string, prefix netip.Prefix, server netip.Addr, prefix6 netip.Prefix, server6 netip.Addr) (map[string]Peer,error) {
  peers:=map[string]Peer{}; data,err:=os.ReadFile(path)
  if errors.Is(err,os.ErrNotExist) { return peers,nil }; if err!=nil { return nil,err }
  if len(data)>1<<20 { return nil,errors.New("VPN peer state exceeds size limit") }
  var rows []Peer; if err:=json.Unmarshal(data,&rows); err!=nil { return nil,fmt.Errorf("invalid VPN peer state: %w",err) }
- keys:=map[string]bool{}; addresses:=map[string]bool{}; devices:=map[string]bool{}
+ keys:=map[string]bool{}; addresses:=map[string]bool{}; addresses6:=map[string]bool{}; devices:=map[string]bool{}
  for _,peer:=range rows {
   address,parseErr:=netip.ParseAddr(peer.Address)
-  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||!usableHost(prefix,address)||address==server||keys[peer.PublicKey]||addresses[peer.Address]||devices[peer.DeviceID] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
-  peers[peer.DeviceID]=peer; keys[peer.PublicKey]=true; addresses[peer.Address]=true; devices[peer.DeviceID]=true
+  address6,parseErr6:=netip.ParseAddr(peer.AddressIPv6)
+  if !validDeviceID(peer.DeviceID)||!validPublicKey(peer.PublicKey)||parseErr!=nil||!address.Is4()||!prefix.Contains(address)||!usableHost(prefix,address)||address==server||parseErr6!=nil||!address6.Is6()||address6.Is4In6()||!prefix6.Contains(address6)||address6==server6||address6==prefix6.Masked().Addr()||keys[peer.PublicKey]||addresses[peer.Address]||addresses6[peer.AddressIPv6]||devices[peer.DeviceID] { return nil,errors.New("VPN peer state contains invalid or duplicate records") }
+  peers[peer.DeviceID]=peer; keys[peer.PublicKey]=true; addresses[peer.Address]=true; addresses6[peer.AddressIPv6]=true; devices[peer.DeviceID]=true
  }
  return peers,nil
 }
