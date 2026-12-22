@@ -27,6 +27,8 @@ checks = {
     "peer config validates tunnel MTU": "(1280...9000).contains(mtu)" in PEER_CONFIG,
     "app passes validated MTU to tunnel extension": '"mtu": peer.mtu' in APP_VPN,
     "extension enforces tunnel MTU": "(1280...9000).contains(mtu)" in PROVIDER,
+    "app passes validated persistent keepalive": '"persistentKeepalive": Int(peer.persistentKeepalive)' in APP_VPN,
+    "extension validates and applies persistent keepalive": 'values["persistentKeepalive"]' in PROVIDER and "peer.persistentKeepAlive = UInt16(keepalive)" in PROVIDER,
     "app stores the private key in Keychain": "keyStore.save(keyPair)" in APP_VPN,
     "app and extension resolve the same Keychain group at runtime": "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in APP_INFO and "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP" in TUNNEL_INFO,
     "Keychain store applies the explicit access group": "kSecAttrAccessGroup" in KEY_STORE and "accessGroup: String? = nil" in KEY_STORE,
