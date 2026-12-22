@@ -11,7 +11,7 @@ on:
 
 concurrency:
   group: android-agent-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -91,10 +91,12 @@ jobs:
           script: |
             set -eu
             timeout 60s adb install app/build/outputs/apk/debug/app-debug.apk || { adb logcat -d -t 300 | tail -n 200; exit 1; }
-            timeout 30s adb shell monkey -p shop.cyberdefence.agent 1 || { adb logcat -d -t 300 | tail -n 200; exit 1; }
-            timeout 30s adb shell pidof shop.cyberdefence.agent || { adb logcat -d -t 300 | tail -n 200; exit 1; }
-            timeout 60s adb shell am start -W -a android.intent.action.VIEW -d "cyberdefenceai://pair?code=00000000-0000-4000-8000-000000000000" shop.cyberdefence.agent || { adb logcat -d -t 300 | tail -n 200; exit 1; }
-            timeout 30s adb shell pidof shop.cyberdefence.agent || { adb logcat -d -t 300 | tail -n 200; exit 1; }
+            launch_output="$(timeout 60s adb shell am start -W -n shop.cyberdefence.agent/.MainActivity 2>&1)" || { adb logcat -d -t 300 | tail -n 200; exit 1; }
+            printf '%s\n' "$launch_output"
+            echo "$launch_output" | grep -q "Status: ok" || { echo "Main activity did not report a successful launch."; adb logcat -d -t 300 | tail -n 200; exit 1; }
+            pairing_output="$(timeout 60s adb shell am start -W -a android.intent.action.VIEW -d "cyberdefenceai://pair?code=00000000-0000-4000-8000-000000000000" shop.cyberdefence.agent 2>&1)" || { adb logcat -d -t 300 | tail -n 200; exit 1; }
+            printf '%s\n' "$pairing_output"
+            echo "$pairing_output" | grep -q "Status: ok" || { echo "Pairing deep link did not report a successful launch."; adb logcat -d -t 300 | tail -n 200; exit 1; }
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v7
