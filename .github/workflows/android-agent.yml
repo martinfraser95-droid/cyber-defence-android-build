@@ -1,6 +1,9 @@
 name: Build Android agent APK 0.3.11
 
 on:
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
   push:
     branches:
