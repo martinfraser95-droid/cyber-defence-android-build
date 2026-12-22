@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
 
         openDashboard.setOnClickListener(v -> {
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://cyber-defence-console-rebuild-git-r-7e3eb9-frasermartin122-1704.vercel.app")));
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://cyber-defence-console.vercel.app")));
             } catch (Exception e) {
                 status.setText("Open your CyberDefence AI dashboard in your browser, then choose Add device.");
             }
@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
 
         changeKey.setOnClickListener(v -> {
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://cyber-defence-console-rebuild-git-r-7e3eb9-frasermartin122-1704.vercel.app")));
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://cyber-defence-console.vercel.app")));
             } catch (Exception e) {
                 status.setText("Open your dashboard in your browser and choose Reconnect beside this phone.");
             }
