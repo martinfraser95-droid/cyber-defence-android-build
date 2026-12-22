@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     iOS: "17.0"
   developmentLanguage: en
+packages:
+  WireGuardKit:
+    path: Vendor/WireGuardKit
 targets:
   CyberDefenceAI:
     type: application
@@ -11,6 +14,9 @@ targets:
     sources:
       - path: App
       - path: CyberDefenceCore/Sources/CyberDefenceCore
+    dependencies:
+      - target: CyberDefencePacketTunnel
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: shop.cyberdefenceai.ios
@@ -20,3 +26,23 @@ targets:
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGNING_ALLOWED: NO
+  CyberDefencePacketTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PacketTunnel
+    dependencies:
+      - package: WireGuardKit
+        product: WireGuardKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: shop.cyberdefenceai.ios.PacketTunnel
+        SWIFT_VERSION: "6.2"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: PacketTunnel/Info.plist
+        CODE_SIGN_ENTITLEMENTS: PacketTunnel/PacketTunnel.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: NO
+        LIBRARY_SEARCH_PATHS: "$(inherited) $(SRCROOT)/Vendor/WireGuardKit/lib/$(PLATFORM_NAME)"
