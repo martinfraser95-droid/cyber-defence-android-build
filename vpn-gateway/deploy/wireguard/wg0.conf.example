@@ -1,0 +1,7 @@
+[Interface]
+# Replace this placeholder with the contents of /etc/wireguard/server.key.
+PrivateKey = REPLACE_WITH_SERVER_PRIVATE_KEY
+Address = 10.77.0.1/24, fd77:77::1/64
+ListenPort = 51820
+MTU = 1380
+SaveConfig = false
