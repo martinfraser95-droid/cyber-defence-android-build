@@ -8,6 +8,10 @@ updates:
       time: "07:00"
       timezone: Australia/Melbourne
     open-pull-requests-limit: 8
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
       - android
@@ -26,6 +30,10 @@ updates:
       time: "07:15"
       timezone: Australia/Melbourne
     open-pull-requests-limit: 8
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
       - windows
