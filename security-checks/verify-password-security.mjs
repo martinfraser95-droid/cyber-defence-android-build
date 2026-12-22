@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assessPasswordPolicy, checkPasswordExposure } from "../src/password-security.js";
+import { assessPasswordPolicy, checkPasswordExposure } from "./password-security.js";
 
 const knownHash = "5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8";
 const cryptoStub = {
