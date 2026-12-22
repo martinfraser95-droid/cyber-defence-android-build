@@ -7,6 +7,7 @@ on:
       - 'dashboard-ci/package.json'
       - 'dashboard-ci/password-security.js'
       - 'dashboard-ci/scripts/**'
+      - 'dashboard-ci/supabase/**'
       - '.github/workflows/dashboard-dependency-lock.yml'
   workflow_dispatch:
 
@@ -36,6 +37,17 @@ jobs:
 
       - name: Smoke-test live privacy-preserving password exposure lookup
         run: node scripts/verify-password-security-live.mjs
+
+      - name: Set up current stable Deno 2.x
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run heartbeat contract regression tests
+        run: deno test supabase/functions/_shared/heartbeat-contract_test.ts
+
+      - name: Type-check the iOS-capable heartbeat Edge Function
+        run: deno check supabase/functions/agent-heartbeat/index.ts
 
       - name: Audit all production and development dependencies
         run: npm audit --audit-level=high
