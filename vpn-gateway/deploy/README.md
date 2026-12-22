@@ -1,0 +1,75 @@
+# Gateway host deployment notes
+
+These steps are an operator guide, not an automated production deployment. Do not expose the control API until a TLS reverse proxy and source-access policy are in place.
+
+## 1. Prepare the Linux host
+
+Install the host packages:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y wireguard-tools unbound nftables
+```
+
+Generate the gateway key pair. Keep the private key on the gateway host only:
+
+```sh
+sudo install -d -m 0700 /etc/wireguard
+sudo sh -c 'umask 077; wg genkey > /etc/wireguard/server.key'
+sudo sh -c 'wg pubkey < /etc/wireguard/server.key > /etc/wireguard/server.pub'
+sudo chmod 0600 /etc/wireguard/server.key /etc/wireguard/server.pub
+```
+
+Create `/etc/wireguard/wg0.conf` with the server private key, the chosen server address and UDP listen port. Keep the file root-only. Example values:
+
+- Interface: `wg0`
+- Server address: `10.77.0.1/24`
+- Listen port: `51820`
+
+Enable IPv4 forwarding using a dedicated sysctl file:
+
+```sh
+echo 'net.ipv4.ip_forward=1' | sudo tee /etc/sysctl.d/90-cyberdefence-vpn.conf
+sudo sysctl --system
+sudo systemctl enable --now wg-quick@wg0
+```
+
+## 2. Configure DNS and network forwarding
+
+Configure Unbound to listen on the WireGuard interface address and permit queries only from the VPN client subnet. Enable DNSSEC validation, query-name minimisation, and hide server identity/version. Verify that the resolver is reachable only from the tunnel and the host itself.
+
+Add forwarding and source NAT rules for the VPN client subnet using the host's actual public network interface. Integrate these rules into the host's existing firewall rather than replacing its policy. Confirm:
+- UDP ingress is limited to the selected WireGuard port.
+- Established return traffic is allowed.
+- VPN clients can reach only the intended egress path.
+- DNS requests use the configured resolver.
+- IPv6 is blocked or routed through a tested IPv6 gateway; do not leave an untested direct IPv6 path.
+
+## 3. Install the control service
+
+Build the binary in CI or on a trusted Linux build host, then install it:
+
+```sh
+sudo install -o root -g root -m 0755 cyberdefence-vpn-gateway /usr/local/bin/cyberdefence-vpn-gateway
+sudo groupadd --system wireguard 2>/dev/null || true
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin cyberdefence-vpn 2>/dev/null || true
+sudo usermod -a -G wireguard cyberdefence-vpn
+sudo chgrp wireguard /etc/wireguard/server.key
+sudo chmod 0640 /etc/wireguard/server.key
+sudo install -d -o cyberdefence-vpn -g wireguard -m 0700 /var/lib/cyberdefence-vpn
+sudo install -d -o root -g wireguard -m 0750 /etc/cyberdefence-vpn
+sudo install -o root -g wireguard -m 0640 gateway.env /etc/cyberdefence-vpn/gateway.env
+sudo install -o root -g root -m 0644 systemd/cyberdefence-vpn-gateway.service /etc/systemd/system/cyberdefence-vpn-gateway.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now cyberdefence-vpn-gateway
+```
+
+Use a unique control token, for example from `openssl rand -hex 32`. Do not commit it or put it in app code. The service unit grants only `CAP_NET_ADMIN`, permits Netlink for WireGuard peer management, and limits writable paths to the peer-state directory.
+
+## 4. Keep the control API private
+
+The service binds to `127.0.0.1:8787` by default and rejects non-loopback binds. Put an authenticated TLS reverse proxy in front of it before a trusted provisioning service can reach it. Restrict access to the narrowest practical source set, require HTTPS, disable caching, and rotate the shared control token. Do not expose port 8787 directly to the internet.
+
+## 5. Production gates
+
+This host procedure does not configure a production gateway automatically. Before connecting customer devices, verify peer add/remove, restart reconciliation, route isolation, NAT, DNS, IPv4 and IPv6 leak behaviour, reconnects, throughput, abuse controls, logging redaction, firewall policy, and independent security review. The current gateway service allocates IPv4 client addresses only; IPv6 leak protection is not implemented by this component. Do not advertise full VPN protection until the client and gateway enforce IPv6 fail-closed behaviour and real traffic tests pass.
