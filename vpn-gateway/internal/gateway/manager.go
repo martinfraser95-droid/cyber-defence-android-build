@@ -63,7 +63,18 @@ func NewManager(cfg Config, runner Runner) (*Manager, error) {
   cfg.MTU < 1280 || cfg.MTU > 9000 || cfg.StateFile == "" || runner == nil {
   return nil, errors.New("invalid gateway configuration")
  }
- for _, value := range cfg.AllowedIPs { if _, err := netip.ParsePrefix(value); err != nil { return nil, fmt.Errorf("invalid allowed route: %w", err) } }
+ routes := make(map[string]bool, len(cfg.AllowedIPs))
+ for _, value := range cfg.AllowedIPs {
+  route, err := netip.ParsePrefix(value)
+  if err != nil { return nil, fmt.Errorf("invalid allowed route: %w", err) }
+  if routes[value] { return nil, errors.New("duplicate allowed route") }
+  routes[value] = true
+  if route == netip.MustParsePrefix("0.0.0.0/0") { continue }
+  if route == netip.MustParsePrefix("::/0") { continue }
+ }
+ if !routes["0.0.0.0/0"] || !routes["::/0"] {
+  return nil, errors.New("full-tunnel IPv4 and IPv6 default routes are required")
+ }
  for _, value := range cfg.DNSServers { if _, err := netip.ParseAddr(value); err != nil { return nil, fmt.Errorf("invalid DNS server: %w", err) } }
  peers, err := loadPeers(cfg.StateFile, cfg.ClientPrefix, cfg.ServerAddress, cfg.ClientIPv6Prefix, cfg.ServerIPv6Address)
  if err != nil { return nil, err }
