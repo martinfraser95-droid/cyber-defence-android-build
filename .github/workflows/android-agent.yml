@@ -9,6 +9,10 @@ on:
       - 'android-agent/**'
       - '.github/workflows/android-agent.yml'
 
+concurrency:
+  group: android-agent-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
