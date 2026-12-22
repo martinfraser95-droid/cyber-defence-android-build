@@ -34,3 +34,18 @@ The macOS 26 cloud workflow run [51040984289](https://github.com/martinfraser95-
 3. Add secure backend peer registration, gateway provisioning, key rotation and revocation.
 4. Add only iOS security features permitted by Apple's platform APIs and clearly disclose platform limitations.
 5. Complete signed-device testing and security review before marking protection active.
+
+## WireGuard packet tunnel integration status
+
+The iOS project now contains a dedicated Network Extension target (`CyberDefencePacketTunnel`) and a provider implementation that calls the pinned upstream WireGuardKit adapter. The provider accepts a narrowly defined configuration dictionary (client private key, assigned tunnel addresses, server public key, endpoint, allowed routes and DNS servers), validates the fields, and starts/stops the WireGuard adapter inside the packet-tunnel process.
+
+The cloud iOS workflow prepares the upstream WireGuardKit Swift/C sources and builds its Go backend for iPhone arm64 and Apple Silicon simulator arm64 before generating the Xcode project. This is being validated in CI; do not treat the iOS VPN as available until that build and subsequent device/gateway traffic tests pass.
+
+Still required before a production VPN can be enabled:
+- App-side `NETunnelProviderManager` setup and lifecycle controls.
+- Secure provisioning of tunnel configuration from a deployed gateway, including shared Keychain/access-group handling for private key material.
+- A real WireGuard gateway with per-device peer registration, routing, DNS and egress.
+- Signed builds with Apple Network Extension entitlement approval and provisioning profiles.
+- Real iPhone tests covering connect, disconnect, reconnect, DNS, IPv4/IPv6 leak protection, route coverage, and failure/kill-switch behaviour.
+
+The provider is not connected to a production gateway yet, and no VPN traffic is currently protected by this preview.
