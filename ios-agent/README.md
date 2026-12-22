@@ -9,4 +9,4 @@ Current scope:
 
 This is not yet an iOS app, VPN or antivirus product. The next engineering stages are the SwiftUI app, secure pairing client, Keychain-backed sensor credential storage, NetworkExtension Packet Tunnel Provider, WireGuard integration and real gateway configuration.
 
-The macOS cloud workflow runs Swift tests and compiles the shared core for iOS Simulator and iPhone device architectures. A passing package build does not verify the app UI, VPN entitlement, packet tunnel behavior or a physical iPhone.
+The macOS 26 cloud workflow passed run [50990495559](https://github.com/martinfraser95-droid/cyber-defence-android-build/actions/runs/50990495559): all 7 Swift pairing-link tests passed, and the shared core compiled for both iOS Simulator and iPhone device architectures using Xcode 27 / Swift 6.2. A passing package build does not verify the app UI, VPN entitlement, packet tunnel behavior or a physical iPhone.
