@@ -24,7 +24,8 @@ final class AppModel: ObservableObject {
     init() {
         credentialStore = try? KeychainSensorCredentialStore()
         configuration = SupabaseConfiguration.fromBundle()
-        vpnController = try? VPNConnectionController()
+        let vpnKeychainAccessGroup = Bundle.main.object(forInfoDictionaryKey: "CYBERDEFENCE_KEYCHAIN_ACCESS_GROUP") as? String ?? ""
+        vpnController = try? VPNConnectionController(accessGroup: vpnKeychainAccessGroup)
         if let vpnController {
             Publishers.CombineLatest(vpnController.$isConnected, vpnController.$isKillSwitchEnabled)
                 .sink { [weak self] connected, killSwitchEnabled in
