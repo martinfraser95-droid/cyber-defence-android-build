@@ -37,6 +37,14 @@ final class SensorKeyStore {
         if (!saved) throw new java.io.IOException("Could not securely save the device credential.");
     }
 
+    static void delete(Context context) throws Exception {
+        boolean cleared = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        if (!cleared) throw new java.io.IOException("Could not clear the saved device credential.");
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if (store.containsAlias(ALIAS)) store.deleteEntry(ALIAS);
+    }
+
     static String load(Context context) throws Exception {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String iv = prefs.getString("iv", null), ciphertext = prefs.getString("ciphertext", null);
