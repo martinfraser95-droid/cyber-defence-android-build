@@ -30,4 +30,4 @@ jobs:
       - name: Report Deno version
         run: deno --version
       - name: Run original Deno classifier regression suite
-        run: deno test security-checks/deno/ingest-security-event/classifier_test.ts
+        run: deno test security-checks/deno/ingest-security-event/classifier_test.ts security-checks/deno/_shared/heartbeat-contract_test.ts
