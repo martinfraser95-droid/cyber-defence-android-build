@@ -66,6 +66,8 @@ jobs:
 
       - name: Install and launch on cloud Android 15 compatibility emulator
         uses: reactivecircus/android-emulator-runner@v2.38.0
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           working-directory: android-agent
           api-level: 35
