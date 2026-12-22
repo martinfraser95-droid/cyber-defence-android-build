@@ -229,7 +229,7 @@ final class SecurityWorker {
                         .put("debuggable", (ai.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0)
                         // Permission transparency only: a requested permission is not proof
                         // that the app is malicious or that the permission is currently granted.
-                        .put("sensitive_permissions", collectSensitivePermissions(pi));
+                        .put("sensitive_permissions", collectSensitivePermissions(pi))
                         .put("granted_sensitive_permissions", collectGrantedSensitivePermissions(pi));
                 unique.put(packageName, item);
             } catch (PackageManager.NameNotFoundException ignored) { }
