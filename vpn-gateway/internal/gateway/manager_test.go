@@ -167,3 +167,24 @@ func TestExpiredPeerCleanupRollsBackWhenRemovalFails(t *testing.T) {
  if !strings.Contains(string(data),deviceA)||!strings.Contains(string(data),deviceB){t.Fatalf("failed expiry cleanup must preserve both saved peers: %s",data)}
  if _,err:=manager.Create(context.Background(),deviceA,key(1),time.Now().Add(24*time.Hour));err!=nil{t.Fatalf("manager lost peer after rollback: %v",err)}
 }
+
+func TestRejectsUnsafeWireGuardInterfaceNames(t *testing.T) {
+	cases := []string{"", "-h", "wg/0", "wg 0", "wg0;id", "1234567890123456", "wg0\\n"}
+	for _, name := range cases {
+		t.Run(name, func(t *testing.T) {
+			cfg := testConfig(filepath.Join(t.TempDir(), "peers.json"))
+			cfg.Interface = name
+			if _, err := NewManager(cfg, &fakeRunner{}); err == nil {
+				t.Fatalf("unsafe WireGuard interface name %q was accepted", name)
+			}
+		})
+	}
+}
+
+func TestAcceptsValidWireGuardInterfaceNames(t *testing.T) {
+	for _, name := range []string{"wg0", "cd-vpn0", "wg_test", "wg.1", "123456789012345"} {
+		if !validInterfaceName(name) {
+			t.Errorf("valid Linux interface name %q was rejected", name)
+		}
+	}
+}
