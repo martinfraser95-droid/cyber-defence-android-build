@@ -23,7 +23,7 @@ checks = {
     "app review findings are reported separately": "reportAppReviewEvent(ctx, posture, appReviewFindings, token)" in source,
     "app review uses the accepted Android event type": '.put("event_type", "android.app_risk")' in source,
     "app review event retries use separate idempotency state": "app_review_pending_event_id" in source,
-    "app review event payload is capped below ingestion limit": "length() > 12000" in source and "findings_truncated" in source,
+    "app review event payload is capped below ingestion limit": "getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 12000" in source and "findings_truncated" in source,
     "scan task summary reports app review count without duplicating app inventory": '.put("app_review_items", appReviewFindings.length())' in source and '.put("app_review_findings", appReviewFindings)' not in source,
     "debuggable third-party apps receive a low-priority review indicator": 'app.optBoolean("debuggable", false)' in review and 'app.optBoolean("system_app", false)' in review and '.put("severity", "low")' in review,
     "powerful permission combination requires both granted permissions": "contains(granted, INSTALL_PACKAGES) && contains(granted, SYSTEM_ALERT_WINDOW)" in review,
