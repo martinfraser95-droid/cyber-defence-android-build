@@ -11,7 +11,8 @@ This folder contains the first self-hosted gateway control-plane service. It is 
 - Stores only device ID, public key and assigned address in an atomic, mode-0600 state file.
 - Keeps client private keys on client devices; the gateway receives only public keys.
 - Reconciles saved peers to the WireGuard interface at service startup.
-- Expires peers when their paired device credential expires, with a background cleanup sweep every minute.
+- Expires peers when their paired device credential expires, with a background cleanup sweep every minute; the worker stops on SIGINT/SIGTERM.
+- Handles SIGINT/SIGTERM with graceful HTTP shutdown and a bounded shutdown timeout.
 - Returns the gateway public key, endpoint, routes, DNS servers and MTU to the authenticated control plane.
 
 ## Environment
