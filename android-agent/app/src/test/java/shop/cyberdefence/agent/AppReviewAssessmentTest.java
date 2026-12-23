@@ -58,4 +58,38 @@ public class AppReviewAssessmentTest {
     @Test public void missingInventoryReturnsNoFindings() throws Exception {
         assertEquals(0, AppReviewAssessment.buildFindings(new JSONObject()).length());
     }
+    @Test public void nullInventoryEntriesAreIgnored() throws Exception {
+        JSONArray inventory = new JSONArray().put(JSONObject.NULL).put(app("Safe"));
+        JSONArray findings = AppReviewAssessment.buildFindings(
+                new JSONObject().put("installed_launcher_apps", inventory));
+        assertEquals(0, findings.length());
+    }
+
+    @Test public void independentSignalsProduceSeparateReviewFindings() throws Exception {
+        JSONArray permissions = new JSONArray()
+                .put("android.permission.REQUEST_INSTALL_PACKAGES")
+                .put("android.permission.SYSTEM_ALERT_WINDOW");
+        JSONArray findings = assess(app("ReviewMe")
+                .put("debuggable", true)
+                .put("granted_sensitive_permissions", permissions));
+        assertEquals(2, findings.length());
+        assertNotEquals(findings.getJSONObject(0).getString("code"),
+                findings.getJSONObject(1).getString("code"));
+    }
+
+    @Test public void missingOptionalAppFieldsAreSafe() throws Exception {
+        JSONObject minimal = new JSONObject().put("package_name", "example.minimal");
+        assertEquals(0, assess(minimal).length());
+    }
+
+    @Test public void duplicatePermissionEntriesDoNotDuplicateFinding() throws Exception {
+        JSONArray permissions = new JSONArray()
+                .put("android.permission.REQUEST_INSTALL_PACKAGES")
+                .put("android.permission.REQUEST_INSTALL_PACKAGES")
+                .put("android.permission.SYSTEM_ALERT_WINDOW");
+        JSONArray findings = assess(app("DuplicatePermission")
+                .put("granted_sensitive_permissions", permissions));
+        assertEquals(1, findings.length());
+    }
+
 }
