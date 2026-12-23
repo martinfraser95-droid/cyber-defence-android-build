@@ -54,7 +54,7 @@ type Provisioning struct {
 type Manager struct { cfg Config; runner Runner; mu sync.Mutex; peers map[string]Peer }
 
 func NewManager(cfg Config, runner Runner) (*Manager, error) {
- if cfg.Interface == "" || strings.ContainsAny(cfg.Interface, " /\t\n") ||
+ if !validInterfaceName(cfg.Interface) ||
   !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() < 16 || cfg.ClientPrefix.Bits() > 30 || !cfg.ClientPrefix.Addr().IsPrivate() || cfg.ClientPrefix != cfg.ClientPrefix.Masked() ||
   !cfg.ServerAddress.Is4() || !cfg.ServerAddress.IsPrivate() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) || !usableHost(cfg.ClientPrefix, cfg.ServerAddress) ||
   !cfg.ClientIPv6Prefix.IsValid() || !cfg.ClientIPv6Prefix.Addr().Is6() || cfg.ClientIPv6Prefix.Bits() != 64 || !cfg.ClientIPv6Prefix.Addr().IsPrivate() || cfg.ClientIPv6Prefix != cfg.ClientIPv6Prefix.Masked() ||
