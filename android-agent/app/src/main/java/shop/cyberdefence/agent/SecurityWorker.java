@@ -49,12 +49,14 @@ final class SecurityWorker {
             // and trim only the optional app inventory rather than losing the whole heartbeat.
             trimPostureToPayloadLimit(posture, 7000);
             JSONArray postureFindings = buildFindings(posture);
+            JSONArray appReviewFindings = AppReviewAssessment.buildFindings(posture);
             JSONObject heartbeat = new JSONObject().put("agent_platform", "android").put("agent_version", BuildConfig.VERSION_NAME)
                     .put("health", postureFindings.length() == 0 ? "healthy" : "degraded").put("posture", posture);
             JSONObject hb = post("agent-heartbeat", heartbeat, token);
             if (!hb.optBoolean("saved", false)) return false;
             lastHeartbeatSaved = true;
             if (!reportPostureEvent(ctx, posture, postureFindings, token)) return false;
+            if (!reportAppReviewEvent(ctx, posture, appReviewFindings, token)) return false;
             JSONObject claim = post("scan-agent-tasks", new JSONObject().put("operation", "claim"), token);
             JSONObject job = claim.optJSONObject("job");
             if (job != null && job.has("id")) {
@@ -66,7 +68,9 @@ final class SecurityWorker {
                         .put("scan_type", scanType)
                         .put("items_flagged", findings.length())
                         .put("findings", findings)
-                        .put("engine_version", "android-posture-0.2.0");
+                        .put("app_review_items", appReviewFindings.length())
+                        .put("app_review_findings", appReviewFindings)
+                        .put("engine_version", "android-posture-app-review-0.3.0");
                 JSONObject complete = new JSONObject().put("operation", "complete").put("job_id", job.getString("id"))
                         .put("outcome", supportedQuickCheck ? "completed" : "failed")
                         .put("failure_reason", supportedQuickCheck ? JSONObject.NULL :
@@ -202,6 +206,45 @@ final class SecurityWorker {
 
         prefs.edit().putString("last_signature", signature).putLong("last_sent_at", now)
                 .remove("pending_signature").remove("pending_event_id").apply();
+        return true;
+    }
+
+    // App review signals are reported separately from operating-system integrity findings.
+    // They are review indicators only and must never be described as malware detections.
+    private static boolean reportAppReviewEvent(Context ctx, JSONObject posture, JSONArray findings, String token) throws Exception {
+        SharedPreferences prefs = ctx.getSharedPreferences("agent_event_state", Context.MODE_PRIVATE);
+        String lastKey = "app_review_last_signature";
+        String sentKey = "app_review_last_sent_at";
+        String pendingKey = "app_review_pending_signature";
+        String eventKey = "app_review_pending_event_id";
+        if (findings.length() == 0) {
+            prefs.edit().remove(lastKey).remove(sentKey).remove(pendingKey).remove(eventKey).apply();
+            return true;
+        }
+        String signature = sha256(findings.toString());
+        long now = System.currentTimeMillis();
+        if (signature.equals(prefs.getString(lastKey, "")) && now - prefs.getLong(sentKey, 0L) < 24L * 60L * 60L * 1000L) return true;
+        String pendingSignature = prefs.getString(pendingKey, "");
+        String eventId = prefs.getString(eventKey, "");
+        if (!signature.equals(pendingSignature) || eventId.isEmpty()) {
+            eventId = UUID.randomUUID().toString();
+            prefs.edit().putString(pendingKey, signature).putString(eventKey, eventId).apply();
+        }
+        JSONObject details = new JSONObject()
+                .put("finding_count", findings.length())
+                .put("findings", findings)
+                .put("installed_launcher_app_count", posture.optInt("installed_launcher_app_count", 0))
+                .put("checked_at", posture.optLong("checked_at", now))
+                .put("assessment_type", "app_review_indicators_not_malware_detection");
+        JSONObject body = new JSONObject()
+                .put("event_type", "android.app_risk")
+                .put("event_id", eventId)
+                .put("source", "CyberDefence Android app review")
+                .put("details", details);
+        JSONObject response = post("ingest-security-event", body, token);
+        if (!response.optBoolean("accepted", false)) return false;
+        prefs.edit().putString(lastKey, signature).putLong(sentKey, now)
+                .remove(pendingKey).remove(eventKey).apply();
         return true;
     }
 
