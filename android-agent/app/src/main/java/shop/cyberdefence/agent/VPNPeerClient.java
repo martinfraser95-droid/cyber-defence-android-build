@@ -28,7 +28,7 @@ final class VPNPeerClient {
 
         JSONObject request = new JSONObject().put("public_key", clientPublicKey);
         JSONObject response = post("/vpn-peer-provision", sensorKey, request);
-        if (!response.optBoolean("ready", false)) throw new java.io.IOException("VPN service is not ready.");
+        if (!response.optBoolean("ready", false)) throw new java.io.IOException("VPN service is still being set up. Your phone security check-in remains connected. Try again later.");
 
         JSONObject vpn = response.optJSONObject("vpn");
         if (vpn == null) throw new java.io.IOException("VPN configuration is incomplete.");
@@ -120,12 +120,28 @@ final class VPNPeerClient {
             JSONObject response = new JSONObject(bytes.toString("UTF-8"));
             if (code < 200 || code >= 300) {
                 if (code == 409) throw new java.io.IOException("A different VPN key is already registered for this phone.");
-                throw new java.io.IOException("VPN service could not complete the request.");
+                throw new java.io.IOException(requestFailureMessage(code));
             }
             return response;
         } finally {
             connection.disconnect();
         }
+    }
+
+    static String requestFailureMessage(int code) {
+        if (code == 401 || code == 403) {
+            return "Your device connection needs refreshing. Reconnect this phone from the dashboard.";
+        }
+        if (code == 429) {
+            return "VPN setup is busy. Wait a moment and try again.";
+        }
+        if (code == 502 || code == 504) {
+            return "The VPN gateway is temporarily unavailable. Your phone security check-in remains connected. Try again shortly.";
+        }
+        if (code == 503) {
+            return "VPN service is still being set up. Your phone security check-in remains connected. Try again later.";
+        }
+        return "VPN service could not complete the request.";
     }
 
     private static List<String> readStrings(JSONArray values, int minimum, int maximum) throws Exception {
