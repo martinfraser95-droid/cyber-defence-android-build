@@ -69,7 +69,6 @@ final class SecurityWorker {
                         .put("items_flagged", findings.length())
                         .put("findings", findings)
                         .put("app_review_items", appReviewFindings.length())
-                        .put("app_review_findings", appReviewFindings)
                         .put("engine_version", "android-posture-app-review-0.3.0");
                 JSONObject complete = new JSONObject().put("operation", "complete").put("job_id", job.getString("id"))
                         .put("outcome", supportedQuickCheck ? "completed" : "failed")
@@ -230,12 +229,20 @@ final class SecurityWorker {
             eventId = UUID.randomUUID().toString();
             prefs.edit().putString(pendingKey, signature).putString(eventKey, eventId).apply();
         }
+        JSONArray boundedFindings = new JSONArray();
+        for (int i = 0; i < findings.length(); i++) boundedFindings.put(findings.optJSONObject(i));
         JSONObject details = new JSONObject()
-                .put("finding_count", findings.length())
-                .put("findings", findings)
+                .put("finding_count", boundedFindings.length())
+                .put("findings", boundedFindings)
                 .put("installed_launcher_app_count", posture.optInt("installed_launcher_app_count", 0))
                 .put("checked_at", posture.optLong("checked_at", now))
                 .put("assessment_type", "app_review_indicators_not_malware_detection");
+        while (details.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 12000
+                && boundedFindings.length() > 0) {
+            boundedFindings.remove(boundedFindings.length() - 1);
+            details.put("finding_count", boundedFindings.length());
+            details.put("findings_truncated", true);
+        }
         JSONObject body = new JSONObject()
                 .put("event_type", "android.app_risk")
                 .put("event_id", eventId)
