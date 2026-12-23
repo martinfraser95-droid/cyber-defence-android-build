@@ -58,12 +58,19 @@ jobs:
           sudo apt-get install -y wireguard-tools
           sudo install -m 0755 /tmp/cyberdefence-vpn-gateway /usr/local/bin/cyberdefence-vpn-gateway
           systemd-analyze verify vpn-gateway/deploy/systemd/cyberdefence-vpn-gateway.service
-      - name: Upload Linux gateway binary and checksum
+      - name: Build ARM64 Linux gateway service
+        working-directory: vpn-gateway
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o /tmp/cyberdefence-vpn-gateway-arm64 ./cmd/gateway
+          sha256sum /tmp/cyberdefence-vpn-gateway-arm64 > /tmp/cyberdefence-vpn-gateway-arm64.sha256
+      - name: Upload Linux gateway binaries and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: cyberdefence-vpn-gateway-linux-amd64
+          name: cyberdefence-vpn-gateway-linux
           path: |
             /tmp/cyberdefence-vpn-gateway
             /tmp/cyberdefence-vpn-gateway.sha256
+            /tmp/cyberdefence-vpn-gateway-arm64
+            /tmp/cyberdefence-vpn-gateway-arm64.sha256
           if-no-files-found: error
           retention-days: 30
