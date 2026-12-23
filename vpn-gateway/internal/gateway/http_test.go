@@ -129,3 +129,28 @@ func TestAPIRejectsUnknownRequestFields(t *testing.T){
  rec:=httptest.NewRecorder();api.Handler().ServeHTTP(rec,req)
  if rec.Code!=http.StatusBadRequest||manager.created!=0{t.Fatalf("unknown field accepted: status=%d",rec.Code)}
 }
+
+
+func TestAPIUsesSupabaseWireGuardProvisioningJSONContract(t *testing.T) {
+ manager := &stubPeerManager{}
+ token := strings.Repeat("s", 40)
+ api, err := NewAPI(manager, token)
+ if err != nil { t.Fatal(err) }
+ body := `{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","expires_at":"2030-01-01T00:00:00Z"}`
+ req := httptest.NewRequest(http.MethodPost, "/v1/peers", strings.NewReader(body))
+ req.Header.Set("Authorization", "Bearer "+token)
+ rec := httptest.NewRecorder()
+ api.Handler().ServeHTTP(rec, req)
+ if rec.Code != http.StatusCreated { t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String()) }
+
+ var payload map[string]json.RawMessage
+ if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil { t.Fatal(err) }
+ required := []string{"server_public_key", "endpoint", "addresses", "allowed_ips", "dns_servers", "mtu"}
+ for _, key := range required {
+  if _, ok := payload[key]; !ok { t.Errorf("gateway response is missing Supabase contract field %q: %s", key, rec.Body.String()) }
+ }
+ forbidden := []string{"ServerPublicKey", "Endpoint", "Addresses", "AllowedIPs", "DNSServers", "MTU"}
+ for _, key := range forbidden {
+  if _, ok := payload[key]; ok { t.Errorf("gateway response contains Go field name %q instead of JSON contract names", key) }
+ }
+}
