@@ -28,7 +28,7 @@ final class VPNPeerClient {
 
         JSONObject request = new JSONObject().put("public_key", clientPublicKey);
         JSONObject response = post("/vpn-peer-provision", sensorKey, request);
-        if (!response.optBoolean("ready", false)) throw new java.io.IOException("VPN service is still being set up. Your phone security check-in remains connected. Try again later.");
+        if (!response.optBoolean("ready", false)) throw new java.io.IOException("VPN service is still being set up. Your device check-in remains connected. Try again later.");
 
         JSONObject vpn = response.optJSONObject("vpn");
         if (vpn == null) throw new java.io.IOException("VPN configuration is incomplete.");
@@ -136,10 +136,10 @@ final class VPNPeerClient {
             return "VPN setup is busy. Wait a moment and try again.";
         }
         if (code == 502 || code == 504) {
-            return "The VPN gateway is temporarily unavailable. Your phone security check-in remains connected. Try again shortly.";
+            return "The VPN gateway is temporarily unavailable. Your device check-in remains connected. Try again shortly.";
         }
         if (code == 503) {
-            return "VPN service is still being set up. Your phone security check-in remains connected. Try again later.";
+            return "VPN service is still being set up. Your device check-in remains connected. Try again later.";
         }
         return "VPN service could not complete the request.";
     }
