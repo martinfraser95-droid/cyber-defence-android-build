@@ -98,4 +98,12 @@ Copy the Unbound configuration to `/etc/unbound/unbound.conf.d/`, validate it wi
 
 ## Nginx TLS reverse-proxy example
 
-The repository includes `nginx/cyberdefence-vpn-gateway.conf` as a starting point for an HTTPS front end. Replace the example hostname and certificate paths, install the file under the host's Nginx configuration directory, run `nginx -t`, and reload Nginx. The proxy forwards the bearer control token to the loopback-only service, applies a modest request-rate limit, disables response caching, and caps request bodies. The control token must exist only in the Supabase Edge Function secret store and the gateway environment file; never put it in the mobile app or this repository. Keep the gateway control API separate from the public WireGuard UDP listener.
+The repository includes `nginx/cyberdefence-vpn-gateway.conf` as a starting point for an HTTPS front end. Replace the example hostname and certificate paths, install the file under the host's Nginx configuration directory, run `nginx -t`, and reload Nginx. The proxy forwards the bearer control token to the loopback-only service, applies a modest request-rate limit, disables response caching, and caps request bodies. The control token must exist only in the Supabase Edge Function secret store and the gateway environment file; never put it in the mobile app or this repository. Keep the gateway control API separate from the public WireGuard UDP listener. The Nginx example deliberately requires a separate source allowlist file at `/etc/nginx/cyberdefence-vpn/trusted-provisioner-allowlist.conf`; create it before enabling the site, for example:
+
+```nginx
+# Replace with the verified, stable egress CIDR(s) of the trusted provisioning service.
+allow 203.0.113.10/32;
+deny all;
+```
+
+The address above is documentation-only and must not be used as a real allowlist entry. Determine the actual stable egress addresses for the deployed provisioning path first. If the provisioning platform cannot provide stable egress addresses, keep the control API inaccessible from the public internet and use a private relay or another authenticated private network path instead. Do not remove the allowlist include just to make provisioning work.
