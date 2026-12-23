@@ -19,7 +19,7 @@ Supabase Auth SMTP is a separate configuration from the existing Resend-backed a
 
 ## Connected dashboard preview
 
-Verified preview URL (23 December 2026): https://cyber-defence-console-fbo569ugn-frasermartin122-1704.vercel.app
+Verified preview URL (23 December 2026): https://cyber-defence-console-cbkexu3ad-frasermartin122-1704.vercel.app
 
 The Vercel project `cyber-defence-console` must use `dashboard-build` as its root directory, Vite as the framework, `npm ci` as the install command, `npm run build` as the build command, and `dist` as the output directory. A deployment from the repository root can report READY while returning 404 because the dashboard app is nested under `dashboard-build`.
 
