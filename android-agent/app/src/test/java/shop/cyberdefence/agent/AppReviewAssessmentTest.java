@@ -31,7 +31,12 @@ public class AppReviewAssessmentTest {
     }
 
     @Test public void systemAppsAreExcludedEvenIfDebuggable() throws Exception {
-        assertEquals(0, assess(app("SystemTool").put("system_app", true).put("debuggable", true)).length());
+        JSONArray permissions = new JSONArray()
+                .put("android.permission.REQUEST_INSTALL_PACKAGES")
+                .put("android.permission.SYSTEM_ALERT_WINDOW");
+        assertEquals(0, assess(app("SystemTool").put("system_app", true)
+                .put("debuggable", true)
+                .put("granted_sensitive_permissions", permissions)).length());
     }
 
     @Test public void bothGrantedPowerfulPermissionsCreateReviewFinding() throws Exception {
