@@ -11,7 +11,9 @@ import (
  "net/netip"
  "os"
  "os/exec"
+ "os/signal"
  "strconv"
+ "syscall"
  "strings"
  "time"
 
@@ -70,17 +72,43 @@ func run()error{
  host,_,err:=net.SplitHostPort(listen);if err!=nil{return err}
  ip:=net.ParseIP(host);if ip==nil||!ip.IsLoopback(){return errors.New("WG_CONTROL_LISTEN must bind to localhost; expose it only through an authenticated TLS reverse proxy")}
  server:=&http.Server{Addr:listen,Handler:api.Handler(),ReadHeaderTimeout:5*time.Second,ReadTimeout:10*time.Second,WriteTimeout:15*time.Second,IdleTimeout:60*time.Second}
+ runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+ defer stop()
  go func() {
   ticker := time.NewTicker(time.Minute)
   defer ticker.Stop()
-  for range ticker.C {
-   sweepCtx, sweepCancel := context.WithTimeout(context.Background(), 10*time.Second)
-   if err := manager.ExpirePeers(sweepCtx); err != nil { log.Printf("VPN peer expiry sweep failed") }
-   sweepCancel()
+  for {
+   select {
+   case <-runCtx.Done():
+    return
+   case <-ticker.C:
+    sweepCtx, sweepCancel := context.WithTimeout(runCtx, 10*time.Second)
+    if err := manager.ExpirePeers(sweepCtx); err != nil && !errors.Is(err, context.Canceled) {
+     log.Printf("VPN peer expiry sweep failed")
+    }
+    sweepCancel()
+   }
   }
  }()
+ serveErr := make(chan error, 1)
+ go func() { serveErr <- server.ListenAndServe() }()
  log.Printf("VPN gateway control API listening on %s",listen)
- return server.ListenAndServe()
+ select {
+ case err := <-serveErr:
+  if errors.Is(err, http.ErrServerClosed) { return nil }
+  return err
+ case <-runCtx.Done():
+  shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
+  defer shutdownCancel()
+  if err := server.Shutdown(shutdownCtx); err != nil {
+   _ = server.Close()
+   return fmt.Errorf("gateway HTTP shutdown failed: %w", err)
+  }
+  if err := <-serveErr; err != nil && !errors.Is(err, http.ErrServerClosed) {
+   return err
+  }
+  return nil
+ }
 }
 func splitCSV(value string)[]string{parts:=strings.Split(value,",");out:=make([]string,0,len(parts));for _,part:=range parts{if trimmed:=strings.TrimSpace(part);trimmed!=""{out=append(out,trimmed)}};return out}
 
