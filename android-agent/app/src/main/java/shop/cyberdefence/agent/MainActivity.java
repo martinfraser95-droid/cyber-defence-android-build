@@ -286,12 +286,16 @@ public class MainActivity extends Activity {
                     connectVpn.setEnabled(true);
                     String message = e.getMessage();
                     boolean peerConflict = message != null && message.contains("different VPN key");
+                    boolean setupPending = message != null && message.startsWith("VPN service is still being set up.");
+                    boolean reconnectNeeded = message != null && message.startsWith("Your device connection needs refreshing.");
                     if (peerConflict) {
                         getSharedPreferences("vpn_secure_config", MODE_PRIVATE).edit().putBoolean("peer_registered", true).apply();
                     }
                     vpnStatus.setText(peerConflict
                             ? "A previous VPN key is registered. Remove the old VPN profile, then connect again."
-                            : "VPN could not connect. Check your internet and try again. Your device check-in is unchanged.");
+                            : setupPending || reconnectNeeded
+                                ? message
+                                : "VPN could not connect. Check your internet and try again. Your device check-in is unchanged.");
                     removeVpn.setVisibility(hasRegisteredVpnPeer() ? View.VISIBLE : View.GONE);
                 });
             }
