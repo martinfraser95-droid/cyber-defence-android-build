@@ -1,0 +1,176 @@
+name: CyberDefence AI cross-platform preflight
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android-agent/**'
+      - 'windows-agent-source/**'
+      - 'ios-agent/**'
+      - 'dashboard-build/**'
+      - 'vpn-gateway/**'
+      - '.github/workflows/cross-platform-preflight.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android-agent/**'
+      - 'windows-agent-source/**'
+      - 'ios-agent/**'
+      - 'dashboard-build/**'
+      - 'vpn-gateway/**'
+      - '.github/workflows/cross-platform-preflight.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyberdefence-preflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dashboard:
+    name: Dashboard tests, dependency audit and production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dashboard-build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: dashboard-build/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  android:
+    name: Android contracts, unit tests, lint and debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: android-agent
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify setup, permission and VPN contracts
+        run: |
+          python3 verify-pairing-contract.py
+          python3 verify-permission-transparency.py
+          python3 verify-vpn-contract.py
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
+          fi
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+      - run: gradle --no-daemon testDebugUnitTest
+      - run: gradle --no-daemon lintDebug
+      - run: gradle --no-daemon assembleDebug
+      - name: Verify WireGuard service is registered in the merged manifest
+        run: |
+          set -euo pipefail
+          manifest="$(find app/build/intermediates/merged_manifest/debug -name AndroidManifest.xml -type f | head -n 1)"
+          test -n "$manifest"
+          grep -Fq 'com.wireguard.android.backend.GoBackend$VpnService' "$manifest"
+          grep -Fq 'android.permission.BIND_VPN_SERVICE' "$manifest"
+          grep -Fq 'android.net.VpnService' "$manifest"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cyberdefence-android-preflight-apk
+          path: android-agent/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows agent build and safe self-tests
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Verify one-use pairing and supported scan scope
+        run: python windows-agent-source/verify_windows_pairing.py
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Windows agent
+        run: dotnet publish windows-agent-source/CyberDefence.WindowsAgent.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/windows-agent
+      - name: Run posture, Defender and pairing self-tests
+        shell: pwsh
+        run: |
+          $exe = "artifacts/windows-agent/CyberDefence.WindowsAgent.exe"
+          & $exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw "Posture self-test failed." }
+          & $exe --defender-scan-self-test
+          if ($LASTEXITCODE -ne 0) { throw "Defender self-test failed." }
+          & $exe --pairing-endpoint-smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "Pairing endpoint smoke test failed." }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cyberdefence-windows-preflight
+          path: artifacts/windows-agent/CyberDefence.WindowsAgent.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iOS source contract and shared-core tests
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify Packet Tunnel, Keychain and routing contract
+        run: python3 ios-agent/verify-packet-tunnel-contract.py
+      - name: Run Swift shared-core tests
+        run: swift test --package-path ios-agent/CyberDefenceCore
+      - name: Compile shared core for iOS Simulator
+        run: swift build --package-path ios-agent/CyberDefenceCore --triple arm64-apple-ios17.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
+      - name: Compile shared core for iPhone
+        run: swift build --package-path ios-agent/CyberDefenceCore --triple arm64-apple-ios17.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
+
+  vpn-gateway:
+    name: VPN gateway race tests, static analysis and Linux builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: vpn-gateway
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25'
+          cache-dependency-path: vpn-gateway/go.mod
+      - name: Verify Go formatting
+        run: |
+          gofmt -w .
+          test -z "$(gofmt -l .)"
+      - run: go test -race ./...
+      - run: go vet ./...
+      - name: Build gateway for OCI ARM64 and standard AMD64 Linux hosts
+        run: |
+          set -euo pipefail
+          mkdir -p ../artifacts/gateway
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../artifacts/gateway/cyberdefence-vpn-gateway-linux-arm64 ./cmd/gateway
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../artifacts/gateway/cyberdefence-vpn-gateway-linux-amd64 ./cmd/gateway
+          (cd ../artifacts/gateway && sha256sum * > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cyberdefence-vpn-gateway-preflight
+          path: artifacts/gateway/
+          if-no-files-found: error
+          retention-days: 14

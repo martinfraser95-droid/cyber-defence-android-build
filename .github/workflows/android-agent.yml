@@ -71,6 +71,9 @@ jobs:
           gradle-version: '9.9.4'
           cache-disabled: false
 
+      - name: Run Android app-review unit tests
+        run: gradle --no-daemon testDebugUnitTest
+
       - name: Run Android lint checks
         run: gradle --no-daemon lintDebug
 

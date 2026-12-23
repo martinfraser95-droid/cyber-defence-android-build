@@ -49,3 +49,8 @@ Still required before a production VPN can be enabled:
 - Real iPhone tests covering connect, disconnect, reconnect, DNS, IPv4/IPv6 leak protection, route coverage, and failure/kill-switch behaviour.
 
 The provider source is integrated, but it is not connected to a production gateway yet. No VPN traffic is currently protected by this preview.
+
+
+## Required cloud build gate before an iOS release
+
+The combined cross-platform preflight compiles the shared Swift core and checks the Packet Tunnel source contract. It does not, by itself, prove that the complete SwiftUI app and Network Extension build together. The pull-request compatibility workflow must also pass its Xcode build and simulator checks before the iOS app is treated as a verified build. Physical iPhone installation, Apple signing/entitlement approval, and live VPN traffic/leak tests remain separate release gates.

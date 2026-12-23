@@ -129,3 +129,66 @@ func TestAPIRejectsUnknownRequestFields(t *testing.T){
  rec:=httptest.NewRecorder();api.Handler().ServeHTTP(rec,req)
  if rec.Code!=http.StatusBadRequest||manager.created!=0{t.Fatalf("unknown field accepted: status=%d",rec.Code)}
 }
+
+
+func TestAPIUsesSupabaseWireGuardProvisioningJSONContract(t *testing.T) {
+ manager := &stubPeerManager{}
+ token := strings.Repeat("s", 40)
+ api, err := NewAPI(manager, token)
+ if err != nil { t.Fatal(err) }
+ body := `{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","expires_at":"2030-01-01T00:00:00Z"}`
+ req := httptest.NewRequest(http.MethodPost, "/v1/peers", strings.NewReader(body))
+ req.Header.Set("Authorization", "Bearer "+token)
+ rec := httptest.NewRecorder()
+ api.Handler().ServeHTTP(rec, req)
+ if rec.Code != http.StatusCreated { t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String()) }
+
+ var payload map[string]json.RawMessage
+ if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil { t.Fatal(err) }
+ required := []string{"server_public_key", "endpoint", "addresses", "allowed_ips", "dns_servers", "mtu"}
+ for _, key := range required {
+  if _, ok := payload[key]; !ok { t.Errorf("gateway response is missing Supabase contract field %q: %s", key, rec.Body.String()) }
+ }
+ forbidden := []string{"ServerPublicKey", "Endpoint", "Addresses", "AllowedIPs", "DNSServers", "MTU"}
+ for _, key := range forbidden {
+  if _, ok := payload[key]; ok { t.Errorf("gateway response contains Go field name %q instead of JSON contract names", key) }
+ }
+}
+
+
+type dualStackPeerManager struct{}
+func (dualStackPeerManager) Create(_ context.Context, _, _ string, _ time.Time) (Provisioning, error) {
+ return Provisioning{
+  ServerPublicKey: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+  Endpoint: "vpn.example.test:51820",
+  Addresses: []string{"10.77.0.2/32", "fd77:77::2/128"},
+  AllowedIPs: []string{"0.0.0.0/0", "::/0"},
+  DNSServers: []string{"10.77.0.1", "fd77:77::1"},
+  MTU: 1380,
+ }, nil
+}
+func (dualStackPeerManager) Delete(context.Context, string) error { return nil }
+
+func TestAPIEmitsAndroidCompatibleDualStackVPNConfiguration(t *testing.T) {
+ token := strings.Repeat("s", 40)
+ api, err := NewAPI(dualStackPeerManager{}, token)
+ if err != nil { t.Fatal(err) }
+ body := `{"device_id":"8f2f3a11-6c0a-4d44-8d2b-4dce09d8b101","public_key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","expires_at":"2030-01-01T00:00:00Z"}`
+ req := httptest.NewRequest(http.MethodPost, "/v1/peers", strings.NewReader(body))
+ req.Header.Set("Authorization", "Bearer "+token)
+ rec := httptest.NewRecorder()
+ api.Handler().ServeHTTP(rec, req)
+ if rec.Code != http.StatusCreated { t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String()) }
+ var got Provisioning
+ if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil { t.Fatal(err) }
+ if len(got.Addresses) != 2 || got.Addresses[0] != "10.77.0.2/32" || got.Addresses[1] != "fd77:77::2/128" {
+  t.Fatalf("Android requires one IPv4 and one IPv6 address, got %#v", got.Addresses)
+ }
+ if len(got.AllowedIPs) != 2 || got.AllowedIPs[0] != "0.0.0.0/0" || got.AllowedIPs[1] != "::/0" {
+  t.Fatalf("Android requires dual-stack full-tunnel routes, got %#v", got.AllowedIPs)
+ }
+ if len(got.DNSServers) != 2 || got.DNSServers[0] != "10.77.0.1" || got.DNSServers[1] != "fd77:77::1" {
+  t.Fatalf("expected IPv4 and IPv6 tunnel DNS servers, got %#v", got.DNSServers)
+ }
+ if got.MTU < 1280 || got.MTU > 9000 { t.Fatalf("invalid Android MTU: %d", got.MTU) }
+}

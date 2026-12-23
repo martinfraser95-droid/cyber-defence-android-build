@@ -43,6 +43,8 @@ jobs:
           sudo apt-get install -y nginx
           sudo mkdir -p /etc/letsencrypt/live/vpn.example.com
           sudo openssl req -x509 -newkey rsa:2048 -nodes -keyout /etc/letsencrypt/live/vpn.example.com/privkey.pem -out /etc/letsencrypt/live/vpn.example.com/fullchain.pem -subj "/CN=vpn.example.com" -days 1
+          sudo install -d -m 0755 /etc/nginx/cyberdefence-vpn
+          printf "allow 127.0.0.1;\\ndeny all;\\n" | sudo tee /etc/nginx/cyberdefence-vpn/trusted-provisioner-allowlist.conf >/dev/null
           printf 'events {}\nhttp { include %s/vpn-gateway/deploy/nginx/cyberdefence-vpn-gateway.conf; }\n' "$GITHUB_WORKSPACE" > /tmp/cyberdefence-nginx.conf
           sudo nginx -t -c /tmp/cyberdefence-nginx.conf
       - name: Build Linux gateway service
@@ -56,12 +58,19 @@ jobs:
           sudo apt-get install -y wireguard-tools
           sudo install -m 0755 /tmp/cyberdefence-vpn-gateway /usr/local/bin/cyberdefence-vpn-gateway
           systemd-analyze verify vpn-gateway/deploy/systemd/cyberdefence-vpn-gateway.service
-      - name: Upload Linux gateway binary and checksum
+      - name: Build ARM64 Linux gateway service
+        working-directory: vpn-gateway
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o /tmp/cyberdefence-vpn-gateway-arm64 ./cmd/gateway
+          sha256sum /tmp/cyberdefence-vpn-gateway-arm64 > /tmp/cyberdefence-vpn-gateway-arm64.sha256
+      - name: Upload Linux gateway binaries and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: cyberdefence-vpn-gateway-linux-amd64
+          name: cyberdefence-vpn-gateway-linux
           path: |
             /tmp/cyberdefence-vpn-gateway
             /tmp/cyberdefence-vpn-gateway.sha256
+            /tmp/cyberdefence-vpn-gateway-arm64
+            /tmp/cyberdefence-vpn-gateway-arm64.sha256
           if-no-files-found: error
           retention-days: 30

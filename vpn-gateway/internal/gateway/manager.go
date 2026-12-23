@@ -11,7 +11,6 @@ import (
  "os"
  "path/filepath"
  "sort"
- "strings"
  "sync"
  "time"
 )
@@ -54,7 +53,7 @@ type Provisioning struct {
 type Manager struct { cfg Config; runner Runner; mu sync.Mutex; peers map[string]Peer }
 
 func NewManager(cfg Config, runner Runner) (*Manager, error) {
- if cfg.Interface == "" || strings.ContainsAny(cfg.Interface, " /\t\n") ||
+ if !validInterfaceName(cfg.Interface) ||
   !cfg.ClientPrefix.IsValid() || !cfg.ClientPrefix.Addr().Is4() || cfg.ClientPrefix.Bits() < 16 || cfg.ClientPrefix.Bits() > 30 || !cfg.ClientPrefix.Addr().IsPrivate() || cfg.ClientPrefix != cfg.ClientPrefix.Masked() ||
   !cfg.ServerAddress.Is4() || !cfg.ServerAddress.IsPrivate() || !cfg.ClientPrefix.Contains(cfg.ServerAddress) || !usableHost(cfg.ClientPrefix, cfg.ServerAddress) ||
   !cfg.ClientIPv6Prefix.IsValid() || !cfg.ClientIPv6Prefix.Addr().Is6() || cfg.ClientIPv6Prefix.Bits() != 64 || !cfg.ClientIPv6Prefix.Addr().IsPrivate() || cfg.ClientIPv6Prefix != cfg.ClientIPv6Prefix.Masked() ||
@@ -259,4 +258,18 @@ func usableHost(prefix netip.Prefix, address netip.Addr) bool {
  baseNumber := uint32(base[0])<<24 | uint32(base[1])<<16 | uint32(base[2])<<8 | uint32(base[3])
  number := uint32(candidate[0])<<24 | uint32(candidate[1])<<16 | uint32(candidate[2])<<8 | uint32(candidate[3])
  return number > baseNumber && number < baseNumber+total-1
+}
+
+func validInterfaceName(value string) bool {
+	// Linux IFNAMSIZ includes the trailing NUL, so interface names are at most 15 bytes.
+	if len(value) == 0 || len(value) > 15 || value[0] == '-' {
+		return false
+	}
+	for _, char := range value {
+		if !((char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') ||
+			(char >= '0' && char <= '9') || char == '_' || char == '.' || char == '-') {
+			return false
+		}
+	}
+	return true
 }
