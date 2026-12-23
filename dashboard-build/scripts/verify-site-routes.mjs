@@ -116,3 +116,11 @@ test("public legal pages remain visibly marked as working drafts", async () => {
   assert.match(privacy, /Working draft|working draft|not yet approved/i);
   assert.match(terms, /Working draft|working draft|not yet approved/i);
 });
+
+test("dashboard keeps existing password sign-in and a secure email-link fallback", async () => {
+  const app = await read("../src/main.jsx");
+  assert.match(app, /supabase\.auth\.signInWithPassword/);
+  assert.match(app, /supabase\.auth\.signInWithOtp/);
+  assert.match(app, /autoComplete="current-password"/);
+  assert.match(app, /Send a secure sign-in link instead/);
+});
