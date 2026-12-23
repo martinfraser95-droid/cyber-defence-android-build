@@ -322,7 +322,7 @@ final class SecurityWorker {
                         .put("version_name", pi.versionName == null ? "unknown" : pi.versionName)
                         .put("signer_sha256", signingCertificateSha256(pi))
                         .put("installer_package", installerPackage(pm, packageName))
-                        .put("system_app", (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0)
+                        .put("system_app", (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0)
                         // A debuggable build is a review signal, not proof of compromise.
                         .put("debuggable", (ai.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0)
                         // Permission transparency only: a requested permission is not proof
