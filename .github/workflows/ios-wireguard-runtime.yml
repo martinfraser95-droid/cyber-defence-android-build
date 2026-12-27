@@ -80,7 +80,7 @@ jobs:
           grep -qx '2fec12a6e1f6e3460b6ee483aa00ad29cddadab1' wireguard-upstream-commit.txt
 
       - name: Upload reproducible WireGuard runtime build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cyberdefence-wireguard-go-ios-prerequisites
           path: |
